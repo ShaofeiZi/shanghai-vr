@@ -28,8 +28,9 @@ namespace ShanghaiVR.EditorTools
     public static class ShanghaiVRReleaseChecks
     {
         private const string ScenePath = "Assets/ShanghaiVR/Scenes/ShanghaiMain.unity";
-        private const string Evidence = "/tmp/shanghai-vr-v14/evidence";
-        private const string Report = "/tmp/shanghai-vr-v14/release-checks-result.md";
+        private static string ResultsRoot => Environment.GetEnvironmentVariable("SHANGHAI_VR_CHECKS_OUTPUT") ?? "/tmp/shanghai-vr-v143";
+        private static string Evidence => Path.Combine(ResultsRoot, "evidence");
+        private static string Report => Path.Combine(ResultsRoot, "release-checks-result.md");
         private const string Key = "ShanghaiVR.ReleaseChecks.";
         private static IEnumerator routine;
         private static int lastFrame = -1;
@@ -103,6 +104,16 @@ namespace ShanghaiVR.EditorTools
         {
             EditorApplication.update += Tick;
             Application.logMessageReceived += ObserveLog;
+            EditorApplication.playModeStateChanged += state =>
+            {
+                if (state == PlayModeStateChange.EnteredEditMode && SessionState.GetBool(Key + "CompletionPending", false))
+                    FinishCompletion();
+            };
+            EditorApplication.delayCall += () =>
+            {
+                if (!EditorApplication.isPlayingOrWillChangePlaymode && SessionState.GetBool(Key + "CompletionPending", false))
+                    FinishCompletion();
+            };
         }
 
         public static void ValidateScene()
@@ -110,6 +121,7 @@ namespace ShanghaiVR.EditorTools
             try
             {
                 Require(!EditorApplication.isPlaying, "Scene validation must run in EditMode.");
+                ShanghaiVRRegressionChecks.ValidatePicoInputBindings();
                 if (SceneManager.GetActiveScene().path != ScenePath)
                     EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
                 Require(EditorBuildSettings.scenes.Any(s => s.enabled && s.path == ScenePath), "Main scene is not enabled in build settings.");
@@ -217,9 +229,25 @@ namespace ShanghaiVR.EditorTools
                             stageRoot.Cast<Transform>().Count(t => t.name.StartsWith("Route_") && t.gameObject.activeSelf) == 1,
                             "Expected exactly one authored location: " + site);
                         if (index == 15 && beat == 3)
+                        {
+                            var chamber = room.Find("FinalDuelChamber");
+                            Require(chamber, "Final duel chamber is missing.");
+                            bool active = chamber.gameObject.activeSelf;
+                            chamber.gameObject.SetActive(true);
+                            try
+                            {
+                                Physics.SyncTransforms();
+                                foreach (float x in new[] { -6f, -5.68f, 0f, 5.68f, 6f })
+                                    Require(Physics.Raycast(room.position + new Vector3(x, .5f, 0f), Vector3.down, out var floor, 1f) &&
+                                        floor.collider.name == "TatamiFloor" && Mathf.Abs(floor.point.y - room.position.y - .005f) < .001f,
+                                        "Outdoor floor intrudes into the final chamber at x=" + x);
+                            }
+                            finally { chamber.gameObject.SetActive(active); }
                             Require(!room.GetComponentsInChildren<Transform>(true).Any(t =>
-                                t.name == "Irregular granite setts" || t.name == "RecessedCobbleMortar"),
+                                t.name == "Irregular granite setts" || t.name == "RecessedCobbleMortar" ||
+                                t.name == "Sidewalk" || t.name == "Curb"),
                                 "Outdoor road overlay must not cover the final tatami chamber.");
+                        }
                         Require(room.GetComponentsInChildren<Collider>().Count(c => c.enabled && !c.isTrigger && !c.attachedRigidbody) >= 8,
                             "Static environment collision incomplete: " + site);
                         var geometry = stageRoot.GetComponentsInChildren<Renderer>().Where(r => r.enabled && r.bounds.size.y > 0.5f).ToArray();
@@ -278,18 +306,47 @@ namespace ShanghaiVR.EditorTools
         }
 
         // Run these with -batchmode -executeMethod, WITHOUT -quit; SessionState survives PlayMode domain reload.
+        public static void ExportEditorPreferenceSnapshot()
+        {
+            Require(!EditorApplication.isPlayingOrWillChangePlaymode && ShanghaiVRPreferences.Prefix == "",
+                "Snapshot must run outside PlayMode and outside any QA namespace.");
+            string output = Environment.GetEnvironmentVariable("SHANGHAI_VR_PREFS_SNAPSHOT");
+            Require(!string.IsNullOrEmpty(output), "Set SHANGHAI_VR_PREFS_SNAPSHOT to a private local file.");
+            CapturePlayerPrefs();
+            File.WriteAllText(output, SessionState.GetString(Key + "PlayerPrefs", ""));
+            SessionState.EraseString(Key + "PlayerPrefs");
+            Debug.Log("PICO_EDITOR_PREFS_SNAPSHOT_EXPORTED");
+        }
+
         public static void RunPlayModeChecks() => Begin("Runtime");
         public static void RunGraphicsChecks() => Begin("Graphics");
         public static void RunCampaignChecks() => Begin("Campaign");
-        private static void Begin(string mode)
+        public static void RunRuntimeFailureChecks() => Begin("Runtime", "failure");
+        public static void RunCampaignFailureChecks() => Begin("Campaign", "failure");
+        public static void RunGraphicsFailureChecks() => Begin("Graphics", "failure");
+        public static void RunRuntimeTimeoutChecks() => Begin("Runtime", "timeout");
+        public static void RunCampaignTimeoutChecks() => Begin("Campaign", "timeout");
+        public static void RunGraphicsTimeoutChecks() => Begin("Graphics", "timeout");
+        private static void Begin(string mode, string fault = "")
         {
             try
             {
                 Require(!EditorApplication.isPlayingOrWillChangePlaymode, "Start checks from EditMode.");
                 Require(!Environment.GetCommandLineArgs().Contains("-quit"), "Remove -quit: the asynchronous checks exit themselves.");
                 if (mode == "Graphics") Require(SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null, "Graphics checks require a GPU; remove -nographics.");
+                Require(ShanghaiVRPreferences.Prefix == "", "Another preference-isolated check is still active.");
                 CapturePlayerPrefs();
+                string baseline = Environment.GetEnvironmentVariable("SHANGHAI_VR_EXPECT_PREFS_SNAPSHOT");
+                if (!string.IsNullOrEmpty(baseline))
+                {
+                    Require(File.ReadAllText(baseline) == SessionState.GetString(Key + "PlayerPrefs", ""),
+                        "A previous Editor process changed persisted production preference values or key existence.");
+                    Debug.Log("PICO_EDITOR_PREFS_MATCHED_BASELINE");
+                }
                 ValidateScene();
+                SessionState.SetString(ShanghaiVRPreferences.NamespaceSessionKey,
+                    "ShanghaiVR.QA." + Guid.NewGuid().ToString("N") + ".");
+                SessionState.SetString(Key + "Fault", fault);
                 routine = null; lastFrame = -1; runtimeError = null; finished = false;
                 SessionState.SetString(Key + "Mode", mode);
                 SessionState.SetString(Key + "Deadline", DateTime.UtcNow.AddSeconds(mode == "Runtime" ? 360 : 900).Ticks.ToString());
@@ -319,6 +376,21 @@ namespace ShanghaiVR.EditorTools
                 EditorApplication.QueuePlayerLoopUpdate();
                 if (Time.frameCount == lastFrame || Time.frameCount < 3) return;
                 lastFrame = Time.frameCount;
+                string fault = SessionState.GetString(Key + "Fault", "");
+                if (fault != "")
+                {
+                    var player = Object.FindObjectOfType<VRPlayerController>();
+                    Require(player && player.Sim != null, "Fault fixture did not initialize the player.");
+                    player.StartNewCampaign();
+                    Require(player.Sim.Phase == GamePhase.Playing, "Fault must occur with an entered mission.");
+                    if (fault == "timeout")
+                    {
+                        SessionState.SetString(Key + "Deadline", "0");
+                        SessionState.EraseString(Key + "Fault");
+                        return;
+                    }
+                    throw new InvalidOperationException("Injected release check failure in Playing.");
+                }
                 if (routine == null) routine = mode == "Graphics" ? GraphicsChecks() :
                     mode == "Campaign" ? CampaignChecks() : PlayChecks();
                 if (!routine.MoveNext()) { Require(runtimeError == null, "Unity runtime error: " + runtimeError); Complete(mode, null); }
@@ -328,21 +400,48 @@ namespace ShanghaiVR.EditorTools
 
         private static void Complete(string mode, Exception error)
         {
+            if (SessionState.GetBool(Key + "CompletionPending", false)) return;
             finished = true;
+            SessionState.SetString(Key + "ResultMode", mode);
+            SessionState.SetString(Key + "ResultError", error?.ToString() ?? "");
+            SessionState.SetBool(Key + "CompletionPending", true);
             SessionState.EraseString(Key + "Mode"); SessionState.EraseString(Key + "Deadline");
-            // Let the player's OnDisable checkpoint write happen first, then restore the real Editor values.
-            var player = Object.FindObjectOfType<VRPlayerController>();
-            if (player) player.enabled = false;
-            try { RestorePlayerPrefs(); }
-            catch (Exception restoreError)
+            SessionState.EraseString(Key + "Fault");
+            // Keep the QA namespace alive through OnDisable/OnApplicationQuit and domain reload.
+            // Success must only be published AFTER every PlayMode callback has finished.
+            if (EditorApplication.isPlayingOrWillChangePlaymode) EditorApplication.ExitPlaymode();
+            else FinishCompletion();
+        }
+
+        private static void FinishCompletion()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode || !SessionState.GetBool(Key + "CompletionPending", false)) return;
+            string mode = SessionState.GetString(Key + "ResultMode", "");
+            string error = SessionState.GetString(Key + "ResultError", "");
+            try
             {
-                error = error == null ? restoreError : new AggregateException("Test and PlayerPrefs restoration failed", error, restoreError);
+                RestorePlayerPrefs();
+                string prefix = ShanghaiVRPreferences.Prefix;
+                if (prefix != "")
+                    foreach (string suffix in new[] { "ShanghaiVR.Campaign.v" + GameSimulation.CheckpointVersion,
+                        "ShanghaiVR.Campaign.v" + GameSimulation.CheckpointVersion + ".backup",
+                        "ShanghaiVR.Campaign.v" + GameSimulation.CheckpointVersion + ".won",
+                        "ShanghaiVR.Campaign.v" + GameSimulation.CheckpointVersion + ".backup.won",
+                        "ShanghaiVR.ReticleScale", "ShanghaiVR.ReticleVisible" })
+                        PlayerPrefs.DeleteKey(prefix + suffix);
+                PlayerPrefs.Save();
             }
-            Note((error == null ? "PASS " : "FAIL ") + mode + "：" + (error == null ? "检查完成，Editor PlayerPrefs已恢复。" : error.ToString()));
-            if (error == null) Debug.Log(mode == "Graphics" ? "PICO_GRAPHICS_CHECKS_SUCCESS" :
+            catch (Exception restoreError) { error += "\nPreference restoration failed: " + restoreError; }
+            SessionState.EraseString(ShanghaiVRPreferences.NamespaceSessionKey);
+            SessionState.EraseBool(Key + "CompletionPending");
+            SessionState.EraseString(Key + "ResultMode"); SessionState.EraseString(Key + "ResultError");
+            bool success = error == "";
+            Note((success ? "PASS " : "FAIL ") + mode + "：" + (success ? "检查完成，退出PlayMode后Editor PlayerPrefs已恢复。" : error));
+            Debug.Log("PICO_PREFS_FINALIZED_AFTER_PLAYMODE");
+            if (success) Debug.Log(mode == "Graphics" ? "PICO_GRAPHICS_CHECKS_SUCCESS" :
                 mode == "Campaign" ? "PICO_CAMPAIGN_CHECKS_SUCCESS" : "PICO_RUNTIME_CHECKS_SUCCESS");
             else Debug.LogError(error);
-            EditorApplication.Exit(error == null ? 0 : 1);
+            EditorApplication.Exit(success ? 0 : 1);
         }
 
         private static IEnumerator PlayChecks()
@@ -350,6 +449,8 @@ namespace ShanghaiVR.EditorTools
             var p = Object.FindObjectOfType<VRPlayerController>();
             Require(p && p.Sim != null, "Player Start did not initialize simulation.");
             var hud = p.GetComponent<ShanghaiVRHud>();
+            ShanghaiVRRegressionChecks.ValidateObserverContactsAndMarkers();
+            ShanghaiVRRegressionChecks.CheckSampledInputDispatch(p);
             p.StartNewCampaign();
             p.QuitGame();
             Vector3 origin = p.XROrigin.position;
@@ -725,67 +826,88 @@ namespace ShanghaiVR.EditorTools
             Quaternion originalRotation = wall.transform.rotation;
             float originalScale = p.ReticleScale;
             bool originalVisibility = p.ReticleVisible;
-            if (!originalVisibility) p.ToggleReticle();
+            int originalLayer = wall.layer;
+            LayerMask originalMask = p.ObstacleMask;
+            wall.layer = 30; p.ObstacleMask = 1 << 30;
+            try
+            {
+                if (!originalVisibility) p.ToggleReticle();
 
-            float Measure()
-            {
-                InvokePlayer(p, "UpdateAimPreview", aim);
-                return reticle.localScale.x / Vector3.Distance(reticle.position, p.HeadCamera.position);
-            }
-            void SetScale(float target)
-            {
-                int guard = 0;
-                while (p.ReticleScale > target + .001f && guard++ < 24) p.AdjustReticleSize(-1);
-                while (p.ReticleScale < target - .001f && guard++ < 48) p.AdjustReticleSize(1);
-                Require(Mathf.Approximately(p.ReticleScale, target), "Reticle scale did not reach " + target);
-                Measure();
-            }
+                float Measure()
+                {
+                    object shot = InvokePlayer(p, "ResolveShot", aim);
+                    Require(ShotValue<bool>(shot, "HasHit") && ShotValue<RaycastHit>(shot, "Hit").collider.gameObject == wall,
+                        "Reticle measurement hit an unrelated collider instead of the moved test wall.");
+                    InvokePlayer(p, "UpdateAimPreview", aim);
+                    return reticle.localScale.x / Vector3.Distance(reticle.position, p.HeadCamera.position);
+                }
+                void SetScale(float target)
+                {
+                    int guard = 0;
+                    while (p.ReticleScale > target + .001f && guard++ < 24) p.AdjustReticleSize(-1);
+                    while (p.ReticleScale < target - .001f && guard++ < 48) p.AdjustReticleSize(1);
+                    Require(Mathf.Approximately(p.ReticleScale, target), "Reticle scale did not reach " + target);
+                    Measure();
+                }
 
-            SetScale(1f);
-            var angular = new List<float>();
-            foreach (float distance in new[] { 1.2f, 4f, 25f })
+                SetScale(1f);
+                var angular = new List<float>();
+                var measuredDistances = new List<float>();
+                foreach (float distance in new[] { 1.2f, 4f, 25f })
+                {
+                    wall.transform.position = p.HeadCamera.position + Vector3.back * distance;
+                    Physics.SyncTransforms();
+                    Measure();
+                    CheckCrosshair(p, false);
+                    float actualDistance = Vector3.Distance(p.HeadCamera.position, p.AimPoint);
+                    Require(Mathf.Abs(actualDistance - distance) < .25f, "Moved wall contact did not match the requested distance.");
+                    measuredDistances.Add(actualDistance);
+                    angular.Add(reticle.localScale.x / Vector3.Distance(reticle.position, p.HeadCamera.position));
+                }
+                Require(measuredDistances[1] - measuredDistances[0] > 2f && measuredDistances[2] - measuredDistances[1] > 20f,
+                    "Distance fixture did not actually change its contact distance.");
+                float minimum = angular.Min(), maximum = angular.Max();
+                Require((maximum - minimum) / minimum < .03f,
+                    "Crosshair angular size differs at 1.2/4/25m: " + string.Join(",", angular));
+
+                wall.transform.position = originalPosition;
+                wall.transform.rotation = Quaternion.Euler(0f, 37f, 0f);
+                Physics.SyncTransforms(); Measure(); CheckCrosshair(p, false);
+                wall.transform.rotation = originalRotation;
+                Physics.SyncTransforms(); Measure();
+                float unit = reticle.localScale.x / Vector3.Distance(reticle.position, p.HeadCamera.position);
+                SetScale(1.15f);
+                float enlarged = reticle.localScale.x / Vector3.Distance(reticle.position, p.HeadCamera.position);
+                Require(Mathf.Abs(enlarged / unit - 1.15f) < .02f, "Rendered scale ignores the 115% setting.");
+                SetScale(.7f);
+                float small = reticle.localScale.x / Vector3.Distance(reticle.position, p.HeadCamera.position);
+                Require(Mathf.Abs(small / unit - .7f) < .02f, "Rendered scale ignores the 70% boundary.");
+                p.AdjustReticleSize(-1); Measure();
+                Require(Mathf.Approximately(p.ReticleScale, .7f), "Reticle scale exceeded its lower clamp.");
+                SetScale(1.6f);
+                float large = reticle.localScale.x / Vector3.Distance(reticle.position, p.HeadCamera.position);
+                Require(Mathf.Abs(large / unit - 1.6f) < .02f, "Rendered scale ignores the 160% boundary.");
+                p.AdjustReticleSize(1); Measure();
+                Require(Mathf.Approximately(p.ReticleScale, 1.6f), "Reticle scale exceeded its upper clamp.");
+                SetScale(originalScale);
+
+                Vector3 pointBeforeToggle = p.AimPoint;
+                p.ToggleReticle();
+                Require(!p.ReticleVisible && !reticle.gameObject.activeSelf &&
+                    Vector3.Distance(pointBeforeToggle, p.AimPoint) < .001f,
+                    "Hiding the reticle changed the real shot query or left its renderer active.");
+                p.ToggleReticle();
+                Require(p.ReticleVisible && reticle.gameObject.activeSelf, "Reticle toggle did not restore visibility.");
+                wall.transform.position = originalPosition;
+                wall.transform.rotation = originalRotation;
+                Physics.SyncTransforms(); Measure();
+            }
+            finally
             {
-                wall.transform.position = p.HeadCamera.position + Vector3.back * distance;
+                wall.layer = originalLayer; p.ObstacleMask = originalMask;
+                wall.transform.position = originalPosition; wall.transform.rotation = originalRotation;
                 Physics.SyncTransforms();
-                Measure();
-                CheckCrosshair(p, false);
-                angular.Add(reticle.localScale.x / Vector3.Distance(reticle.position, p.HeadCamera.position));
             }
-            float minimum = angular.Min(), maximum = angular.Max();
-            Require((maximum - minimum) / minimum < .03f,
-                "Crosshair angular size differs at 1.2/4/25m: " + string.Join(",", angular));
-
-            wall.transform.position = originalPosition;
-            wall.transform.rotation = Quaternion.Euler(0f, 37f, 0f);
-            Physics.SyncTransforms(); Measure(); CheckCrosshair(p, false);
-            wall.transform.rotation = originalRotation;
-            Physics.SyncTransforms(); Measure();
-            float unit = reticle.localScale.x / Vector3.Distance(reticle.position, p.HeadCamera.position);
-            SetScale(1.15f);
-            float enlarged = reticle.localScale.x / Vector3.Distance(reticle.position, p.HeadCamera.position);
-            Require(Mathf.Abs(enlarged / unit - 1.15f) < .02f, "Rendered scale ignores the 115% setting.");
-            SetScale(.7f);
-            float small = reticle.localScale.x / Vector3.Distance(reticle.position, p.HeadCamera.position);
-            Require(Mathf.Abs(small / unit - .7f) < .02f, "Rendered scale ignores the 70% boundary.");
-            p.AdjustReticleSize(-1); Measure();
-            Require(Mathf.Approximately(p.ReticleScale, .7f), "Reticle scale exceeded its lower clamp.");
-            SetScale(1.6f);
-            float large = reticle.localScale.x / Vector3.Distance(reticle.position, p.HeadCamera.position);
-            Require(Mathf.Abs(large / unit - 1.6f) < .02f, "Rendered scale ignores the 160% boundary.");
-            p.AdjustReticleSize(1); Measure();
-            Require(Mathf.Approximately(p.ReticleScale, 1.6f), "Reticle scale exceeded its upper clamp.");
-            SetScale(originalScale);
-
-            Vector3 pointBeforeToggle = p.AimPoint;
-            p.ToggleReticle();
-            Require(!p.ReticleVisible && !reticle.gameObject.activeSelf &&
-                Vector3.Distance(pointBeforeToggle, p.AimPoint) < .001f,
-                "Hiding the reticle changed the real shot query or left its renderer active.");
-            p.ToggleReticle();
-            Require(p.ReticleVisible && reticle.gameObject.activeSelf, "Reticle toggle did not restore visibility.");
-            wall.transform.position = originalPosition;
-            wall.transform.rotation = originalRotation;
-            Physics.SyncTransforms(); Measure();
         }
 
         private static IEnumerable IndependentLeftGrenadeChecks(VRPlayerController p)
@@ -800,6 +922,28 @@ namespace ShanghaiVR.EditorTools
             p.LeftController.SetPositionAndRotation(left.position, left.rotation);
             p.RightController.SetPositionAndRotation(right.position, right.rotation);
             int stock = p.Sim.GrenadeCount, ammo = p.Sim.Ammo, shots = p.Sim.Shots;
+            // Same detector and validity hook as PollOpenXRInputs; an unknown sample must cancel, not throw.
+            var sampledField = typeof(VRPlayerController).GetField("_leftInput", BindingFlags.Instance | BindingFlags.NonPublic);
+            object sampledHand = sampledField.GetValue(p);
+            var sampledType = sampledHand.GetType();
+            sampledType.GetField("Tracked").SetValue(sampledHand, true);
+            var sampleValues = sampledType.GetMethod("SampleValues");
+            void SampleGrip(bool held, bool valid)
+            {
+                sampleValues.Invoke(sampledHand, new object[] { false, false, false, held, false, Vector2.zero, valid });
+                sampledField.SetValue(p, sampledHand);
+                InvokePlayer(p, "CancelInvalidLeftGripSample");
+                if ((bool)sampledType.GetField("Ready").GetValue(sampledHand))
+                    InvokePlayer(p, "UpdateLeftGrenadeFromPose", left, (bool)sampledType.GetField("Grip").GetValue(sampledHand),
+                        (bool)sampledType.GetField("GripPressed").GetValue(sampledHand), (bool)sampledType.GetField("GripReleased").GetValue(sampledHand));
+            }
+            SampleGrip(false, true); SampleGrip(true, true);
+            Require(p.LeftGrenadeHeld, "Sampled grip did not acquire a grenade.");
+            int sampledProjectiles = ActiveFriendlyProjectiles(p);
+            SampleGrip(false, false); SampleGrip(true, true); SampleGrip(false, true);
+            Require(!p.LeftGrenadeHeld && p.Sim.GrenadeCount == stock && ActiveFriendlyProjectiles(p) == sampledProjectiles,
+                "Hold -> missing sample -> held -> release threw or consumed the stale grenade.");
+            Note("PASS 缺样取消：真实输入边沿与取消钩子，不把未知握把样本当松手，不扣库存。");
             InvokePlayer(p, "UpdateLeftGrenadeFromPose", left, true, true, false);
             Require(p.LeftGrenadeHeld && p.LeftGrenadePreviewCount > 2 && !p.LeftGrenadeBlocked,
                 "Left grip did not acquire a grenade with a visible ballistic preview.");
@@ -1494,17 +1638,35 @@ namespace ShanghaiVR.EditorTools
                 Pose aim = AimPoseForPoint(p, wall.transform.position);
                 InvokePlayer(p, "UpdateAimPreview", aim);
                 yield return null;
-                int clearReticlePixels = Capture(camera, "reticle-clear", true);
+                int[] clearReticlePixels = CaptureReticleRegions(camera, "reticle-clear");
                 Quaternion wallRotation = wall.transform.rotation;
                 wall.transform.rotation = Quaternion.AngleAxis(37f, Vector3.up) * wallRotation;
                 Physics.SyncTransforms();
                 InvokePlayer(p, "UpdateAimPreview", aim);
                 yield return null;
-                int obliqueReticlePixels = Capture(camera, "reticle-oblique", true);
-                Require(clearReticlePixels > 0 && obliqueReticlePixels >= clearReticlePixels * .70f,
-                    $"Oblique wall clipped the crosshair: clear={clearReticlePixels}, oblique={obliqueReticlePixels}");
+                int[] obliqueReticlePixels = CaptureReticleRegions(camera, "reticle-oblique");
+                for (int region = 0; region < 5; region++)
+                    Require(obliqueReticlePixels[region] > 0 && obliqueReticlePixels[region] >= clearReticlePixels[region] * .60f,
+                        "Oblique wall clipped reticle region " + region + ": clear=" + clearReticlePixels[region] + ", oblique=" + obliqueReticlePixels[region]);
                 wall.transform.rotation = wallRotation;
                 Physics.SyncTransforms();
+                InvokePlayer(p, "UpdateAimPreview", aim);
+                Vector2 unitPixels = Vector2.zero;
+                CaptureReticleRegions(camera, "reticle-size-100", pixels => unitPixels = pixels);
+                float savedScale = p.ReticleScale;
+                foreach (float scale in new[] { .7f, 1.6f })
+                {
+                    while (p.ReticleScale > scale + .001f) p.AdjustReticleSize(-1);
+                    while (p.ReticleScale < scale - .001f) p.AdjustReticleSize(1);
+                    InvokePlayer(p, "UpdateAimPreview", aim);
+                    Vector2 actualPixels = Vector2.zero;
+                    CaptureReticleRegions(camera, "reticle-size-" + Mathf.RoundToInt(scale * 100f), pixels => actualPixels = pixels);
+                    Require(Mathf.Abs(actualPixels.x - unitPixels.x * scale / savedScale) <= 2.5f &&
+                        Mathf.Abs(actualPixels.y - unitPixels.y * scale / savedScale) <= 2.5f,
+                        "Projected pixel dimensions ignore the reticle size setting: " + scale + " -> " + actualPixels);
+                }
+                while (p.ReticleScale > savedScale + .001f) p.AdjustReticleSize(-1);
+                while (p.ReticleScale < savedScale - .001f) p.AdjustReticleSize(1);
                 InvokePlayer(p, "UpdateAimPreview", aim);
                 guard = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 guard.name = "QA graphics blocked grip";
@@ -1617,7 +1779,53 @@ namespace ShanghaiVR.EditorTools
             Note("PASS HUD 双视线避让回归：左右眼、抬枪、侧向瞄准、完整反馈板与平滑旋转包围边界。");
         }
 
-        private static int Capture(Camera camera, string name, bool measureReticle = false)
+        private static int[] CaptureReticleRegions(Camera camera, string name, Action<Vector2> size = null)
+        {
+            var reticle = FindEffect("White cross reticle - outlined");
+            var outline = FindEffect("Reticle contrast outline");
+            var marker = FindEffect("Confirmed hit marker");
+            bool reticleActive = reticle.gameObject.activeSelf, outlineActive = outline.gameObject.activeSelf, markerActive = marker.gameObject.activeSelf;
+            Color32[] baseline = null, enabled = null;
+            try
+            {
+                reticle.gameObject.SetActive(false); outline.gameObject.SetActive(false); marker.gameObject.SetActive(false);
+                Capture(camera, name + "-off", inspect: pixels => baseline = pixels);
+            }
+            finally
+            {
+                reticle.gameObject.SetActive(reticleActive); outline.gameObject.SetActive(outlineActive); marker.gameObject.SetActive(markerActive);
+            }
+            Capture(camera, name, inspect: pixels => enabled = pixels);
+            Vector3 centre = camera.WorldToViewportPoint(reticle.position);
+            Vector3 right = camera.WorldToViewportPoint(reticle.TransformPoint(Vector3.right));
+            Vector3 up = camera.WorldToViewportPoint(reticle.TransformPoint(Vector3.up));
+            Vector2 c = new Vector2(centre.x * 1280f, centre.y * 720f);
+            Vector2 r = new Vector2((right.x - centre.x) * 1280f, (right.y - centre.y) * 720f);
+            Vector2 u = new Vector2((up.x - centre.x) * 1280f, (up.y - centre.y) * 720f);
+            int[] counts = new int[5];
+            int minX = 1280, minY = 720, maxX = -1, maxY = -1;
+            for (int y = Mathf.Max(0, (int)c.y - 40); y < Mathf.Min(720, (int)c.y + 41); y++)
+                for (int x = Mathf.Max(0, (int)c.x - 40); x < Mathf.Min(1280, (int)c.x + 41); x++)
+                {
+                    int i = y * 1280 + x;
+                    var a = enabled[i]; var b = baseline[i];
+                    if (a.r < 180 || a.g < 180 || a.b < 180 || a.r + a.g + a.b - b.r - b.g - b.b < 60) continue;
+                    Vector2 delta = new Vector2(x + .5f, y + .5f) - c;
+                    float dx = Vector2.Dot(delta, r) / r.sqrMagnitude, dy = Vector2.Dot(delta, u) / u.sqrMagnitude;
+                    if (Mathf.Abs(dx) > .9f || Mathf.Abs(dy) > .9f) continue;
+                    int region = Mathf.Abs(dx) < .18f && Mathf.Abs(dy) < .18f ? 0 :
+                        Mathf.Abs(dx) > Mathf.Abs(dy) ? (dx < 0 ? 1 : 2) : (dy < 0 ? 3 : 4);
+                    counts[region]++;
+                    minX = Mathf.Min(minX, x); minY = Mathf.Min(minY, y);
+                    maxX = Mathf.Max(maxX, x); maxY = Mathf.Max(maxY, y);
+                }
+            Require(counts.All(count => count > 0), "Missing reticle centre/arm after background subtraction: " + name + "=" + string.Join(",", counts));
+            size?.Invoke(new Vector2(maxX - minX + 1, maxY - minY + 1));
+            Note("准心背景差分五区 " + name + "：" + string.Join(",", counts) + "; pixels=" + (maxX - minX + 1) + "x" + (maxY - minY + 1));
+            return counts;
+        }
+
+        private static int Capture(Camera camera, string name, bool measureReticle = false, Action<Color32[]> inspect = null)
         {
             int reticlePixels = 0;
             var target = RenderTexture.GetTemporary(1280, 720, 24, RenderTextureFormat.ARGB32);
@@ -1631,6 +1839,7 @@ namespace ShanghaiVR.EditorTools
                 RenderTexture.active = target;
                 image.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0); image.Apply();
                 var pixels = image.GetPixels32();
+                inspect?.Invoke(pixels);
                 if (measureReticle)
                     for (int y = 310; y < 410; y++)
                         for (int x = 590; x < 690; x++)

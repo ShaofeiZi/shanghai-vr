@@ -256,15 +256,21 @@ namespace ShanghaiVR
             item.Transform.gameObject.SetActive(true);
         }
 
+        public bool TryGetHitPoint(out Vector3 point)
+        {
+            point = _hitPoint;
+            return _hitLeft > 0f;
+        }
+
         public void Aim(Vector3 point, Vector3 normal, Vector3 head, bool blocked, bool visible,
-            Vector3[] arc, int arcCount, float sizeScale = 1f)
+            Vector3[] arc, int arcCount, float sizeScale = 1f, bool hitVisible = false)
         {
             if (!_root) return;
             _reticle.gameObject.SetActive(visible);
             _reticleOutline.gameObject.SetActive(visible);
-            _hitMarker.gameObject.SetActive(visible && _hitLeft > 0f);
+            _hitMarker.gameObject.SetActive(hitVisible && _hitLeft > 0f);
             _aimArc.gameObject.SetActive(visible && arcCount > 2);
-            if (!visible) return;
+            if (!visible && !hitVisible) return;
             float distance = Vector3.Distance(point, head);
             float radius = Mathf.Clamp(distance * .016f * Mathf.Clamp(sizeScale, .7f, 1.6f), .005f, .85f);
             Vector3 toHead = head - point;

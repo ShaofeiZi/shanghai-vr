@@ -1,0 +1,128 @@
+name: Build PICO APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'unity-project/**'
+      - 'scripts/**'
+      - '.github/workflows/pico-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pico-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # Hosted, isolated runner: never run public pull-request code on the developer's Mac.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Test APK verifier
+        run: python3 scripts/test-verify-apk.py
+
+      - name: Validate license and stable signing configuration
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_ALIAS_PASSWORD: ${{ secrets.ANDROID_KEY_ALIAS_PASSWORD }}
+        run: |
+          python3 - <<'PYCODE'
+          import os
+          required = ['UNITY_EMAIL', 'UNITY_PASSWORD', 'ANDROID_KEYSTORE_BASE64', 'ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS', 'ANDROID_KEY_ALIAS_PASSWORD']
+          missing = [name for name in required if not os.environ.get(name)]
+          if not (os.environ.get('UNITY_LICENSE') or os.environ.get('UNITY_SERIAL')):
+              missing.append('UNITY_LICENSE or UNITY_SERIAL')
+          if missing:
+              raise SystemExit('Missing Actions secrets: ' + ', '.join(missing) + '. See UNITY_CI.md. No secrets were printed.')
+          PYCODE
+
+      - name: Cold build with input, simulation and scene regressions
+        id: unity
+        uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00 # v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        with:
+          unityVersion: 2022.3.55f1
+          projectPath: unity-project
+          targetPlatform: Android
+          buildMethod: ShanghaiVR.EditorTools.ShanghaiVRBuilderMenu.BuildAllBatchCI
+          versioning: None
+          # Unity regenerates ignored scene assets and tracked XR/URP GUID references in this fresh checkout.
+          allowDirtyBuild: true
+          androidKeystoreName: ci.keystore
+          androidKeystoreBase64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          androidKeystorePass: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          androidKeyaliasName: ${{ secrets.ANDROID_KEY_ALIAS }}
+          androidKeyaliasPass: ${{ secrets.ANDROID_KEY_ALIAS_PASSWORD }}
+
+      - name: Verify package, upgrade-compatible signer and version
+        run: |
+          python3 scripts/verify-apk.py build-apk/shanghai-vr-pico4u.apk
+          tools="$ANDROID_HOME/build-tools/34.0.0"
+          "$tools/apksigner" verify --print-certs build-apk/shanghai-vr-pico4u.apk > build-apk/shanghai-vr-pico4u.apk.signer.txt
+          # Public certificate digest from the existing 1.4.2 package, not private key material.
+          grep -F 'certificate SHA-256 digest: fcdef862bdbe4f7b578212e127748c2bf3e2f7be351a387bc51a5792ebe48510' build-apk/shanghai-vr-pico4u.apk.signer.txt
+          "$tools/aapt" dump badging build-apk/shanghai-vr-pico4u.apk > build-apk/shanghai-vr-pico4u.apk.metadata.txt
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          import re
+          settings = Path('unity-project/ProjectSettings/ProjectSettings.asset').read_text()
+          version = re.search(r'^  bundleVersion: (.+)$', settings, re.M).group(1)
+          code = re.search(r'^  AndroidBundleVersionCode: (.+)$', settings, re.M).group(1)
+          metadata = Path('build-apk/shanghai-vr-pico4u.apk.metadata.txt').read_text().splitlines()[0]
+          for value in ["name='com.shanghaivr.pico'", "versionName='" + version + "'", "versionCode='" + code + "'"]:
+              if value not in metadata:
+                  raise SystemExit('Package version/ID mismatch: ' + value)
+          PYCODE
+
+      - name: Upload APK and checksum
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: shanghai-vr-pico4u-${{ github.sha }}
+          path: |
+            build-apk/shanghai-vr-pico4u.apk
+            build-apk/shanghai-vr-pico4u.apk.sha256
+            build-apk/shanghai-vr-pico4u.apk.json
+            build-apk/shanghai-vr-pico4u.apk.signer.txt
+            build-apk/shanghai-vr-pico4u.apk.metadata.txt
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Prepare non-sensitive diagnostics
+        if: always()
+        env:
+          BUILD_OUTCOME: ${{ steps.unity.outcome }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          python3 - <<'PYCODE'
+          import os
+          from pathlib import Path
+          Path('unity-ci-diagnostics.txt').write_text('commit=' + os.environ['COMMIT'] + '\nbuild=' + os.environ['BUILD_OUTCOME'] + '\napk_present=' + str(Path('build-apk/shanghai-vr-pico4u.apk').is_file()) + '\n')
+          PYCODE
+
+      - name: Upload non-sensitive diagnostics, including failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: pico-build-diagnostics-${{ github.sha }}
+          path: unity-ci-diagnostics.txt
+          if-no-files-found: ignore
+          retention-days: 7

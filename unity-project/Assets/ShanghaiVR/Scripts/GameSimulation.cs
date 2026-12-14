@@ -529,9 +529,13 @@ namespace ShanghaiVR
             if (enemy != null && Phase == GamePhase.Playing) enemy.HasLineOfSight = visible;
         }
 
-        public List<SimEvent> Step(float delta)
+        public List<SimEvent> Step(float delta) => Step(delta, new List<SimEvent>());
+
+        // Callers retaining events keep Step(delta)'s independent list. The player reuses its frame buffer.
+        public List<SimEvent> Step(float delta, List<SimEvent> events)
         {
-            var events = new List<SimEvent>();
+            if (events == null) throw new ArgumentNullException(nameof(events));
+            events.Clear();
             if (!Finite(delta) || delta <= 0f) return events;
             float dt = Mathf.Min(delta, .05f);
             if (Phase == GamePhase.Transition)

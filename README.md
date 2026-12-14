@@ -1,6 +1,8 @@
 # 血战上海滩 · PICO 4 Ultra VR 原型
 
-当前原生工程版本 **1.4.2** 使用 **Unity 2022.3.55f1 + OpenXR**，工程位于 [`unity-project/`](unity-project/)。APK 构建与无线安装见 [BUILD_PICO_APK.md](unity-project/BUILD_PICO_APK.md)，本轮画面、准心、左手手雷改动和验收见 [HANDOFF_RESULT.md](HANDOFF_RESULT.md)；1.3 基线记录保留在 [UNITY_1_3_RELEASE.md](UNITY_1_3_RELEASE.md)。
+当前原生工程版本 **1.4.3** 使用 **Unity 2022.3.55f1 + OpenXR**，工程位于 [`unity-project/`](unity-project/)。APK 构建与无线安装见 [BUILD_PICO_APK.md](unity-project/BUILD_PICO_APK.md)，本轮画面、准心、左手手雷改动和验收见 [UNITY_1_4_3_RELEASE.md](UNITY_1_4_3_RELEASE.md)；1.3 基线记录保留在 [UNITY_1_3_RELEASE.md](UNITY_1_3_RELEASE.md)。
+
+GitHub 自动 APK 构建与授权/签名配置见 [UNITY_CI.md](UNITY_CI.md)。
 
 原生 1.4 操作：右扳机射击，左扳机换弹，A/X 或右摇杆上下切装备；右摇杆左右调白色准心大小；左握把取雷、挥动后松把投掷，右手可持续射击/换弹；左摇杆左右转身，B/Y 短按暂停、长按回主菜单。左手面板显示共享手雷数量。
 

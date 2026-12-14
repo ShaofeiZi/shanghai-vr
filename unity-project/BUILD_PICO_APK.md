@@ -1,6 +1,6 @@
 # 导出 PICO 4 Ultra 独立 APK（免 USB 线安装）
 
-本目录是 Unity URP + OpenXR + glTFast 原生工程。目标版本为 **1.4.2（Android versionCode 8）**，配置保持 **ARM64 + IL2CPP + Vulkan + Linear**。
+本目录是 Unity URP + OpenXR + glTFast 原生工程。目标版本为 **1.4.3（Android versionCode 9）**，配置保持 **ARM64 + IL2CPP + Vulkan + Linear**。
 
 生成器引用全部 15 个 `.glb`：街道和建筑模块、木箱、汽车、八种招牌、路灯、雨棚、灯笼、街边杂物、建筑附属、玩家手、冲锋枪、折叠相机、士兵和军官。`overcast-street.hdr` 用作天空和环境反射；共享材质引用交付的源 PBR 贴图。资源存在不等于验收通过，生成和出包仍需执行下述流程。
 
@@ -14,28 +14,28 @@
 mkdir -p /tmp/shanghai-unity-apk
 /Applications/Unity/Hub/Editor/2022.3.55f1/Unity.app/Contents/MacOS/Unity \
   -batchmode -nographics -quit -buildTarget Android \
-  -projectPath /Users/bytedance/abai/shanghai-vr/unity-project \
+  -projectPath /Users/bytedance/hub/shanghai-vr/unity-project \
   -executeMethod ShanghaiVR.EditorTools.ShanghaiVRBuilderMenu.BuildAllBatch \
   -logFile /tmp/shanghai-unity-apk/build.log
 ```
 
 `BuildAllBatch` 顺序执行：配置 Android、启用正确的 `UnityEngine.XR.OpenXR.OpenXRLoader` 和 PICO/Oculus 兼容控制器配置、强制同步导入全部 15 个 GLB、重新生成主场景、检查三个 `TrackedPoseDriver`、执行 `ShanghaiVRSimulationChecks.Validate()` 和 `ShanghaiVRReleaseChecks.ValidateScene()`，最后导出 APK。验证不通过即停止，不能跳过、注释或用旧场景冒充本轮结果。
 
-`ShanghaiVRHud` 挂在 rig 上，由其运行时自行创建 HUD；生成器不另外制作界面。HUD、模拟检查和发布检查均已接入构建链。主场景从空场景重建，不保存测试用模拟头高或 QA 位姿，Floor tracking 仍由真实头显提供。本轮实际验收记录见上一级的 [HANDOFF_RESULT.md](../HANDOFF_RESULT.md)。
+`ShanghaiVRHud` 挂在 rig 上，由其运行时自行创建 HUD；生成器不另外制作界面。HUD、模拟检查和发布检查均已接入构建链。主场景从空场景重建，不保存测试用模拟头高或 QA 位姿，Floor tracking 仍由真实头显提供。本轮实际验收记录见上一级的 [UNITY_1_4_3_RELEASE.md](../UNITY_1_4_3_RELEASE.md)。
 
 批处理中的所有对话框都有 `!Application.isBatchMode` 保护。构建失败会抛出错误；成功还需检查 APK 存在且非空，不能将目录中之前的 APK 当作新包。
 
 实际输出位于工程目录的上一级：
 
 ```text
-/Users/bytedance/abai/shanghai-vr/build-apk/shanghai-vr-pico4u.apk
+/Users/bytedance/hub/shanghai-vr/build-apk/shanghai-vr-pico4u.apk
 ```
 
 ### Unity 编辑器菜单
 
 1. 在 Mac 上安装 **Unity Hub**，并在 Hub 中安装 **Unity 2022.3.55f1**（安装模块务必勾选 **Android Build Support** 及其下的 **OpenJDK** 和 **Android SDK & NDK Tools**）。
 2. 在 Unity Hub 点 **Add -> Add project from disk**，选择本文件夹：
-   `/Users/bytedance/abai/shanghai-vr/unity-project`
+   `/Users/bytedance/hub/shanghai-vr/unity-project`
 3. 工程打开、自动拉完 OpenXR 与 glTFast 包后，在顶部菜单栏依次点击：
    - **Shanghai VR -> 1. 配置 PICO 4 Ultra (Android + Vulkan + Linear)**
    - **Shanghai VR -> 1b. 配置 Android OpenXR 和移动 URP**
@@ -65,7 +65,7 @@ mkdir -p /tmp/shanghai-unity-apk
 以下任选一种无线安装方式：
 
 - **方式 1（最省事：局域网浏览器直接下载安装）**
-  1. 在 Mac 上从 APK 目录启动服务：`python3 -m http.server 8090 --bind 0.0.0.0 --directory /Users/bytedance/abai/shanghai-vr/build-apk`。
+  1. 在 Mac 上从 APK 目录启动服务：`python3 -m http.server 8090 --bind 0.0.0.0 --directory /Users/bytedance/hub/shanghai-vr/build-apk`。
   2. 确保 Mac 和 PICO 连着同一个 Wi-Fi。
   3. 戴上 PICO 打开浏览器，访问 `http://<你的Mac局域网IP>:8090/shanghai-vr-pico4u.apk` 下载。
   4. 下载完成后在 PICO **文件管理 -> 下载** 里直接点击 `shanghai-vr-pico4u.apk` 安装（首次需允许「安装未知来源应用」）。
@@ -77,4 +77,8 @@ mkdir -p /tmp/shanghai-unity-apk
 
 场景生成器修改本身不能证明 APK 可运行或 PICO 帧率达标。新包需执行 Unity 编译、模拟/场景检查、真实 PlayMode、全战役 Physics 通关及 GPU 图形检查，核对版本、签名、ARM64/OpenXR 库、包大小和下载哈希；旧包不代表本轮验证。
 
-**1.1.1 已由用户在 PICO 4 Ultra 确认可玩。1.4.2 的新增内容仍需要本版本真机验收**：OpenXR 控制器映射、Floor tracking、360° 双目观看、站立/蹲下掩体、枪口与装备握持、左手取雷与投掷、白色准心双眼可读性、HUD 中文、纹理/反射、阴影、帧时间和持续游玩稳定性。历史 Chromium/IWER 截图及统计来自 Web 版，不能移作 Unity 或 PICO 的验收证据。
+**1.1.1 已由用户在 PICO 4 Ultra 确认可玩。1.4.3 的新增内容仍需要本版本真机验收**：OpenXR 控制器映射、Floor tracking、360° 双目观看、站立/蹲下掩体、枪口与装备握持、左手取雷与投掷、白色准心双眼可读性、HUD 中文、纹理/反射、阴影、帧时间和持续游玩稳定性。历史 Chromium/IWER 截图及统计来自 Web 版，不能移作 Unity 或 PICO 的验收证据。
+
+## 五、GitHub 自动构建
+
+流程、授权 Secret 和固定签名配置见 [UNITY_CI.md](../UNITY_CI.md)。推送 `main` 中的 Unity 源码修改会触发，也可手动运行；每次从无 Library / Settings / 主场景的检出重新生成。自动包执行输入配置与采样边沿、模拟规则和场景结构检查；完整 PlayMode、Graphics 与 PICO 真机验收仍须另跑。

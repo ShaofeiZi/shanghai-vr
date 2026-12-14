@@ -67,14 +67,15 @@ namespace ShanghaiVR
 
         private readonly Dictionary<string, EnemyController> _enemyControllers = new Dictionary<string, EnemyController>();
         private readonly List<string> _retiredActors = new List<string>(24);
+        private readonly List<SimEvent> _stepEvents = new List<SimEvent>(24);
         private readonly struct EnemyPhysicsScope : System.IDisposable
         {
             private readonly Dictionary<string, EnemyController> _enemies;
-            public EnemyPhysicsScope(Dictionary<string, EnemyController> enemies)
+            public EnemyPhysicsScope(Dictionary<string, EnemyController> enemies, bool synchronize = true)
             {
                 _enemies = enemies;
                 foreach (var enemy in _enemies.Values) if (enemy) enemy.BeginPhysicsPose();
-                Physics.SyncTransforms();
+                if (synchronize) Physics.SyncTransforms();
             }
             public void Dispose()
             {
@@ -133,9 +134,9 @@ namespace ShanghaiVR
         private const float ShotRange = 75f;
         private const float LeftThrowSpeedLimit = 12f;
         private static readonly Vector3 LeftReleaseOffset = new Vector3(0f, .03f, .18f);
-        private const string ReticleScaleKey = "ShanghaiVR.ReticleScale";
-        private const string ReticleVisibleKey = "ShanghaiVR.ReticleVisible";
-        private static string CheckpointKey => "ShanghaiVR.Campaign.v" + GameSimulation.CheckpointVersion;
+        private static string ReticleScaleKey => ShanghaiVRPreferences.ReticleScaleKey;
+        private static string ReticleVisibleKey => ShanghaiVRPreferences.ReticleVisibleKey;
+        private static string CheckpointKey => ShanghaiVRPreferences.CampaignKey;
 
         private struct HandMotion
         {
@@ -173,13 +174,14 @@ namespace ShanghaiVR
             public Transform Shooter;
         }
 
-        private struct HandInput
+        internal struct HandInput
         {
             public InputDevice Device;
             public bool Tracked;
             public bool Ready;
             public bool Trigger;
             public bool Grip;
+            public bool GripSampleValid;
             public bool Secondary;
             public bool PrimaryPressed;
             public bool SecondaryPressed;
@@ -198,6 +200,7 @@ namespace ShanghaiVR
             {
                 Ready = Trigger = Grip = Secondary = PrimaryPressed = SecondaryPressed = TriggerPressed =
                     GripPressed = GripReleased = StickPressed = false;
+                GripSampleValid = false;
                 _primary = _secondary = _trigger = _grip = _stickClick = false;
                 Stick = Vector2.zero;
             }
@@ -213,16 +216,32 @@ namespace ShanghaiVR
                 bool primary = ReadButton(device, CommonUsages.primaryButton);
                 bool secondary = ReadButton(device, CommonUsages.secondaryButton);
                 bool trigger = ReadButton(device, CommonUsages.triggerButton);
-                bool grip = ReadButton(device, CommonUsages.gripButton);
+                bool gripValid = device.TryGetFeatureValue(CommonUsages.gripButton, out bool grip);
                 bool stickClick = readStick && ReadButton(device, CommonUsages.primary2DAxisClick);
                 // Some runtimes expose the analog trigger/grip without a click feature.
                 if (device.TryGetFeatureValue(CommonUsages.trigger, out float amount))
                     trigger |= amount >= (_trigger ? 0.45f : 0.65f);
                 if (device.TryGetFeatureValue(CommonUsages.grip, out float gripAmount))
+                {
+                    gripValid = true;
                     grip |= gripAmount >= (_grip ? 0.45f : 0.65f);
+                }
                 Vector2 stick = Vector2.zero;
                 if (readStick) device.TryGetFeatureValue(CommonUsages.primary2DAxis, out stick);
+                SampleValues(primary, secondary, trigger, grip, stickClick, stick, gripValid);
+            }
 
+            // Same edge detector for actual XR samples and deterministic device-read failure tests.
+            public void SampleValues(bool primary, bool secondary, bool trigger, bool grip,
+                bool stickClick, Vector2 stick, bool gripValid)
+            {
+                PrimaryPressed = SecondaryPressed = TriggerPressed = GripPressed = GripReleased = StickPressed = false;
+                if (!gripValid)
+                {
+                    Invalidate();
+                    return; // Unknown is not a release; require a fresh neutral sample before rearming.
+                }
+                GripSampleValid = true;
                 if (!Ready)
                 {
                     // Reconnected or resumed controls must first report a neutral sample.
@@ -326,7 +345,7 @@ namespace ShanghaiVR
                 Sim.Phase == GamePhase.Playing && (RouteEncounter == null || !RouteEncounter.Transitioning)))
             {
                 if (Sim.Phase == GamePhase.Playing) UpdateEnemyLineOfSight();
-                events = Sim.Step(Time.deltaTime);
+                events = Sim.Step(Time.deltaTime, _stepEvents);
                 foreach (var ev in events)
                 {
                     if (ev.Kind == "spawn")
@@ -720,6 +739,7 @@ namespace ShanghaiVR
                 PauseForSafety("手柄已重新连接，请先松开按键。");
             _rightInput.Sample(rightDev, rightTracked, true);
             _leftInput.Sample(leftDev, leftTracked, true);
+            CancelInvalidLeftGripSample();
             if (!RefreshSafety())
             {
                 SyncEquipmentVisuals();
@@ -748,16 +768,12 @@ namespace ShanghaiVR
             AdjustReticleInput();
             if (Sim.Phase == GamePhase.Ready || Sim.Phase == GamePhase.Paused)
             {
-                if (_rightInput.StickPressed)
-                {
-                    ToggleLegacyCamera();
-                    return;
-                }
+                if (DispatchStickClick()) return;
                 BrowseMissions();
                 return;
             }
             if (SafetyPaused || Sim.Phase != GamePhase.Playing) return;
-            if (_rightInput.StickPressed) ToggleReticle();
+            DispatchStickClick();
             if (_leftInput.Ready)
                 UpdateLeftGrenadeFromPose(new Pose(LeftController.position, LeftController.rotation),
                     _leftInput.Grip, _leftInput.GripPressed, _leftInput.GripReleased);
@@ -766,6 +782,24 @@ namespace ShanghaiVR
             if (_leftInput.TriggerPressed) Sim.RequestReload();
             if (_rightInput.Trigger && (Sim.CurrentWeapon.Automatic || _rightInput.TriggerPressed))
                 FireOrCapture(rightDev);
+        }
+
+        private void CancelInvalidLeftGripSample()
+        {
+            // A real disconnect is handled by RefreshSafety. Non-XR Editor fixtures have no hand device.
+            if (_leftInput.Tracked && !_leftInput.GripSampleValid) CancelLeftGrenade();
+        }
+
+        private bool DispatchStickClick()
+        {
+            if (!_rightInput.StickPressed) return false;
+            if (Sim.Phase == GamePhase.Ready || Sim.Phase == GamePhase.Paused)
+            {
+                ToggleLegacyCamera();
+                return true;
+            }
+            if (!SafetyPaused && Sim.Phase == GamePhase.Playing) ToggleReticle();
+            return false;
         }
 
         private bool HandleSecondaryInput(bool held, float now)
@@ -1079,7 +1113,7 @@ namespace ShanghaiVR
 
         private ShotSolution ResolveLeftThrow(Pose pose, Vector3 velocity)
         {
-            using var poses = new EnemyPhysicsScope(_enemyControllers);
+            using var poses = new EnemyPhysicsScope(_enemyControllers, false);
             _weaponVisuals?.ApplyLeftGrenadePose(pose, true);
             Physics.SyncTransforms();
             Vector3 origin = _weaponVisuals != null && _weaponVisuals.LeftGrenadeRelease != null
@@ -1192,7 +1226,7 @@ namespace ShanghaiVR
         // Sole preview/fire entry: callers can supply a real Pose for Physics QA without a fake XR device.
         private ShotSolution ResolveShot(Pose aim)
         {
-            using var poses = new EnemyPhysicsScope(_enemyControllers);
+            using var poses = new EnemyPhysicsScope(_enemyControllers, false);
             if (!IsValidRotation(aim.rotation) || !IsFinite(aim.position))
                 return PublishAim(new ShotSolution
                 {
@@ -1263,7 +1297,7 @@ namespace ShanghaiVR
             bool hit = TryNearestHit(new Ray(HeadCamera.position, delta / distance), distance + .02f,
                 null, null, out RaycastHit contact, out bool overflow);
             if (overflow) return true;
-            if (!hit || contact.distance >= distance - .025f) return false;
+            if (!hit || contact.distance >= distance + .001f) return false;
             if (shot.HasHit && contact.collider == shot.Hit.collider &&
                 Vector3.Dot(contact.normal, shot.Hit.normal) > .98f &&
                 Mathf.Abs(Vector3.Dot(contact.point - shot.Point, shot.Hit.normal)) < .025f)
@@ -1328,7 +1362,22 @@ namespace ShanghaiVR
             }
             var shot = ResolveShot(aim);
             _effects?.Aim(shot.Point, shot.Normal, HeadCamera != null ? HeadCamera.position : aim.position,
-                shot.Blocked, ReticleVisible && !shot.ObserverBlocked, _shotPath, shot.Blocked ? 0 : shot.PathCount, ReticleScale);
+                shot.Blocked, ReticleVisible && !shot.ObserverBlocked, _shotPath, shot.Blocked ? 0 : shot.PathCount, ReticleScale,
+                ReticleVisible && HitMarkerVisible());
+        }
+
+        private bool HitMarkerVisible()
+        {
+            if (_effects == null || HeadCamera == null || !_effects.TryGetHitPoint(out Vector3 point)) return false;
+            Vector3 delta = point - HeadCamera.position;
+            if (delta.sqrMagnitude < .000001f) return true;
+            if (IsOriginBlocked(HeadCamera.position, null, null)) return false;
+            bool hit = TryNearestHit(new Ray(HeadCamera.position, delta.normalized), delta.magnitude,
+                null, null, out RaycastHit contact, out bool overflow);
+            // A hit at the marker's own contact is allowed; unrelated earlier surfaces are not.
+            bool ownEnemyVolume = hit && contact.collider.GetComponent<EnemyHitProxy>() != null &&
+                (contact.collider.ClosestPoint(point) - point).sqrMagnitude < .000001f;
+            return !overflow && (!hit || ownEnemyVolume || Vector3.Distance(contact.point, point) <= .001f);
         }
 
         // Presentation-only QA entry. It neither samples/forges tracking nor changes simulation state.
@@ -1373,9 +1422,8 @@ namespace ShanghaiVR
 
         private void UpdateEnemyLineOfSight()
         {
+            if (HeadCamera == null || _enemyControllers.Count == 0) return;
             using var poses = new EnemyPhysicsScope(_enemyControllers);
-            if (HeadCamera == null) return;
-            Physics.SyncTransforms();
             foreach (var ctrl in _enemyControllers.Values)
             {
                 if (ctrl.State == null || !ctrl.State.IsPresent || ctrl.MuzzlePoint == null) continue;
@@ -1525,11 +1573,13 @@ namespace ShanghaiVR
 
         private void TickProjectiles(float dt)
         {
-            using var poses = new EnemyPhysicsScope(_enemyControllers);
             if (Sim == null || SafetyPaused || Sim.Phase != GamePhase.Playing ||
                 dt <= 0f || float.IsNaN(dt) || float.IsInfinity(dt)) return;
+            bool active = false;
+            for (int i = 0; i < _projectiles.Length; i++) active |= _projectiles[i].Active;
+            if (!active) return;
+            using var poses = new EnemyPhysicsScope(_enemyControllers);
             dt = Mathf.Min(dt, 0.05f);
-            Physics.SyncTransforms();
             for (int i = 0; i < _projectiles.Length; i++)
             {
                 if (!_projectiles[i].Active) continue;

@@ -24,3 +24,13 @@ qa-unity*/
 
 # OS noise
 .DS_Store
+
+# Local Unity licensing and Android signing material
+*.ulf
+*.alf
+*.keystore
+*.jks
+.env.*
+!.env.example
+artifacts/
+__pycache__/

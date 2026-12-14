@@ -63,6 +63,7 @@ namespace ShanghaiVR
                         Action(profile, "grip", ActionType.Axis1D, "Grip", "/input/squeeze/value"),
                         Action(profile, "gripPressed", ActionType.Binary, "GripButton", "/input/squeeze/value"),
                         Action(profile, "thumbstick", ActionType.Axis2D, "Primary2DAxis", "/input/thumbstick"),
+                        Action(profile, "thumbstickClicked", ActionType.Binary, "Primary2DAxisClick", "/input/thumbstick/click"),
                         Action(profile, "primaryButton", ActionType.Binary, "PrimaryButton", "/input/x/click", "/input/a/click"),
                         Action(profile, "secondaryButton", ActionType.Binary, "SecondaryButton", "/input/y/click", "/input/b/click"),
                         Action(profile, "haptic", ActionType.Vibrate, "Haptic", "/output/haptic"),
