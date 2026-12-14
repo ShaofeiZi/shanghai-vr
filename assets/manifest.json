@@ -1,0 +1,595 @@
+{
+  "schemaVersion": "1.0",
+  "project": "shanghai-vr",
+  "generatedAt": "2026-12-14",
+  "assets": [
+    {
+      "id": "street-kit",
+      "file": "assets/models/environment/street-kit.glb",
+      "type": "environment",
+      "status": "integrated",
+      "dimensionsMeters": [
+        12.4,
+        11.4,
+        6.2
+      ],
+      "origin": "bottom-center",
+      "forward": "+Z",
+      "nodeNames": [
+        "ShikumenBay_Grey",
+        "ShikumenBay_Red",
+        "ShikumenBay_Plaster",
+        "CornerBuilding",
+        "Archway_Gate",
+        "Landmark_ClockTower",
+        "StreetKit_Root"
+      ],
+      "clips": [],
+      "lods": [
+        "LOD0"
+      ],
+      "triangles": 5428,
+      "materialCount": 9,
+      "textureSizes": "512x512 PBR (BaseColor/Normal/ORM) embedded; shop-signs 2048x1024",
+      "sourceFiles": [
+        "art-source/scripts/gen_textures.py",
+        "art-source/scripts/gltf_builder.py",
+        "art-source/scripts/gen_env_props.py"
+      ],
+      "sourceUrl": "Original procedural generation (self-authored)",
+      "license": "Project-owned / MIT compatible (fonts: Noto Serif CJK OFL-1.1)",
+      "integrationPoint": "buildWorld()"
+    },
+    {
+      "id": "street-surface",
+      "file": "assets/models/environment/street-surface.glb",
+      "type": "environment",
+      "status": "integrated",
+      "dimensionsMeters": [
+        16.2,
+        0.25,
+        16.0
+      ],
+      "origin": "center-y0",
+      "forward": "-Z",
+      "nodeNames": [
+        "StreetSurface_Root"
+      ],
+      "clips": [],
+      "lods": [
+        "LOD0"
+      ],
+      "triangles": 180,
+      "materialCount": 4,
+      "textureSizes": "512x512 PBR (BaseColor/Normal/ORM) embedded; shop-signs 2048x1024",
+      "sourceFiles": [
+        "art-source/scripts/gen_textures.py",
+        "art-source/scripts/gltf_builder.py",
+        "art-source/scripts/gen_env_props.py"
+      ],
+      "sourceUrl": "Original procedural generation (self-authored)",
+      "license": "Project-owned / MIT compatible (fonts: Noto Serif CJK OFL-1.1)",
+      "integrationPoint": "buildWorld()"
+    },
+    {
+      "id": "soldier",
+      "file": "assets/models/characters/soldier.glb",
+      "type": "character",
+      "status": "integrated",
+      "dimensionsMeters": [
+        0.58,
+        1.78,
+        0.36
+      ],
+      "origin": "feet-center",
+      "forward": "+Z",
+      "nodeNames": [
+        "Hips",
+        "Spine",
+        "Chest",
+        "Neck",
+        "Head",
+        "Shoulder_L",
+        "UpperArm_L",
+        "ForeArm_L",
+        "Hand_L",
+        "Shoulder_R",
+        "UpperArm_R",
+        "ForeArm_R",
+        "Hand_R",
+        "Thigh_L",
+        "Shin_L",
+        "Foot_L",
+        "Thigh_R",
+        "Shin_R",
+        "Foot_R",
+        "HeadHitAnchor",
+        "TorsoHitAnchor",
+        "MuzzlePoint",
+        "WeaponMount",
+        "CharacterMesh",
+        "Soldier_Root"
+      ],
+      "clips": [
+        "idle",
+        "walk",
+        "aim",
+        "fire",
+        "hit",
+        "death",
+        "capture"
+      ],
+      "lods": [
+        "LOD0"
+      ],
+      "triangles": 3316,
+      "materialCount": 7,
+      "textureSizes": "512x512 PBR (BaseColor/Normal/ORM) embedded; shop-signs 2048x1024",
+      "sourceFiles": [
+        "art-source/scripts/gen_textures.py",
+        "art-source/scripts/gltf_builder.py",
+        "art-source/scripts/gen_items_chars.py"
+      ],
+      "sourceUrl": "Original procedural generation (self-authored)",
+      "license": "Project-owned / MIT compatible (fonts: Noto Serif CJK OFL-1.1)",
+      "integrationPoint": "createSoldier()"
+    },
+    {
+      "id": "officer",
+      "file": "assets/models/characters/officer.glb",
+      "type": "character",
+      "status": "integrated",
+      "dimensionsMeters": [
+        0.58,
+        1.76,
+        0.36
+      ],
+      "origin": "feet-center",
+      "forward": "+Z",
+      "nodeNames": [
+        "Hips",
+        "Spine",
+        "Chest",
+        "Neck",
+        "Head",
+        "Shoulder_L",
+        "UpperArm_L",
+        "ForeArm_L",
+        "Hand_L",
+        "Shoulder_R",
+        "UpperArm_R",
+        "ForeArm_R",
+        "Hand_R",
+        "Thigh_L",
+        "Shin_L",
+        "Foot_L",
+        "Thigh_R",
+        "Shin_R",
+        "Foot_R",
+        "HeadHitAnchor",
+        "TorsoHitAnchor",
+        "MuzzlePoint",
+        "WeaponMount",
+        "CharacterMesh",
+        "Officer_Root"
+      ],
+      "clips": [
+        "idle",
+        "walk",
+        "aim",
+        "fire",
+        "hit",
+        "death",
+        "capture"
+      ],
+      "lods": [
+        "LOD0"
+      ],
+      "triangles": 3488,
+      "materialCount": 7,
+      "textureSizes": "512x512 PBR (BaseColor/Normal/ORM) embedded; shop-signs 2048x1024",
+      "sourceFiles": [
+        "art-source/scripts/gen_textures.py",
+        "art-source/scripts/gltf_builder.py",
+        "art-source/scripts/gen_items_chars.py"
+      ],
+      "sourceUrl": "Original procedural generation (self-authored)",
+      "license": "Project-owned / MIT compatible (fonts: Noto Serif CJK OFL-1.1)",
+      "integrationPoint": "createSoldier()"
+    },
+    {
+      "id": "player-hands",
+      "file": "assets/models/characters/player-hands.glb",
+      "type": "character",
+      "status": "integrated",
+      "dimensionsMeters": [
+        0.22,
+        0.18,
+        0.24
+      ],
+      "origin": "grip-origin",
+      "forward": "-Z",
+      "nodeNames": [
+        "RightHand_GunPose",
+        "RightHand_CameraPose",
+        "PlayerHands_Root"
+      ],
+      "clips": [],
+      "lods": [
+        "LOD0"
+      ],
+      "triangles": 2864,
+      "materialCount": 2,
+      "textureSizes": "512x512 PBR (BaseColor/Normal/ORM) embedded; shop-signs 2048x1024",
+      "sourceFiles": [
+        "art-source/scripts/gen_textures.py",
+        "art-source/scripts/gltf_builder.py",
+        "art-source/scripts/gen_items_chars.py"
+      ],
+      "sourceUrl": "Original procedural generation (self-authored)",
+      "license": "Project-owned / MIT compatible (fonts: Noto Serif CJK OFL-1.1)",
+      "integrationPoint": "createHandheld()"
+    },
+    {
+      "id": "smg",
+      "file": "assets/models/items/smg.glb",
+      "type": "item",
+      "status": "integrated",
+      "dimensionsMeters": [
+        0.16,
+        0.25,
+        0.92
+      ],
+      "origin": "pistol-grip",
+      "forward": "-Z",
+      "nodeNames": [
+        "Receiver",
+        "DrumMagazine",
+        "BoltHandle",
+        "Trigger",
+        "MuzzlePoint",
+        "SMG_Root"
+      ],
+      "clips": [],
+      "lods": [
+        "LOD0"
+      ],
+      "triangles": 2196,
+      "materialCount": 4,
+      "textureSizes": "512x512 PBR (BaseColor/Normal/ORM) embedded; shop-signs 2048x1024",
+      "sourceFiles": [
+        "art-source/scripts/gen_textures.py",
+        "art-source/scripts/gltf_builder.py",
+        "art-source/scripts/gen_items_chars.py"
+      ],
+      "sourceUrl": "Original procedural generation (self-authored)",
+      "license": "Project-owned / MIT compatible (fonts: Noto Serif CJK OFL-1.1)",
+      "integrationPoint": "createGun()"
+    },
+    {
+      "id": "folding-camera",
+      "file": "assets/models/items/folding-camera.glb",
+      "type": "item",
+      "status": "integrated",
+      "dimensionsMeters": [
+        0.15,
+        0.11,
+        0.14
+      ],
+      "origin": "hand-grip",
+      "forward": "-Z",
+      "nodeNames": [
+        "CameraBody",
+        "ShutterButton",
+        "LensPoint",
+        "FoldingCamera_Root"
+      ],
+      "clips": [],
+      "lods": [
+        "LOD0"
+      ],
+      "triangles": 1592,
+      "materialCount": 5,
+      "textureSizes": "512x512 PBR (BaseColor/Normal/ORM) embedded; shop-signs 2048x1024",
+      "sourceFiles": [
+        "art-source/scripts/gen_textures.py",
+        "art-source/scripts/gltf_builder.py",
+        "art-source/scripts/gen_items_chars.py"
+      ],
+      "sourceUrl": "Original procedural generation (self-authored)",
+      "license": "Project-owned / MIT compatible (fonts: Noto Serif CJK OFL-1.1)",
+      "integrationPoint": "createPhotoCamera()"
+    },
+    {
+      "id": "wood-crate",
+      "file": "assets/models/props/wood-crate.glb",
+      "type": "prop",
+      "status": "integrated",
+      "dimensionsMeters": [
+        2.1,
+        1.14,
+        0.66
+      ],
+      "origin": "bottom-center",
+      "forward": "+Z",
+      "nodeNames": [
+        "WoodCrate_Root"
+      ],
+      "clips": [],
+      "lods": [
+        "LOD0"
+      ],
+      "triangles": 1308,
+      "materialCount": 2,
+      "textureSizes": "512x512 PBR (BaseColor/Normal/ORM) embedded; shop-signs 2048x1024",
+      "sourceFiles": [
+        "art-source/scripts/gen_textures.py",
+        "art-source/scripts/gltf_builder.py",
+        "art-source/scripts/gen_env_props.py"
+      ],
+      "sourceUrl": "Original procedural generation (self-authored)",
+      "license": "Project-owned / MIT compatible (fonts: Noto Serif CJK OFL-1.1)",
+      "integrationPoint": "buildWorld()"
+    },
+    {
+      "id": "car-1930",
+      "file": "assets/models/props/car-1930.glb",
+      "type": "prop",
+      "status": "integrated",
+      "dimensionsMeters": [
+        1.74,
+        1.58,
+        4.1
+      ],
+      "origin": "bottom-center",
+      "forward": "+Z",
+      "nodeNames": [
+        "Car1930_Root"
+      ],
+      "clips": [],
+      "lods": [
+        "LOD0"
+      ],
+      "triangles": 3684,
+      "materialCount": 6,
+      "textureSizes": "512x512 PBR (BaseColor/Normal/ORM) embedded; shop-signs 2048x1024",
+      "sourceFiles": [
+        "art-source/scripts/gen_textures.py",
+        "art-source/scripts/gltf_builder.py",
+        "art-source/scripts/gen_env_props.py"
+      ],
+      "sourceUrl": "Original procedural generation (self-authored)",
+      "license": "Project-owned / MIT compatible (fonts: Noto Serif CJK OFL-1.1)",
+      "integrationPoint": "buildWorld()"
+    },
+    {
+      "id": "shop-signs",
+      "file": "assets/models/props/shop-signs.glb",
+      "type": "prop",
+      "status": "integrated",
+      "dimensionsMeters": [
+        3.1,
+        0.96,
+        0.36
+      ],
+      "origin": "center",
+      "forward": "+Z",
+      "nodeNames": [
+        "Sign_0",
+        "Sign_1",
+        "Sign_2",
+        "Sign_3",
+        "Sign_4",
+        "Sign_5",
+        "Sign_6",
+        "Sign_7",
+        "ShopSigns_Root"
+      ],
+      "clips": [],
+      "lods": [
+        "LOD0"
+      ],
+      "triangles": 864,
+      "materialCount": 3,
+      "textureSizes": "512x512 PBR (BaseColor/Normal/ORM) embedded; shop-signs 2048x1024",
+      "sourceFiles": [
+        "art-source/scripts/gen_textures.py",
+        "art-source/scripts/gltf_builder.py",
+        "art-source/scripts/gen_env_props.py"
+      ],
+      "sourceUrl": "Original procedural generation (self-authored)",
+      "license": "Project-owned / MIT compatible (fonts: Noto Serif CJK OFL-1.1)",
+      "integrationPoint": "buildWorld()"
+    },
+    {
+      "id": "street-lamp",
+      "file": "assets/models/props/street-lamp.glb",
+      "type": "prop",
+      "status": "integrated",
+      "dimensionsMeters": [
+        0.95,
+        4.7,
+        0.45
+      ],
+      "origin": "bottom-center",
+      "forward": "+X",
+      "nodeNames": [
+        "LampLightPoint",
+        "StreetLampMesh",
+        "StreetLamp_Root"
+      ],
+      "clips": [],
+      "lods": [
+        "LOD0"
+      ],
+      "triangles": 280,
+      "materialCount": 2,
+      "textureSizes": "512x512 PBR (BaseColor/Normal/ORM) embedded; shop-signs 2048x1024",
+      "sourceFiles": [
+        "art-source/scripts/gen_textures.py",
+        "art-source/scripts/gltf_builder.py",
+        "art-source/scripts/gen_env_props.py"
+      ],
+      "sourceUrl": "Original procedural generation (self-authored)",
+      "license": "Project-owned / MIT compatible (fonts: Noto Serif CJK OFL-1.1)",
+      "integrationPoint": "buildWorld()"
+    },
+    {
+      "id": "awning",
+      "file": "assets/models/props/awning.glb",
+      "type": "prop",
+      "status": "integrated",
+      "dimensionsMeters": [
+        2.85,
+        0.65,
+        1.24
+      ],
+      "origin": "wall-mount",
+      "forward": "+Z",
+      "nodeNames": [
+        "Awning_Root"
+      ],
+      "clips": [],
+      "lods": [
+        "LOD0"
+      ],
+      "triangles": 88,
+      "materialCount": 3,
+      "textureSizes": "512x512 PBR (BaseColor/Normal/ORM) embedded; shop-signs 2048x1024",
+      "sourceFiles": [
+        "art-source/scripts/gen_textures.py",
+        "art-source/scripts/gltf_builder.py",
+        "art-source/scripts/gen_env_props.py"
+      ],
+      "sourceUrl": "Original procedural generation (self-authored)",
+      "license": "Project-owned / MIT compatible (fonts: Noto Serif CJK OFL-1.1)",
+      "integrationPoint": "buildWorld()"
+    },
+    {
+      "id": "lantern",
+      "file": "assets/models/props/lantern.glb",
+      "type": "prop",
+      "status": "integrated",
+      "dimensionsMeters": [
+        0.45,
+        1.05,
+        1.08
+      ],
+      "origin": "wall-mount",
+      "forward": "+Z",
+      "nodeNames": [
+        "Lantern_Root"
+      ],
+      "clips": [],
+      "lods": [
+        "LOD0"
+      ],
+      "triangles": 336,
+      "materialCount": 3,
+      "textureSizes": "512x512 PBR (BaseColor/Normal/ORM) embedded; shop-signs 2048x1024",
+      "sourceFiles": [
+        "art-source/scripts/gen_textures.py",
+        "art-source/scripts/gltf_builder.py",
+        "art-source/scripts/gen_env_props.py"
+      ],
+      "sourceUrl": "Original procedural generation (self-authored)",
+      "license": "Project-owned / MIT compatible (fonts: Noto Serif CJK OFL-1.1)",
+      "integrationPoint": "buildWorld()"
+    },
+    {
+      "id": "street-clutter",
+      "file": "assets/models/props/street-clutter.glb",
+      "type": "prop",
+      "status": "integrated",
+      "dimensionsMeters": [
+        1.45,
+        0.9,
+        0.74
+      ],
+      "origin": "bottom-center",
+      "forward": "+Z",
+      "nodeNames": [
+        "WoodBarrel",
+        "WoodBench",
+        "SackPile",
+        "SmallCrate",
+        "StreetClutter_Root"
+      ],
+      "clips": [],
+      "lods": [
+        "LOD0"
+      ],
+      "triangles": 996,
+      "materialCount": 3,
+      "textureSizes": "512x512 PBR (BaseColor/Normal/ORM) embedded; shop-signs 2048x1024",
+      "sourceFiles": [
+        "art-source/scripts/gen_textures.py",
+        "art-source/scripts/gltf_builder.py",
+        "art-source/scripts/gen_env_props.py"
+      ],
+      "sourceUrl": "Original procedural generation (self-authored)",
+      "license": "Project-owned / MIT compatible (fonts: Noto Serif CJK OFL-1.1)",
+      "integrationPoint": "buildWorld()"
+    },
+    {
+      "id": "utility-kit",
+      "file": "assets/models/props/utility-kit.glb",
+      "type": "prop",
+      "status": "integrated",
+      "dimensionsMeters": [
+        3.2,
+        8.8,
+        0.85
+      ],
+      "origin": "bottom-center",
+      "forward": "+Z",
+      "nodeNames": [
+        "DrainPipe",
+        "IronBalcony",
+        "BrickChimney",
+        "UtilityPole",
+        "UtilityKit_Root"
+      ],
+      "clips": [],
+      "lods": [
+        "LOD0"
+      ],
+      "triangles": 812,
+      "materialCount": 3,
+      "textureSizes": "512x512 PBR (BaseColor/Normal/ORM) embedded; shop-signs 2048x1024",
+      "sourceFiles": [
+        "art-source/scripts/gen_textures.py",
+        "art-source/scripts/gltf_builder.py",
+        "art-source/scripts/gen_env_props.py"
+      ],
+      "sourceUrl": "Original procedural generation (self-authored)",
+      "license": "Project-owned / MIT compatible (fonts: Noto Serif CJK OFL-1.1)",
+      "integrationPoint": "buildWorld()"
+    },
+    {
+      "id": "overcast-street-hdr",
+      "file": "assets/lighting/overcast-street.hdr",
+      "type": "lighting",
+      "status": "integrated",
+      "dimensionsMeters": [
+        0,
+        0,
+        0
+      ],
+      "origin": "equirectangular",
+      "forward": "-Z",
+      "nodeNames": [],
+      "clips": [],
+      "lods": [],
+      "triangles": 0,
+      "materialCount": 0,
+      "textureSizes": "512x256 Radiance RGBE HDR",
+      "sourceFiles": [
+        "art-source/scripts/gen_textures.py"
+      ],
+      "sourceUrl": "Original procedural generation (self-authored)",
+      "license": "Project-owned / MIT compatible",
+      "integrationPoint": "loadAssets() + buildWorld()"
+    }
+  ]
+}

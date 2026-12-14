@@ -1,0 +1,32 @@
+{
+  "errors": [],
+  "tests": {
+    "shotsFired": 6,
+    "kills": 1,
+    "photosTaken": 1,
+    "captures": 1,
+    "score": 260,
+    "pausedPhase": "paused",
+    "resumedPhase": "playing"
+  },
+  "stats": {
+    "loadTimeMs": 4063,
+    "desktopFront": {
+      "calls": 385,
+      "triangles": 61816,
+      "geometries": 150,
+      "textures": 95,
+      "head": [
+        0,
+        1.65,
+        6
+      ]
+    },
+    "vrStereo": {
+      "calls": 397,
+      "triangles": 62180,
+      "views": 0,
+      "xr": true
+    }
+  }
+}

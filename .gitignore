@@ -1,0 +1,26 @@
+# Secrets (never commit)
+.env
+
+# Unity generated caches and user state
+unity-project/Library/
+unity-project/Temp/
+unity-project/Logs/
+unity-project/UserSettings/
+unity-project/obj/
+unity-project/Build/
+unity-project/Builds/
+
+# Generated campaign scene and large combined meshes/materials.
+# Recreate with ShanghaiVR.EditorTools.ShanghaiVRBuilderMenu.BuildAllBatch.
+unity-project/Assets/ShanghaiVR/Settings/
+unity-project/Assets/ShanghaiVR/Scenes/ShanghaiMain.unity
+unity-project/Assets/ShanghaiVR/Scenes/ShanghaiMain.unity.meta
+
+# APKs and build-only diagnostics
+build-apk/
+
+# Local QA logs, screenshots and machine receipts
+qa-unity*/
+
+# OS noise
+.DS_Store

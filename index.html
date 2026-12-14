@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101b1c">
+  <title>血战上海滩 · VR 玩法原型</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <canvas id="scene" aria-label="上海街区三维射击场景"></canvas>
+  <div id="shade"></div>
+  <header id="topbar">
+    <a class="brand" href="./"><span class="brand-seal">沪</span><span>上海滩<span class="brand-en">SHANGHAI · 1937</span></span></a>
+    <div class="version"><span class="status-dot"></span> PICO 4 ULTRA <span class="version-tag">VR · ALPHA 03</span></div>
+  </header>
+  <main id="menu">
+    <div class="eyebrow"><span></span> 老上海 · 街头突围</div>
+    <h1>血战<span>上海滩<i>。</i></span></h1>
+    <p class="tagline">枪声穿过弄堂。<br>守住这一条街，打出一条生路。</p>
+    <div class="mission-card">
+      <div class="mission-index">01 — 03</div>
+      <div><strong>从弄堂，到十字街口</strong><p>三段街区 · 冲锋枪 / 收影相机 · 拍中亦可过关</p></div>
+      <span class="mission-arrow">↗</span>
+    </div>
+    <div class="start-actions">
+      <button id="vr-start" class="button primary" type="button" disabled><span class="vr-icon">◉</span><span id="vr-label">检测 VR 设备…</span><span>↗</span></button>
+      <button id="desktop-start" class="button secondary" type="button" disabled>桌面试玩 <span>→</span></button>
+    </div>
+    <p id="vr-note" class="device-note">正在准备街区…</p>
+    <div class="control-sheet">
+      <span><b>右扳机</b> 使用</span><span><b>A / X</b> 换装备</span><span><b>左扳机</b> 换弹</span><span><b>B / Y</b> 暂停</span>
+      <span class="desktop-guide"><b>左键</b> 瞄准使用 <b>右键拖拽 / A,D</b> 360°转头 <b>E</b> 换装备 <b>R</b> 换弹 <b>空格</b> 蹲下</span>
+    </div>
+  </main>
+  <div id="scene-caption"><span class="caption-line"></span><p>雨后的街道，尚未平息的战火。</p><span class="caption-coordinates">31°13′ N &nbsp; 121°28′ E</span></div>
+  <footer id="footer"><span>VR 玩法改编原型 · 自制场景与音效</span><span>站定瞄准 · 蹲下避弹 · 起身反击</span></footer>
+  <section id="hud" hidden aria-label="战斗状态">
+    <div class="hud-stage"><small id="stage-number">第一街区</small><strong id="stage-title">弄堂口</strong><span id="remaining">准备迎敌</span></div>
+    <div class="hud-score"><small>战斗得分</small><strong id="score">000000</strong><span id="combo"></span></div>
+    <div class="hud-bottom"><div class="health-box"><small>生命</small><strong id="health">100</strong><div class="health-track"><i id="health-bar"></i></div></div><div class="ammo-box"><small id="item-name">冲锋枪</small><strong><span id="ammo">24</span><i id="ammo-divider">/</i><span id="reserve">144</span></strong><span id="reload-label">R 换弹</span><button id="switch-item" type="button" aria-label="切换装备">E · 切换装备 ⇄</button></div></div>
+    <button id="pause-button" class="hud-pause" type="button" aria-label="暂停游戏">Ⅱ</button>
+    <div id="crosshair"><i></i><i></i><i></i><i></i></div>
+    <div id="hit-marker"></div>
+    <div id="notice" role="status" aria-live="polite"></div>
+    <div id="cover-hint">蹲下藏到木箱后，可挡住敌人的射击</div>
+  </section>
+  <div id="damage-flash"></div>
+  <div id="fade"></div>
+  <section id="result" hidden>
+    <div class="result-panel">
+      <div class="eyebrow" id="result-eyebrow">战斗暂停</div>
+      <h2 id="result-title">喘口气，<br>再上战场。</h2>
+      <p id="result-description">战斗已暂停。</p>
+      <div id="result-stats"></div>
+      <button id="result-action" class="button primary" type="button">继续战斗 <span>→</span></button>
+      <button id="menu-action" class="text-button" type="button">返回主菜单</button>
+    </div>
+  </section>
+  <div id="boot-error" hidden role="alert"></div>
+  <script>
+    window.__gameErrors = [];
+    addEventListener('error', e => window.__gameErrors.push(e.message));
+    addEventListener('unhandledrejection', e => window.__gameErrors.push(String(e.reason)));
+  </script>
+  <script type="module">
+    try {
+      if (new URLSearchParams(location.search).get('emulator') === '1' &&
+          ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
+        await import('./emulator.js');
+      }
+      await import('./main.js');
+    } catch (error) {
+      console.error(error);
+      document.getElementById('boot-error').hidden = false;
+      document.getElementById('boot-error').textContent = `加载失败：${error.message}`;
+    }
+  </script>
+</body>
+</html>

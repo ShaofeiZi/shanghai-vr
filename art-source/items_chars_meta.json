@@ -1,0 +1,121 @@
+{
+  "smg": {
+    "triangles": 2196,
+    "materialCount": 4,
+    "sizeBytes": 1375008,
+    "nodeNames": [
+      "Receiver",
+      "DrumMagazine",
+      "BoltHandle",
+      "Trigger",
+      "MuzzlePoint",
+      "SMG_Root"
+    ],
+    "clips": []
+  },
+  "folding-camera": {
+    "triangles": 1592,
+    "materialCount": 5,
+    "sizeBytes": 1267016,
+    "nodeNames": [
+      "CameraBody",
+      "ShutterButton",
+      "LensPoint",
+      "FoldingCamera_Root"
+    ],
+    "clips": []
+  },
+  "player-hands": {
+    "triangles": 2864,
+    "materialCount": 2,
+    "sizeBytes": 326868,
+    "nodeNames": [
+      "RightHand_GunPose",
+      "RightHand_CameraPose",
+      "PlayerHands_Root"
+    ],
+    "clips": []
+  },
+  "soldier": {
+    "triangles": 3316,
+    "materialCount": 7,
+    "sizeBytes": 2910436,
+    "nodeNames": [
+      "Hips",
+      "Spine",
+      "Chest",
+      "Neck",
+      "Head",
+      "Shoulder_L",
+      "UpperArm_L",
+      "ForeArm_L",
+      "Hand_L",
+      "Shoulder_R",
+      "UpperArm_R",
+      "ForeArm_R",
+      "Hand_R",
+      "Thigh_L",
+      "Shin_L",
+      "Foot_L",
+      "Thigh_R",
+      "Shin_R",
+      "Foot_R",
+      "HeadHitAnchor",
+      "TorsoHitAnchor",
+      "MuzzlePoint",
+      "WeaponMount",
+      "CharacterMesh",
+      "Soldier_Root"
+    ],
+    "clips": [
+      "idle",
+      "walk",
+      "aim",
+      "fire",
+      "hit",
+      "death",
+      "capture"
+    ]
+  },
+  "officer": {
+    "triangles": 3488,
+    "materialCount": 7,
+    "sizeBytes": 2890608,
+    "nodeNames": [
+      "Hips",
+      "Spine",
+      "Chest",
+      "Neck",
+      "Head",
+      "Shoulder_L",
+      "UpperArm_L",
+      "ForeArm_L",
+      "Hand_L",
+      "Shoulder_R",
+      "UpperArm_R",
+      "ForeArm_R",
+      "Hand_R",
+      "Thigh_L",
+      "Shin_L",
+      "Foot_L",
+      "Thigh_R",
+      "Shin_R",
+      "Foot_R",
+      "HeadHitAnchor",
+      "TorsoHitAnchor",
+      "MuzzlePoint",
+      "WeaponMount",
+      "CharacterMesh",
+      "Officer_Root"
+    ],
+    "clips": [
+      "idle",
+      "walk",
+      "aim",
+      "fire",
+      "hit",
+      "death",
+      "capture"
+    ]
+  }
+}
