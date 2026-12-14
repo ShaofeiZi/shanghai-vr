@@ -184,35 +184,100 @@ namespace ShanghaiVR
 
         private void BuildPistol()
         {
-            var p = Begin(EquipmentType.Pistol, "Mauser C96 pistol - 0.31m", new Vector3(0f, 0.05f, 0.255f));
-            Box(p, "Receiver", new Vector3(0f, 0.02f, 0.04f), new Vector3(0.037f, 0.064f, 0.16f), _steel);
-            Box(p, "Broomhandle grip", new Vector3(0f, -0.073f, -0.006f), new Vector3(0.034f, 0.125f, 0.047f), _wood, -18f);
-            Box(p, "Integral magazine", new Vector3(0f, -0.018f, 0.108f), new Vector3(0.033f, 0.082f, 0.054f), _steel);
-            Tube(p, "Long pistol barrel", new Vector3(0f, 0.05f, 0.188f), 0.012f, 0.134f, _steel);
-            Box(p, "Hammer", new Vector3(0f, 0.058f, -0.052f), new Vector3(0.015f, 0.026f, 0.018f), _steel, -22f);
-            for (int i = 0; i < 5; i++)
-                Box(p, "Grip rib", new Vector3(0f, -0.04f - i * 0.016f, -0.014f),
-                    new Vector3(0.036f, 0.004f, 0.046f), _black, -18f);
-            TriggerGuard(p, 0.038f);
-            IronSights(p, 0.078f, -0.015f, 0.238f);
-            Bore(p, new Vector3(0f, 0.05f, 0.255f), 0.008f);
-            Box(p, "Machined upper slide", new Vector3(0f, .052f, .073f), new Vector3(.040f, .027f, .207f), _steel);
-            Tube(p, "Barrel bushing", new Vector3(0f, .05f, .231f), .015f, .026f, _steel);
-            Box(p, "Ejection port shadow", new Vector3(.021f, .052f, .078f), new Vector3(.003f, .017f, .054f), _black);
-            Box(p, "Extractor", new Vector3(.023f, .061f, .036f), new Vector3(.004f, .006f, .051f), _steel);
-            for (int i = 0; i < 7; i++)
-                foreach (int side in new[] { -1, 1 })
-                    Box(p, "Slide serration", new Vector3(side * .021f, .047f, -.011f + i * .009f),
-                        new Vector3(.003f, .029f, .0035f), _black, -12f);
+            // High-detail sculpted Mauser C96 Broomhandle pistol (0.31m) for close-up VR inspection.
+            var p = Begin(EquipmentType.Pistol, "Mauser C96 pistol - 0.31m", new Vector3(0f, 0.052f, 0.275f));
+            // Stepped machined receiver + recessed frame side reliefs
+            Box(p, "Receiver", new Vector3(0f, 0.022f, 0.036f), new Vector3(0.033f, 0.054f, 0.146f), _steel);
+            Box(p, "Receiver upper shroud", new Vector3(0f, 0.052f, 0.068f), new Vector3(0.036f, 0.028f, 0.156f), _steel);
             foreach (int side in new[] { -1, 1 })
-            {
-                Box(p, "Separate walnut grip panel", new Vector3(side * .019f, -.073f, -.006f),
-                    new Vector3(.005f, .103f, .041f), _wood, -18f);
+                Box(p, "Milled frame recess", new Vector3(side * 0.017f, 0.022f, 0.030f), new Vector3(0.002f, 0.030f, 0.092f), _black);
+            // Tapered octagonal breech + stepped cylindrical Mauser C96 barrel + crown bushing
+            Tube(p, "Breech chamber", new Vector3(0f, 0.052f, 0.155f), 0.0155f, 0.048f, _steel);
+            Tube(p, "Long pistol barrel", new Vector3(0f, 0.052f, 0.222f), 0.0112f, 0.106f, _steel);
+            Tube(p, "Barrel bushing", new Vector3(0f, 0.052f, 0.264f), 0.0132f, 0.020f, _steel);
+            // Beveled 10-round integral box magazine ahead of trigger guard
+            Box(p, "Integral magazine", new Vector3(0f, -0.022f, 0.104f), new Vector3(0.031f, 0.078f, 0.054f), _steel);
+            Box(p, "Magazine floorplate", new Vector3(0f, -0.062f, 0.104f), new Vector3(0.034f, 0.009f, 0.058f), _black);
+            foreach (int side in new[] { -1, 1 })
+                Box(p, "Magazine flute", new Vector3(side * 0.016f, -0.022f, 0.104f), new Vector3(0.002f, 0.054f, 0.030f), _black);
+            // Contoured sculpted walnut Broomhandle grip + carved horizontal grooves + lanyard ring
+            var grip = new GameObject("Broomhandle walnut grip");
+            grip.transform.SetParent(p, false);
+            grip.AddComponent<MeshFilter>().sharedMesh = BuildBroomhandleMesh();
+            grip.AddComponent<MeshRenderer>().sharedMaterial = _wood;
+            for (int i = 0; i < 8; i++)
+                Box(p, "Grip rib", new Vector3(0f, -0.030f - i * 0.012f, -0.012f - i * 0.004f),
+                    new Vector3(0.033f, 0.003f, 0.039f), _black, -22f);
+            foreach (int side in new[] { -1, 1 })
                 CombatGeometry.Primitive(p, "Slotted grip screw", PrimitiveType.Sphere,
-                    new Vector3(side * .023f, -.055f, -.002f), new Vector3(.004f, .009f, .009f), _steel);
+                    new Vector3(side * 0.0185f, -0.054f, -0.016f), new Vector3(0.0035f, 0.0085f, 0.0085f), _brass);
+            Box(p, "Pommel steel cap", new Vector3(0f, -0.130f, -0.044f), new Vector3(0.030f, 0.012f, 0.036f), _steel, -22f);
+            CombatGeometry.Primitive(p, "Lanyard ring", PrimitiveType.Cylinder,
+                new Vector3(0f, -0.144f, -0.049f), new Vector3(0.018f, 0.0035f, 0.018f), _steel).localRotation = Quaternion.Euler(0f, 0f, 90f);
+            // Bolt assembly, stripper clip guide, dual cocking ears, ring hammer & safety lever
+            Box(p, "Recessed bolt", new Vector3(0f, 0.056f, 0.034f), new Vector3(0.022f, 0.018f, 0.104f), _black);
+            Box(p, "Ejection port shadow", new Vector3(0f, 0.066f, 0.072f), new Vector3(0.018f, 0.004f, 0.048f), _black);
+            Box(p, "Extractor", new Vector3(0.015f, 0.063f, 0.058f), new Vector3(0.004f, 0.006f, 0.056f), _steel);
+            foreach (int side in new[] { -1, 1 })
+                Box(p, "Bolt cocking ear", new Vector3(side * 0.019f, 0.055f, -0.022f), new Vector3(0.009f, 0.018f, 0.020f), _steel);
+            // Ring-hammer + serrated spur
+            CombatGeometry.Primitive(p, "Ring hammer", PrimitiveType.Cylinder,
+                new Vector3(0f, 0.052f, -0.048f), new Vector3(0.022f, 0.007f, 0.022f), _steel).localRotation = Quaternion.Euler(0f, 0f, 90f);
+            Box(p, "Safety lever", new Vector3(-0.021f, 0.040f, -0.034f), new Vector3(0.018f, 0.007f, 0.014f), _steel);
+            // Graduated Mauser tangent rear sight ramp + clean open sight notch + blade front sight
+            Box(p, "Tangent sight ramp", new Vector3(0f, 0.070f, 0.095f), new Vector3(0.018f, 0.014f, 0.048f), _steel, -10f);
+            Box(p, "Tangent slider", new Vector3(0f, 0.076f, 0.088f), new Vector3(0.022f, 0.008f, 0.012f), _brass);
+            TriggerGuard(p, 0.038f);
+            IronSights(p, 0.074f, 0.068f, 0.258f);
+            Bore(p, new Vector3(0f, 0.052f, 0.275f), 0.0075f);
+        }
+
+        private static Mesh BuildBroomhandleMesh()
+        {
+            // Smooth 16-segment curved teardrop loft matching the authentic Mauser C96 broomhandle grip.
+            var centers = new[]
+            {
+                new Vector3(0f, -0.012f, -0.002f),
+                new Vector3(0f, -0.040f, -0.011f),
+                new Vector3(0f, -0.072f, -0.022f),
+                new Vector3(0f, -0.104f, -0.034f),
+                new Vector3(0f, -0.128f, -0.043f),
+            };
+            var radii = new[]
+            {
+                new Vector2(0.0165f, 0.022f),
+                new Vector2(0.0175f, 0.023f),
+                new Vector2(0.0170f, 0.022f),
+                new Vector2(0.0155f, 0.020f),
+                new Vector2(0.0145f, 0.018f),
+            };
+            const int segs = 16;
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+            for (int r = 0; r < centers.Length; r++)
+            {
+                for (int s = 0; s <= segs; s++)
+                {
+                    float a = s * Mathf.PI * 2f / segs;
+                    float x = Mathf.Cos(a) * radii[r].x;
+                    float z = Mathf.Sin(a) * radii[r].y;
+                    verts.Add(centers[r] + new Vector3(x, z * 0.28f, z * 0.96f));
+                    uvs.Add(new Vector2(s / (float)segs, r / (float)(centers.Length - 1)));
+                }
             }
-            Box(p, "Magazine heel", new Vector3(0f, -.137f, -.026f), new Vector3(.040f, .009f, .052f), _steel, -18f);
-            Box(p, "Safety lever", new Vector3(-.025f, .045f, -.032f), new Vector3(.025f, .006f, .012f), _steel);
+            for (int r = 0; r < centers.Length - 1; r++)
+            {
+                for (int s = 0; s < segs; s++)
+                {
+                    int a = r * (segs + 1) + s, b = a + 1, c = a + segs + 1, d = c + 1;
+                    tris.AddRange(new[] { a, b, c, b, d, c });
+                }
+            }
+            var mesh = new Mesh { name = "MauserC96_Broomhandle" };
+            mesh.SetVertices(verts); mesh.SetUVs(0, uvs); mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals(); mesh.RecalculateTangents(); mesh.RecalculateBounds();
+            return mesh;
         }
 
         private void BuildRifle()

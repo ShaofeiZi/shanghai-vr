@@ -810,9 +810,11 @@ namespace ShanghaiVR
                     if (e.IntentTime > 1.3f + e.CoverIndex * .25f && e.Suppression < .45f &&
                         Vector3.Distance(e.Pos, e.CoverPosition) < .1f)
                     {
+                        // Choose peek side that stays safely inside +/-4.80m corridor walls.
+                        int peekSign = e.CoverPosition.x > 2.2f ? -1 : e.CoverPosition.x < -2.2f ? 1 : (e.Dir == 0 ? 1 : e.Dir);
                         e.Destination = e.Role == EnemyRole.Sniper || e.CoverPosition.y > 0f ||
                             e.Entry == EnemyEntry.Mounted ? e.CoverPosition :
-                            e.CoverPosition + Vector3.right * (e.Dir * 1.35f);
+                            e.CoverPosition + Vector3.right * (peekSign * 1.35f);
                         SetIntent(e, EnemyIntent.Aim);
                     }
                     break;
@@ -881,9 +883,24 @@ namespace ShanghaiVR
                 e.Destination = new Vector3(e.Dir * 4.8f, 3.8f, RouteZ - 18f);
                 e.CoverPosition = e.Destination; SetIntent(e, EnemyIntent.Aim); return;
             }
+            if (e.CoverPosition.y > 0f)
+            {
+                e.Destination = e.CoverPosition;
+                SetIntent(e, EnemyIntent.Aim);
+                return;
+            }
             if (e.Encounter != EnemyEncounter.PursuitOfficer &&
                 (e.Role == EnemyRole.Rifleman || e.Role == EnemyRole.Grenadier || e.Role == EnemyRole.MachineGunner))
-            { e.Dir = -e.Dir; SetIntent(e, EnemyIntent.Cover); return; }
+            {
+                // Dynamically sprint across the alley to a different cover barricade instead of oscillating in place.
+                var covers = GetCoverPositions(StageIndex, RouteIndex);
+                e.CoverIndex = (e.CoverIndex + 1 + (e.AttackCycle % 2)) % covers.Length;
+                e.CoverPosition = covers[e.CoverIndex];
+                e.Destination = e.CoverPosition;
+                e.Dir = -e.Dir;
+                SetIntent(e, EnemyIntent.Advance);
+                return;
+            }
             e.Dir = -e.Dir;
             e.Destination = new Vector3(e.Dir * (e.IsVehicle ? 1.7f : 4.65f), 0f,
                 RouteZ - (e.Role == EnemyRole.Ninja ? Mathf.Max(5f, 15f - e.AttackCycle * 3f) : 10f + e.CoverIndex * 4f));
@@ -980,7 +997,7 @@ namespace ShanghaiVR
                 {
                 int i=list.Count, squad=siteSlot*squads/waveSize;
                 int first=(squad*waveSize+squads-1)/squads;
-                int slot=siteSlot-first, cover=(siteSlot+squad)%3;
+                int slot=siteSlot-first, cover=(siteSlot + squad + rng.Next(3)) % 3;
                 int template=(slot + squad*3)%cast.Length;
                 EnemyRole role=cast[template];
                 // Reserve unique named duels, tanks and scripted convoys for their actual cue.
@@ -1031,13 +1048,31 @@ namespace ShanghaiVR
                 if (encounter == EnemyEncounter.NinjaDecoy) hp = 1;
                 if (encounter == EnemyEncounter.Ito) hp = 18;
                 if (encounter == EnemyEncounter.Hasegawa) hp = 2;
-                int dir = (slot + wave + squad) % 2 == 0 ? -1 : 1;
+                int dir = rng.Next(2) == 0 ? -1 : 1;
                 bool highGunner = role == EnemyRole.Grenadier && CampaignRoute.Has(stage, wave, RouteFeature.Drop);
-                Vector3 position = sniper || highGunner ? new Vector3(dir * 4.8f, 3.8f, z - 18f) :
-                    new Vector3(vehicle ? dir * 1.6f : dir * (1.8f + slot % 3 * 1.3f), 0f, z - 32f - slot % 3 * 2f);
+                Vector3 position;
+                if (sniper || highGunner)
+                {
+                    position = new Vector3(dir * 4.8f, 3.8f, z - 18f);
+                }
+                else if (vehicle)
+                {
+                    position = new Vector3(dir * 1.6f, 0f, z - 32f - slot % 3 * 1.5f);
+                }
+                else
+                {
+                    // Dynamic multi-zone urban entry: side doorway flankers, mid-alley runners, and far alley reinforcements.
+                    int entryPattern = (siteSlot + squad + rng.Next(3)) % 3;
+                    if (entryPattern == 0)
+                        position = new Vector3(dir * (4.1f + (float)rng.NextDouble() * 0.55f), 0f, z - (16.5f + (float)rng.NextDouble() * 10.5f));
+                    else if (entryPattern == 1)
+                        position = new Vector3((float)(rng.NextDouble() * 7.6 - 3.8), 0f, z - (24.0f + (float)rng.NextDouble() * 6.5f));
+                    else
+                        position = new Vector3((float)(rng.NextDouble() * 7.2 - 3.6), 0f, z - (30.5f + (float)rng.NextDouble() * 4.5f));
+                }
                 Vector3 destination = sniper || highGunner ? position : vehicle ? new Vector3(dir * 1.6f, 0f, z - 19f) : covers[cover];
                 var entry = EnemyEntry.OnFoot;
-                float spawnAt = (squad == 0 ? 1.4f : .38f) + slot * (.65f + .13f*((squad+wave)%4));
+                float spawnAt = (squad == 0 ? 1.4f : .38f) + slot * (.55f + (float)rng.NextDouble() * .32f);
                 if (CampaignRoute.Has(stage, wave, RouteFeature.Truck) && !vehicle && !sniper && !highGunner)
                 { entry = EnemyEntry.Truck; position = new Vector3(dir * 2.2f, 0f, z - 30f); spawnAt += 2f; }
                 if (CampaignRoute.Has(stage, wave, RouteFeature.Boat))

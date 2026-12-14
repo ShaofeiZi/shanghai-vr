@@ -1,6 +1,11 @@
 # 血战上海滩 · PICO 4 Ultra VR 原型
 
-当前原生工程版本 **1.4.3** 使用 **Unity 2022.3.55f1 + OpenXR**，工程位于 [`unity-project/`](unity-project/)。APK 构建与无线安装见 [BUILD_PICO_APK.md](unity-project/BUILD_PICO_APK.md)，本轮画面、准心、左手手雷改动和验收见 [UNITY_1_4_3_RELEASE.md](UNITY_1_4_3_RELEASE.md)；1.3 基线记录保留在 [UNITY_1_3_RELEASE.md](UNITY_1_3_RELEASE.md)。
+当前原生工程版本 **1.4.3** 使用 **Unity 2022.3.55f1 + OpenXR**，工程位于 [`unity-project/`](unity-project/)。
+
+- **最新第一关 3A 重塑（2026-12-15）**：见 [STAGE1_AAA_OVERHAUL.md](STAGE1_AAA_OVERHAUL.md) —— 引入 Poly Haven CC0 真实摄影扫描 1K PBR 与 2K 晴云 HDRI、明亮午后《战地 1》光照与轻量 ACES 调色、曲面毛瑟 C96/露指皮手套与绷带双手/6,220 面二战三八式步枪敌兵模型、修复“持刀射击”与全套灵动战斗动画、动态多区域刷怪换掩体、5 层火球冲击波碎屑爆炸与极简旧铜军用 HUD。
+- APK 构建与无线安装见 [BUILD_PICO_APK.md](unity-project/BUILD_PICO_APK.md)，1.4.3 交付与验收见 [UNITY_1_4_3_RELEASE.md](UNITY_1_4_3_RELEASE.md)，1.3 基线记录保留在 [UNITY_1_3_RELEASE.md](UNITY_1_3_RELEASE.md)。
+
+![第一关「黄浦小巷」3A 写实改造前后对比](screenshots/stage1-before-after.jpg)
 
 GitHub 自动 APK 构建与授权/签名配置见 [UNITY_CI.md](UNITY_CI.md)。
 

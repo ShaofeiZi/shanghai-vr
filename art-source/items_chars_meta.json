@@ -1,8 +1,8 @@
 {
   "smg": {
-    "triangles": 2196,
+    "triangles": 2860,
     "materialCount": 4,
-    "sizeBytes": 1375008,
+    "sizeBytes": 6658836,
     "nodeNames": [
       "Receiver",
       "DrumMagazine",
@@ -14,9 +14,9 @@
     "clips": []
   },
   "folding-camera": {
-    "triangles": 1592,
+    "triangles": 1640,
     "materialCount": 5,
-    "sizeBytes": 1267016,
+    "sizeBytes": 1269128,
     "nodeNames": [
       "CameraBody",
       "ShutterButton",
@@ -26,9 +26,9 @@
     "clips": []
   },
   "player-hands": {
-    "triangles": 2864,
-    "materialCount": 2,
-    "sizeBytes": 326868,
+    "triangles": 2596,
+    "materialCount": 4,
+    "sizeBytes": 7154156,
     "nodeNames": [
       "RightHand_GunPose",
       "RightHand_CameraPose",
@@ -37,9 +37,9 @@
     "clips": []
   },
   "soldier": {
-    "triangles": 3316,
+    "triangles": 6220,
     "materialCount": 7,
-    "sizeBytes": 2910436,
+    "sizeBytes": 19987048,
     "nodeNames": [
       "Hips",
       "Spine",
@@ -78,9 +78,9 @@
     ]
   },
   "officer": {
-    "triangles": 3488,
+    "triangles": 6040,
     "materialCount": 7,
-    "sizeBytes": 2890608,
+    "sizeBytes": 20110100,
     "nodeNames": [
       "Hips",
       "Spine",

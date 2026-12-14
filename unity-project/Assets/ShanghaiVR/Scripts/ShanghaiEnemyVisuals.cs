@@ -23,8 +23,9 @@ namespace ShanghaiVR
         private Vector3 _hipsPosition;
         private bool _poseApplied;
         public bool PoseApplied => _poseApplied;
-        private float _crouch, _recoil, _landing, _entryPose, _draw;
-        private bool _surrender, _falling, _moving, _pistolDrawn;
+        private float _crouch, _recoil, _landing, _entryPose, _draw, _warningLevel, _lifePhase;
+        private bool _surrender, _falling, _moving, _pistolDrawn, _charging;
+        private float _peekDir;
         private Transform _turret, _barrel, _warning, _wreck;
         private Transform _duelPistol;
         private Vector3 _barrelRest;
@@ -55,7 +56,8 @@ namespace ShanghaiVR
             _hipsRestRotation = _hips != null ? _hips.localRotation : Quaternion.identity;
             _poseBones = new[] { _thighL, _thighR, _shinL, _shinR, Find(root, "UpperArm_R"),
                 Find(root, "ForeArm_R"), Find(root, "UpperArm_L"), Find(root, "ForeArm_L"),
-                Find(root, "Spine"), Find(root, "Chest"), Find(root, "Head") };
+                Find(root, "Spine"), Find(root, "Chest"), Find(root, "Head"), Find(root, "Hand_R") };
+            _lifePhase = (_stage * 1.7f + _variant * 2.3f + (id != null ? id.GetHashCode() & 31 : 0) * 0.41f);
             _poseRotations = new Quaternion[_poseBones.Length];
             _restRotations = new Quaternion[_poseBones.Length];
             for (int i = 0; i < _poseBones.Length; i++)
@@ -293,33 +295,8 @@ namespace ShanghaiVR
             DressImportedBody(out var cloth, out var skin);
             var coat = BladeUser ? CastSurface(cloth, Ninja ? "NinjaCoat" + _encounter :
                 Swordsman ? "SwordsmanCoat" : "OfficerCoat" + _encounter, CoatColor) : Cloth;
-            if (!BladeUser && !Bio)
-            {
-                var uniform = cloth != null ? cloth : coat;
-                Part("Left folded collar", chest, new Vector3(-.065f, .075f, .145f),
-                    new Vector3(.105f, .13f, .032f), uniform).localRotation = Quaternion.Euler(0f, 0f, -24f);
-                Part("Right folded collar", chest, new Vector3(.065f, .075f, .145f),
-                    new Vector3(.105f, .13f, .032f), uniform).localRotation = Quaternion.Euler(0f, 0f, 24f);
-                Part("Leather waist belt", _hips ?? chest, new Vector3(0f, .045f, 0f),
-                    new Vector3(.43f, .065f, .30f), Leather);
-                Part("Belt buckle", _hips ?? chest, new Vector3(0f, .045f, .158f),
-                    new Vector3(.064f, .052f, .018f), Brass);
-                Part("Cross strap", chest, new Vector3(-.035f, -.12f, .177f),
-                    new Vector3(.055f, .48f, .025f), Leather).localRotation = Quaternion.Euler(0f, 0f, -23f);
-                for (int side = -1; side <= 1; side += 2)
-                {
-                    Part("Stitched ammunition pouch", chest, new Vector3(side * .115f, -.22f, .205f),
-                        new Vector3(.13f, .14f, .07f), Leather);
-                    Part("Pouch flap", chest, new Vector3(side * .115f, -.16f, .244f),
-                        new Vector3(.135f, .055f, .018f), Leather);
-                }
-                var flesh = skin != null ? skin : Surface("FaceSkin", new Color(.65f, .48f, .35f));
-                Part("Nose bridge", head, new Vector3(0f, .005f, .158f),
-                    new Vector3(.042f, .065f, .052f), flesh, PrimitiveType.Sphere);
-                Part("Brow shadow", head, new Vector3(0f, .068f, .145f),
-                    new Vector3(.16f, .025f, .025f), uniform);
-            }
-            // Original footage: pale crossed jackets / dark hakama, not combat armor.
+            // Standard infantry collar, belt, pouches & face features are now sculpted into soldier.glb/officer.glb.
+            // Original footage: pale crossed jackets / dark hakama for traditional swordsmen.
             if (Swordsman)
             {
                 for (int side = -1; side <= 1; side += 2)
@@ -334,7 +311,12 @@ namespace ShanghaiVR
                 Part("Topknot", head, new Vector3(0f, .215f, -.025f), new Vector3(.07f, .11f, .10f), Rubber, PrimitiveType.Capsule);
             }
             if (_encounter == EnemyEncounter.BladeOfficer)
-                Part("RoundTunic", chest, new Vector3(0f, -.29f, .015f), new Vector3(.43f, .47f, .29f), coat, PrimitiveType.Sphere);
+            {
+                // Authentic officer brass epaulettes & sash instead of primitive belly sphere.
+                Part("OfficerShoulder_L", chest, new Vector3(-.25f, .09f, 0f), new Vector3(.12f, .035f, .21f), Brass);
+                Part("OfficerShoulder_R", chest, new Vector3(.25f, .09f, 0f), new Vector3(.12f, .035f, .21f), Brass);
+                Part("OfficerSash", _hips ?? chest, new Vector3(0f, .045f, 0f), new Vector3(.41f, .07f, .30f), Leather);
+            }
             if (Bio)
             {
                 Part("RespiratorMask", head, new Vector3(0f, -.015f, .14f), new Vector3(.22f, .20f, .10f), Rubber);
@@ -385,14 +367,25 @@ namespace ShanghaiVR
                 }
                 if (BladeUser)
                 {
-                    Part("SwordGrip", hand, new Vector3(0f, 0f, .06f), new Vector3(.045f, .045f, .22f), Leather);
-                    Part("SwordGuard", hand, new Vector3(0f, 0f, .19f), new Vector3(.17f, .025f, .075f), Brass);
-                    Part("SwordBlade", hand, new Vector3(0f, 0f, .65f), new Vector3(.032f, .014f, .87f), Blade);
+                    // Curved 1930s Gunto / Katana held naturally upward along forearm, NEVER pointed forward like a gun!
+                    var katana = Anchor("KatanaAssembly", hand, new Vector3(0f, -0.02f, 0.02f));
+                    katana.localRotation = Quaternion.Euler(-58f, 0f, 0f);
+                    Part("SwordPommel", katana, new Vector3(0f, 0f, -.11f), new Vector3(.036f, .036f, .035f), Brass);
+                    Part("SwordGrip", katana, new Vector3(0f, 0f, .01f), new Vector3(.032f, .042f, .24f), Leather);
+                    Part("SwordGuard", katana, new Vector3(0f, 0f, .145f), new Vector3(.085f, .095f, .014f), Brass);
+                    // Segmented gently curved katana blade with razor spine and tapered kissaki tip
+                    Part("SwordBladeBase", katana, new Vector3(0f, 0.006f, .36f), new Vector3(.011f, .034f, .42f), Blade)
+                        .localRotation = Quaternion.Euler(-2.5f, 0f, 0f);
+                    Part("SwordBladeTip", katana, new Vector3(0f, 0.028f, .73f), new Vector3(.009f, .026f, .36f), Blade)
+                        .localRotation = Quaternion.Euler(-6.5f, 0f, 0f);
                     if (_encounter == EnemyEncounter.SwordMaster)
                     {
                         var left = Find(_root, "Hand_L") ?? chest;
-                        Part("ShortSwordGrip", left, new Vector3(0f, 0f, .07f), new Vector3(.04f, .04f, .18f), Leather);
-                        Part("ShortSwordBlade", left, new Vector3(0f, 0f, .42f), new Vector3(.028f, .012f, .56f), Blade);
+                        var wakizashi = Anchor("WakizashiAssembly", left, new Vector3(0f, -0.02f, 0.02f));
+                        wakizashi.localRotation = Quaternion.Euler(-55f, 0f, 0f);
+                        Part("ShortSwordGrip", wakizashi, new Vector3(0f, 0f, .01f), new Vector3(.03f, .038f, .18f), Leather);
+                        Part("ShortSwordBlade", wakizashi, new Vector3(0f, 0.01f, .34f), new Vector3(.01f, .026f, .48f), Blade)
+                            .localRotation = Quaternion.Euler(-4f, 0f, 0f);
                     }
                 }
                 Muzzle = Anchor("RoleAttackOrigin", hand, new Vector3(0f, 0f, .18f));
@@ -407,17 +400,25 @@ namespace ShanghaiVR
                 Muzzle = Anchor("DuelMuzzle", _duelPistol, new Vector3(0f, .025f, .20f));
                 _duelPistol.gameObject.SetActive(false);
             }
-            _warning = Part("ThreatCue", chest, new Vector3(-.16f, -.06f, .235f),
-                Vector3.one * .035f, Surface("Warning", new Color(1f, .38f, .06f)), PrimitiveType.Sphere);
+            // Subtle diegetic optical/muzzle threat glint near the weapon instead of a glowing chest orb.
+            Transform glintParent = !BladeUser && Muzzle != null ? Muzzle : hand;
+            _warning = Part("ThreatCue", glintParent, Vector3.zero,
+                Vector3.one * .045f, Surface("Warning", new Color(1f, .78f, .35f), 0.2f), PrimitiveType.Sphere);
         }
 
         public void Fire() { _recoil = 1f; }
         public void Tick(EnemyState state, float dt)
         {
-            _crouch = Mathf.MoveTowards(_crouch, state.Crouched ? 1f : 0f, dt * 5f);
-            _recoil = Mathf.Max(0f, _recoil - dt * 5f);
+            RestorePose();
+            _crouch = Mathf.MoveTowards(_crouch, state.Crouched ? 1f : 0f, dt * 6f);
+            _recoil = Mathf.Max(0f, _recoil - dt * (BladeUser ? 3.2f : 5f));
             _surrender = state.Encounter == EnemyEncounter.Hasegawa && state.PhaseLeft > 0f;
             _moving = state.Moving;
+            _charging = state.Intent == EnemyIntent.Charge;
+            _warningLevel = state.Warning;
+            _peekDir = Mathf.MoveTowards(_peekDir,
+                !state.Crouched && !state.Moving && !BladeUser ? Mathf.Clamp(state.Dir, -1f, 1f) : 0f, dt * 4f);
+            _lifePhase += dt * (state.Moving ? 4.2f : 2.1f);
             if (_entry == EnemyEntry.Drop)
             {
                 bool falling = state.Pos.y > .04f;
@@ -462,13 +463,13 @@ namespace ShanghaiVR
         public void ApplyPose()
         {
             bool riding = _entry == EnemyEntry.Motorbike || _entry == EnemyEntry.Ride || _entry == EnemyEntry.Mounted;
-            if (_poseApplied || Vehicle || _hips == null || (_crouch <= .001f && !BladeUser && !Bio &&
-                _encounter != EnemyEncounter.Hasegawa && !_falling && _landing <= 0f && _entryPose <= 0f && !riding)) return;
-            // Apply after legacy animation, then remove before its next evaluation. Proxies follow bones.
+            if (_poseApplied || Vehicle || _hips == null) return;
+            // Apply procedural combat life, crouching, peeking, and true katana slashing after legacy clips.
             _hipsPosition = _hips.localPosition;
             float entryBend = Mathf.Max(_landing * .45f, _entryPose * .28f);
             float bend = Mathf.Max(_crouch, riding ? .40f : entryBend);
-            _hips.localPosition = _hipsPosition - Vector3.up * (.53f * bend);
+            float breathe = Mathf.Sin(_lifePhase) * 0.014f;
+            _hips.localPosition = _hipsPosition - Vector3.up * (.53f * bend + breathe);
             for (int i = 0; i < _poseBones.Length; i++)
             {
                 if (_poseBones[i] == null) continue;
@@ -481,24 +482,53 @@ namespace ShanghaiVR
                     float angle = _surrender ? upper ? -150f : -12f : i < 6 ? Mathf.Lerp(-8f, upper ? -82f : -22f, _draw) : -4f;
                     _poseBones[i].localRotation = _restRotations[i] * Quaternion.Euler(angle, 0f, upper ? i < 6 ? -12f : 12f : 0f);
                 }
-                else if (i < 8 && BladeUser)
+                else if ((i < 8 || i == 11) && BladeUser)
                 {
-                    bool upper = i % 2 == 0;
-                    bool right = i < 6;
-                    float guard = upper ? _moving ? -20f : -40f : -55f;
-                    if (_encounter == EnemyEncounter.SwordMaster) guard -= _variant * 5f;
-                    float attack = right ? upper ? -125f : -18f : upper ? -58f : -65f;
-                    _poseBones[i].localRotation = _restRotations[i] *
-                        Quaternion.Euler(Mathf.Lerp(guard, attack, _recoil), 0f, upper ? right ? -12f : 14f : 0f);
+                    // Full dramatic samurai/officer katana charge, overhead cleave windup, and 150-degree slash!
+                    float windup = Mathf.SmoothStep(0f, 1f, _warningLevel);
+                    float slash = Mathf.Sin(_recoil * Mathf.PI);
+                    if (i == 4) // UpperArm_R: swept back when running, raised overhead on windup, slashed down on strike
+                    {
+                        float pitch = _moving ? -28f + Mathf.Sin(_lifePhase * 1.4f) * 14f : Mathf.Lerp(-55f, -148f, windup);
+                        pitch = Mathf.Lerp(pitch, 32f, slash);
+                        float roll = Mathf.Lerp(-26f, 22f, slash);
+                        _poseBones[i].localRotation = _restRotations[i] * Quaternion.Euler(pitch, 0f, roll);
+                    }
+                    else if (i == 5) // ForeArm_R
+                    {
+                        float bendElb = Mathf.Lerp(_moving ? -42f : -58f, -12f, slash);
+                        _poseBones[i].localRotation = _restRotations[i] * Quaternion.Euler(bendElb, 0f, 0f);
+                    }
+                    else if (i == 11) // Hand_R: override legacy rifle wrist twist so blade never aims like a gun!
+                    {
+                        _poseBones[i].localRotation = _restRotations[i] * Quaternion.Euler(Mathf.Lerp(10f, 45f, slash), 0f, -15f);
+                    }
+                    else if (i == 6 || i == 7) // Left arm counter-balance / off-hand guard
+                    {
+                        float lPitch = i == 6 ? (_moving ? -45f - Mathf.Sin(_lifePhase * 1.4f) * 16f : -65f) : -58f;
+                        _poseBones[i].localRotation = _restRotations[i] * Quaternion.Euler(lPitch, 0f, i == 6 ? 18f : 0f);
+                    }
                 }
                 else if (i < 8 && Bio)
                     _poseBones[i].localRotation = _restRotations[i] * Quaternion.Euler(i % 2 == 0 ? 12f : -8f, 0f, i < 6 ? -12f : 12f);
                 else if (i < 8 && (_falling || entryBend > 0f))
                     _poseBones[i].localRotation *= Quaternion.Euler(-35f * Mathf.Max(entryBend, _falling ? 1f : 0f), 0f, 0f);
-                else if (i == 8)
-                    _poseBones[i].localRotation *= Quaternion.Euler(Bio ? 30f : _falling ? 12f : entryBend * 20f, 0f, 0f);
-                else if (i == 10 && Bio)
-                    _poseBones[i].localRotation *= Quaternion.Euler(-20f, 0f, 0f);
+                else if (i == 8) // Spine: dynamic tactical forward charge lean, cover peek lean, and slash torso twist
+                {
+                    float forwardLean = Bio ? 30f : _falling ? 12f : entryBend * 20f;
+                    if (BladeUser && (_charging || _moving)) forwardLean += 20f;
+                    float slashTwist = BladeUser ? Mathf.Lerp(-18f * _warningLevel, 34f, Mathf.Sin(_recoil * Mathf.PI)) : 0f;
+                    float peekRoll = _peekDir * 7.5f;
+                    _poseBones[i].localRotation *= Quaternion.Euler(forwardLean + Mathf.Sin(_lifePhase) * 2.5f, slashTwist, peekRoll);
+                }
+                else if (i == 9) // Chest subtle breathing expansion
+                    _poseBones[i].localRotation *= Quaternion.Euler(Mathf.Cos(_lifePhase) * 2.2f, 0f, 0f);
+                else if (i == 10) // Head alert micro-scanning
+                {
+                    float headPitch = Bio ? -20f : BladeUser && _moving ? -16f : 0f;
+                    float headYaw = !_moving && !BladeUser ? Mathf.Sin(_lifePhase * 0.7f) * 6f : 0f;
+                    _poseBones[i].localRotation *= Quaternion.Euler(headPitch, headYaw, 0f);
+                }
             }
             _poseApplied = true;
         }

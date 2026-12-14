@@ -8,9 +8,9 @@ namespace ShanghaiVR
     public class ShanghaiVRHud : MonoBehaviour
     {
         private const float TextRefreshSeconds = 0.1f;
-        private const float WeaponUIScale = 0.0007f;
-        private const float HealthBarWidth = 174f;
-        private const float ReloadBarWidth = 272f;
+        private const float WeaponUIScale = 0.00054f;
+        private const float HealthBarWidth = 152f;
+        private const float ReloadBarWidth = 236f;
         private static readonly string[] ChapterStories =
         {
             "1937年，上海。市民华成龙投身抗敌，从保住一封求救电报开始，赶往银行与码头。",
@@ -37,12 +37,14 @@ namespace ShanghaiVR
             "后路暂时安全。突破池岸、高台与长廊，赶在援军到来前进入司令部。",
             "司令部扑空，长谷川清已退回私人官邸。追过服部的护卫，警惕最后的欺骗。"
         };
-        private static readonly Color Ink = new Color(0.035f, 0.055f, 0.065f, 0.94f);
-        private static readonly Color Paper = new Color(0.95f, 0.92f, 0.83f);
-        private static readonly Color Gold = new Color(0.93f, 0.70f, 0.34f);
-        private static readonly Color Muted = new Color(0.66f, 0.72f, 0.72f);
-        private static readonly Color Danger = new Color(1f, 0.45f, 0.30f);
-        private static readonly Color Track = new Color(0.19f, 0.23f, 0.24f);
+        private static readonly Color Ink = new Color(0.035f, 0.042f, 0.048f, 0.92f);
+        private static readonly Color PlaqueInk = new Color(0.048f, 0.052f, 0.058f, 0.64f);
+        private static readonly Color AgedBrass = new Color(0.72f, 0.56f, 0.30f, 0.86f);
+        private static readonly Color Paper = new Color(0.89f, 0.86f, 0.78f);
+        private static readonly Color Gold = new Color(0.85f, 0.65f, 0.33f);
+        private static readonly Color Muted = new Color(0.62f, 0.67f, 0.68f);
+        private static readonly Color Danger = new Color(0.95f, 0.36f, 0.22f);
+        private static readonly Color Track = new Color(0.16f, 0.19f, 0.21f, 0.85f);
         private VRPlayerController _player;
         // Keep the legacy field for scene checks; it now denotes the primary weapon display.
         private Canvas _menu, _wrist, _feedback, _story;
@@ -197,32 +199,40 @@ namespace ShanghaiVR
 
         private void BuildWeaponDisplay()
         {
-            _wrist = CanvasAt("Weapon HUD", transform, Vector3.zero, new Vector2(300, 228), WeaponUIScale);
-            Panel(_wrist.transform, "Weapon Background", new Vector2(300, 228), Vector2.zero, Ink);
-            Panel(_wrist.transform, "Weapon Rule", new Vector2(272, 2), new Vector2(0, 108), Gold);
-            _weaponTitle = Label(_wrist.transform, "Equipment", new Vector2(276, 34), new Vector2(0, 88), 22, Gold);
-            _ammoText = Label(_wrist.transform, "Ammo", new Vector2(142, 96), new Vector2(-64, 34), 64, Paper);
-            _reserveText = Label(_wrist.transform, "Reserve", new Vector2(122, 34), new Vector2(76, 51), 22, Paper);
-            _capacityText = Label(_wrist.transform, "Capacity", new Vector2(122, 28), new Vector2(76, 20), 19, Muted);
-            _healthText = Label(_wrist.transform, "Health Value", new Vector2(90, 28), new Vector2(-92, -18), 18, Paper);
-            Panel(_wrist.transform, "Health Track", new Vector2(HealthBarWidth, 9), new Vector2(43, -18), Track);
-            _health = Bar(_wrist.transform, "Health", HealthBarWidth, 9, new Vector2(-44, -18), Gold);
-            _reloadText = Label(_wrist.transform, "Reload State", new Vector2(276, 26), new Vector2(0, -43), 17, Paper);
-            Panel(_wrist.transform, "Reload Track", new Vector2(ReloadBarWidth, 5), new Vector2(0, -61), Track);
-            _reload = Bar(_wrist.transform, "Reload Progress", ReloadBarWidth, 5, new Vector2(-136, -61), Gold);
-            _missionText = Label(_wrist.transform, "Remaining Threats", new Vector2(276, 26), new Vector2(0, -80), 17, Paper);
-            _objectiveText = Label(_wrist.transform, "Objective Progress", new Vector2(276, 24), new Vector2(0, -101), 16, Muted);
+            // Minimal semi-transparent aged-brass & charcoal military plaque.
+            const float w = 264f, h = 204f;
+            _wrist = CanvasAt("Weapon HUD", transform, Vector3.zero, new Vector2(w, h), WeaponUIScale);
+            Panel(_wrist.transform, "Weapon Background", new Vector2(w, h), Vector2.zero, PlaqueInk);
+            Panel(_wrist.transform, "Weapon Rule", new Vector2(w - 12f, 2f), new Vector2(0, h * 0.5f - 2f), AgedBrass);
+            Panel(_wrist.transform, "Weapon Bottom Rule", new Vector2(w - 12f, 1.5f), new Vector2(0, -h * 0.5f + 2f), AgedBrass);
+            Panel(_wrist.transform, "Weapon Left Rule", new Vector2(1.5f, h - 10f), new Vector2(-w * 0.5f + 2f, 0), AgedBrass);
+            Panel(_wrist.transform, "Weapon Right Rule", new Vector2(1.5f, h - 10f), new Vector2(w * 0.5f - 2f, 0), AgedBrass);
+            _weaponTitle = Label(_wrist.transform, "Equipment", new Vector2(244, 26), new Vector2(0, 79), 19, Gold);
+            _ammoText = Label(_wrist.transform, "Ammo", new Vector2(124, 72), new Vector2(-58, 33), 54, Paper);
+            _reserveText = Label(_wrist.transform, "Reserve", new Vector2(114, 28), new Vector2(64, 47), 19, Paper);
+            _capacityText = Label(_wrist.transform, "Capacity", new Vector2(114, 24), new Vector2(64, 20), 16, Muted);
+            _healthText = Label(_wrist.transform, "Health Value", new Vector2(82, 24), new Vector2(-80, -13), 16, Paper);
+            Panel(_wrist.transform, "Health Track", new Vector2(HealthBarWidth, 7), new Vector2(40, -13), Track);
+            _health = Bar(_wrist.transform, "Health", HealthBarWidth, 7, new Vector2(-36, -13), Gold);
+            _reloadText = Label(_wrist.transform, "Reload State", new Vector2(244, 22), new Vector2(0, -35), 15, Paper);
+            Panel(_wrist.transform, "Reload Track", new Vector2(ReloadBarWidth, 4), new Vector2(0, -50), Track);
+            _reload = Bar(_wrist.transform, "Reload Progress", ReloadBarWidth, 4, new Vector2(-118, -50), AgedBrass);
+            _missionText = Label(_wrist.transform, "Remaining Threats", new Vector2(244, 22), new Vector2(0, -67), 15, Paper);
+            _objectiveText = Label(_wrist.transform, "Objective Progress", new Vector2(244, 22), new Vector2(0, -86), 14, Muted);
 
             // Notices share the weapon anchor, not the head's central view, and have their own canvas.
-            _feedback = CanvasAt("Weapon Feedback", _wrist.transform, new Vector3(0, -151, 0),
-                new Vector2(300, 60), 1f);
-            Panel(_feedback.transform, "Notice Background", new Vector2(300, 60), Vector2.zero, Ink);
-            _toast = Label(_feedback.transform, "Notice", new Vector2(284, 58), Vector2.zero, 18, Gold);
+            _feedback = CanvasAt("Weapon Feedback", _wrist.transform, new Vector3(0, -132, 0),
+                new Vector2(w, 48), 1f);
+            Panel(_feedback.transform, "Notice Background", new Vector2(w, 48), Vector2.zero, PlaqueInk);
+            Panel(_feedback.transform, "Notice Rule", new Vector2(w - 12f, 1.5f), new Vector2(0, 22f), AgedBrass);
+            _toast = Label(_feedback.transform, "Notice", new Vector2(248, 44), Vector2.zero, 16, Gold);
 
             _grenadeWrist = CanvasAt("Left Grenade HUD", _player.LeftController, Vector3.zero,
-                new Vector2(220, 82), .00065f);
-            Panel(_grenadeWrist.transform, "Grenade Background", new Vector2(220, 82), Vector2.zero, Ink);
-            _grenadeText = Label(_grenadeWrist.transform, "Grenade Count", new Vector2(204, 70), Vector2.zero, 20, Paper);
+                new Vector2(176, 66), .00052f);
+            Panel(_grenadeWrist.transform, "Grenade Background", new Vector2(176, 66), Vector2.zero, PlaqueInk);
+            Panel(_grenadeWrist.transform, "Grenade Rule", new Vector2(166, 1.5f), new Vector2(0, 31f), AgedBrass);
+            Panel(_grenadeWrist.transform, "Grenade Bottom Rule", new Vector2(166, 1.5f), new Vector2(0, -31f), AgedBrass);
+            _grenadeText = Label(_grenadeWrist.transform, "Grenade Count", new Vector2(164, 56), Vector2.zero, 17, Paper);
         }
 
         private void LateUpdate()
@@ -393,7 +403,7 @@ namespace ShanghaiVR
             bool camera = sim.Equipment == EquipmentType.Camera;
             SetText(_weaponTitle, $"{(camera ? "相机（额外玩法）" : weapon.Name)}  {slot + 1}/{available.Length}");
             bool grenade = sim.Equipment == EquipmentType.Grenade;
-            int ammoSize = camera ? 44 : 64;
+            int ammoSize = camera ? 38 : 54;
             if (_ammoText.fontSize != ammoSize) _ammoText.fontSize = ammoSize;
             SetText(_ammoText, camera ? (sim.PhotoLeft > 0 ? "过片" : "就绪") : sim.Ammo.ToString("00"));
             SetColor(_ammoText, !camera && sim.Ammo == 0 ? Danger : Paper);

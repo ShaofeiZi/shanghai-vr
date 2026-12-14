@@ -26,6 +26,9 @@ namespace ShanghaiVR.EditorTools
         private const string SettingsFolder = "Assets/ShanghaiVR/Settings";
         private const string ScenePath = "Assets/ShanghaiVR/Scenes/ShanghaiMain.unity";
         private const string SkyPath = "Assets/ShanghaiVR/Lighting/overcast-street.hdr";
+        private const string NightSkyPath = "Assets/ShanghaiVR/Lighting/war-night-raid.hdr";
+        private const string BattleDaySkyPath = "Assets/ShanghaiVR/Lighting/bf1-daylight-clouds.hdr";
+        private const string PostProcessDataPath = "Packages/com.unity.render-pipelines.universal/Runtime/Data/PostProcessData.asset";
         private static readonly Dictionary<Material, Material> SharedMaterials = new Dictionary<Material, Material>();
         private static readonly Dictionary<string, Material> WorldMaterials = new Dictionary<string, Material>();
         private static readonly Dictionary<string, Mesh> WorldMeshes = new Dictionary<string, Mesh>();
@@ -69,6 +72,10 @@ namespace ShanghaiVR.EditorTools
             { "EnemyGunSteel", "items/gun-steel" },
             { "EnemyGunWood", "items/walnut-wood" },
             { "CoatCuff", "characters/officer-uniform" },
+            { "FaceSkin", "characters/battle-skin" },
+            { "PlayerSkin", "characters/battle-skin" },
+            { "CombatGlove", "characters/combat-glove" },
+            { "WristBandage", "characters/wrist-bandage" },
         };
 
         [MenuItem("Shanghai VR/1. 配置 PICO 4 Ultra (Android + Vulkan + Linear)")]
@@ -154,6 +161,10 @@ namespace ShanghaiVR.EditorTools
                 AssetDatabase.CreateAsset(renderer, folder + "/PicoRenderer.asset");
             }
             renderer.renderingMode = RenderingMode.Forward;
+            var postData = AssetDatabase.LoadAssetAtPath<PostProcessData>(PostProcessDataPath);
+            if (postData == null)
+                throw new InvalidOperationException("URP PostProcessData asset not found at: " + PostProcessDataPath);
+            renderer.postProcessData = postData;
             EditorUtility.SetDirty(renderer);
             var pipeline = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(folder + "/PicoURP.asset");
             if (pipeline == null)
@@ -293,6 +304,7 @@ namespace ShanghaiVR.EditorTools
             SharedMaterials.Clear();
             WorldMaterials.Clear();
             WorldMeshes.Clear();
+            AtmosphereMaterials.Clear();
             Directory.CreateDirectory(SettingsFolder + "/Materials");
             Directory.CreateDirectory(SettingsFolder + "/Prefabs");
             Directory.CreateDirectory(SettingsFolder + "/Meshes");
@@ -336,10 +348,11 @@ namespace ShanghaiVR.EditorTools
             camera.allowHDR = false;
             var cameraData = camGo.AddComponent<UniversalAdditionalCameraData>();
             cameraData.allowXRRendering = true;
-            cameraData.renderPostProcessing = false;
+            cameraData.renderPostProcessing = true;
             cameraData.requiresDepthTexture = false;
             cameraData.requiresColorTexture = false;
             cameraData.antialiasing = AntialiasingMode.None;
+            BuildFilmicPostVolume(worldRoot.transform);
             camGo.AddComponent<AudioListener>();
             AddTracking(camGo, TrackedPoseDriver.DeviceType.GenericXRDevice, TrackedPoseDriver.TrackedPose.Center);
 
@@ -444,15 +457,17 @@ namespace ShanghaiVR.EditorTools
                 if (importer == null) throw new InvalidOperationException("Missing texture importer: " + path);
                 bool normal = path.EndsWith("_normal.png", StringComparison.Ordinal);
                 bool data = normal || path.EndsWith("_orm.png", StringComparison.Ordinal);
+                bool overlay = path.Contains("/decals/") || path.Contains("/vfx/");
                 importer.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
                 importer.sRGBTexture = !data;
+                importer.alphaIsTransparency = overlay;
                 importer.convertToNormalmap = false;
                 importer.flipGreenChannel = false;
                 importer.mipmapEnabled = true;
                 importer.isReadable = false;
-                importer.anisoLevel = 4;
+                importer.anisoLevel = overlay ? 2 : 4;
                 importer.filterMode = FilterMode.Trilinear;
-                importer.wrapMode = TextureWrapMode.Repeat;
+                importer.wrapMode = overlay ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
                 importer.npotScale = TextureImporterNPOTScale.None;
                 // Do not reduce the 2048x1024 sign atlas or the existing 512px PBR sources.
                 importer.maxTextureSize = 2048;
@@ -569,7 +584,35 @@ namespace ShanghaiVR.EditorTools
                 SetSourceTexture(shared, "occlusionTexture", prefix + "_orm.png");
             }
             if (source.name == "LampWarmGlass" || source.name == "LanternPaper")
-                shared.SetColor("emissiveFactor", new Color(0.22f, 0.13f, 0.045f));
+                shared.SetColor("emissiveFactor", new Color(0.42f, 0.21f, 0.06f));
+            if (source.name == "WarmWindowGlass")
+                shared.SetColor("emissiveFactor", new Color(0.32f, 0.18f, 0.07f));
+            if (source.name == "GunSteel" && shared.HasProperty("baseColorFactor"))
+            {
+                shared.SetColor("baseColorFactor", new Color(0.86f, 0.90f, 0.96f, 1f));
+                if (shared.HasProperty("roughnessFactor")) shared.SetFloat("roughnessFactor", 0.72f);
+                if (shared.HasProperty("metallicFactor")) shared.SetFloat("metallicFactor", 0.90f);
+            }
+            if (source.name == "PlayerSkin" && shared.HasProperty("baseColorFactor"))
+            {
+                shared.SetColor("baseColorFactor", new Color(0.95f, 0.90f, 0.86f, 1f));
+                if (shared.HasProperty("roughnessFactor")) shared.SetFloat("roughnessFactor", 0.72f);
+            }
+            if (source.name == "FaceSkin" && shared.HasProperty("baseColorFactor"))
+            {
+                shared.SetColor("baseColorFactor", new Color(0.96f, 0.92f, 0.88f, 1f));
+                if (shared.HasProperty("roughnessFactor")) shared.SetFloat("roughnessFactor", 0.70f);
+            }
+            if (source.name == "CombatGlove" && shared.HasProperty("baseColorFactor"))
+            {
+                shared.SetColor("baseColorFactor", new Color(0.88f, 0.85f, 0.82f, 1f));
+                if (shared.HasProperty("roughnessFactor")) shared.SetFloat("roughnessFactor", 0.68f);
+            }
+            if (source.name == "CoatCuff" && shared.HasProperty("baseColorFactor"))
+            {
+                shared.SetColor("baseColorFactor", new Color(0.82f, 0.84f, 0.86f, 1f));
+                if (shared.HasProperty("roughnessFactor")) shared.SetFloat("roughnessFactor", 0.90f);
+            }
             EditorUtility.SetDirty(shared);
             SharedMaterials.Add(source, shared);
             return shared;
@@ -735,6 +778,9 @@ namespace ShanghaiVR.EditorTools
             var world = root.AddComponent<ShanghaiCampaignWorld>();
             world.Sun = sun;
             world.DaySky = RenderSettings.skybox;
+            world.DayReflection = RenderSettings.customReflectionTexture as Cubemap;
+            var nightCube = ImportSkyCubemap(NightSkyPath, 256);
+            world.NightReflection = nightCube;
             string nightPath = SettingsFolder + "/NightDockSky.mat";
             world.NightSky = AssetDatabase.LoadAssetAtPath<Material>(nightPath);
             if (world.NightSky == null)
@@ -743,8 +789,24 @@ namespace ShanghaiVR.EditorTools
                 AssetDatabase.CreateAsset(world.NightSky, nightPath);
             }
             world.NightSky.CopyPropertiesFromMaterial(world.DaySky);
-            world.NightSky.SetFloat("_Exposure", 0.16f);
+            world.NightSky.SetTexture("_Tex", nightCube);
+            world.NightSky.SetFloat("_Exposure", 0.58f);
+            world.NightSky.SetFloat("_Rotation", 180f);
             EditorUtility.SetDirty(world.NightSky);
+            var battleDayCube = ImportSkyCubemap(BattleDaySkyPath, 512);
+            world.BattleDayReflection = battleDayCube;
+            string battleDayPath = SettingsFolder + "/BattleDaySky.mat";
+            world.BattleDaySky = AssetDatabase.LoadAssetAtPath<Material>(battleDayPath);
+            if (world.BattleDaySky == null)
+            {
+                world.BattleDaySky = new Material(world.DaySky);
+                AssetDatabase.CreateAsset(world.BattleDaySky, battleDayPath);
+            }
+            world.BattleDaySky.CopyPropertiesFromMaterial(world.DaySky);
+            world.BattleDaySky.SetTexture("_Tex", battleDayCube);
+            world.BattleDaySky.SetFloat("_Exposure", 1.12f);
+            world.BattleDaySky.SetFloat("_Rotation", 135f);
+            EditorUtility.SetDirty(world.BattleDaySky);
             world.StageRoots = new GameObject[16];
             world.RouteRoots = new GameObject[16 * CampaignRoute.Count];
             world.Targets = new CampaignTarget[16];
@@ -765,6 +827,7 @@ namespace ShanghaiVR.EditorTools
                     BuildStageCover(route, i, beat);
                     BuildRouteDressing(route, i, beat);
                     ShanghaiPeriodSigns.Dress(route, i, beat, WorldMaterial("WoodShutter"), StageDetails);
+                    if (i == 0) BuildHuangpuWarSlice(route, beat);
                     if (CampaignRoute.Has(i, beat, RouteFeature.CarRide)) TruckDeck(route);
                     BatchStageDetails(route);
                     if (i == 15 && beat == 3) world.DuelChamber = BuildDuelChamber(route).gameObject;

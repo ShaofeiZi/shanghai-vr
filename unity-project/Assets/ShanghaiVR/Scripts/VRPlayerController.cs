@@ -1504,6 +1504,7 @@ namespace ShanghaiVR
                 !ClearLine(from, chest, ctrl.transform, ev.EnemyId)) return;
             ctrl.TriggerFire();
             if (ctrl.State.Role == EnemyRole.Suicide) _effects?.Impact(from, Vector3.up, true);
+            else _effects?.Slash(from, (chest - from).normalized);
             HurtPlayer(ev.Damage);
         }
 

@@ -149,11 +149,23 @@ namespace ShanghaiVR.EditorTools
                     PlayerSettings.GetGraphicsAPIs(BuildTarget.Android).SequenceEqual(new[] { GraphicsDeviceType.Vulkan }),
                     "Expected ARM64-only, IL2CPP and explicit Vulkan.");
                 Require(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset, "Active pipeline is not URP.");
-                var textureReferences = new SerializedObject(GraphicsSettings.currentRenderPipeline).FindProperty("m_Textures");
+                var urpSerialized = new SerializedObject(GraphicsSettings.currentRenderPipeline);
+                var textureReferences = urpSerialized.FindProperty("m_Textures");
                 Require(textureReferences != null &&
                     textureReferences.FindPropertyRelative("blueNoise64LTex")?.objectReferenceValue != null &&
                     textureReferences.FindPropertyRelative("bayerMatrixTex")?.objectReferenceValue != null,
                     "URP runtime texture references are missing; Android cannot use the Editor-only resource reload.");
+                var rendererList = urpSerialized.FindProperty("m_RendererDataList");
+                var activeRenderer = rendererList != null && rendererList.arraySize > 0
+                    ? rendererList.GetArrayElementAtIndex(0).objectReferenceValue as UniversalRendererData : null;
+                Require(activeRenderer != null && activeRenderer.postProcessData != null,
+                    "URP UniversalRendererData must reference PostProcessData for filmic color grading.");
+                var volumes = Object.FindObjectsOfType<Volume>(true);
+                Require(volumes.Any(v => v.isGlobal && v.sharedProfile != null && v.sharedProfile.Has<Tonemapping>()),
+                    "Global filmic Tonemapping Volume is missing.");
+                var atmoShader = Resources.Load<Shader>("ShanghaiVR/WarAtmosphereUnlit");
+                Require(atmoShader != null && !ShaderUtil.ShaderHasError(atmoShader),
+                    "WarAtmosphereUnlit shader is missing or has compile errors.");
                 var players = Object.FindObjectsOfType<VRPlayerController>(true);
                 Require(players.Length == 1, "Expected exactly one player.");
                 var p = players[0];
@@ -1626,6 +1638,38 @@ namespace ShanghaiVR.EditorTools
             GameObject wall = null, guard = null;
             try
             {
+                // Stage 0 Huangpu Alley: capture enemy close-up and live 5-layer explosion VFX for visual QA.
+                SelectFixtureMission(p, 0);
+                while (p.RouteEncounter.Transitioning) yield return null;
+                Time.timeScale = 10f;
+                float stage0Deadline = Time.realtimeSinceStartup + 8f;
+                while (!Object.FindObjectsOfType<EnemyController>().Any(c => c.State != null && c.State.IsPresent) &&
+                       Time.realtimeSinceStartup < stage0Deadline)
+                    yield return null;
+                Time.timeScale = 1f;
+                var liveEnemy = Object.FindObjectsOfType<EnemyController>().FirstOrDefault(c => c.State != null && c.State.IsPresent);
+                if (liveEnemy != null)
+                {
+                    Vector3 savedPos = camera.transform.position;
+                    Quaternion savedRot = camera.transform.rotation;
+                    Vector3 ePos = liveEnemy.transform.position;
+                    camera.transform.position = ePos + new Vector3(0.45f, 1.38f, 2.35f);
+                    camera.transform.LookAt(ePos + Vector3.up * 1.15f);
+                    yield return null;
+                    Capture(camera, "huangpu-enemy-closeup");
+                    camera.transform.position = savedPos;
+                    camera.transform.rotation = savedRot;
+                }
+                // Trigger a live explosion ahead in Huangpu Alley and step 4 frames so fireball, smoke, shockwave & debris are captured!
+                var effectsField = typeof(VRPlayerController).GetField("_effects", BindingFlags.Instance | BindingFlags.NonPublic);
+                var fx = effectsField?.GetValue(p) as ShanghaiCombatEffects;
+                if (fx != null)
+                {
+                    fx.Impact(new Vector3(-0.6f, 0.05f, p.HeadCamera.position.z - 12.5f), Vector3.up, true);
+                    for (int step = 0; step < 5; step++) { fx.Tick(0.035f); yield return null; }
+                    Capture(camera, "huangpu-explosion");
+                }
+
                 SelectFixtureMission(p, 1);
                 while (p.RouteEncounter.Transitioning) yield return null;
                 Time.timeScale = 10f;

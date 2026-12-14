@@ -291,7 +291,9 @@ namespace ShanghaiVR
             Quaternion targetRotation = facing.sqrMagnitude > .001f ? Quaternion.LookRotation(facing) : _defaultRotation;
             transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, Mathf.Min(1f, dt * 10f));
             _visuals?.Tick(State, dt);
-            PlayBaseClip(moving ? "walk" : "aim");
+            bool bladeMelee = State.Role == EnemyRole.Ronin || State.Encounter == EnemyEncounter.BladeOfficer ||
+                State.Encounter == EnemyEncounter.SwordMaster || State.Encounter == EnemyEncounter.Hattori;
+            PlayBaseClip(moving ? "walk" : bladeMelee ? "idle" : "aim");
         }
 
         private void SetPaused(bool paused)

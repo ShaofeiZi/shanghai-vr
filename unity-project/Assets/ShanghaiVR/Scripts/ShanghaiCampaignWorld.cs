@@ -12,6 +12,10 @@ namespace ShanghaiVR
         public Light Sun;
         public Material DaySky;
         public Material NightSky;
+        public Material BattleDaySky;
+        public Cubemap DayReflection;
+        public Cubemap NightReflection;
+        public Cubemap BattleDayReflection;
         public GameObject DuelChamber;
         public bool DuelRoomActive => DuelChamber && DuelChamber.activeInHierarchy;
 
@@ -126,7 +130,8 @@ namespace ShanghaiVR
                     fog = 0.008f; intensity = 1.55f; yaw = 58f;
                     break;
             }
-            bool night = stage == 0 || stage == 3;
+            bool night = stage == 3;
+            bool huangpuAlley = stage == 0;
             if (night)
             {
                 sky = new Color(0.43f, 0.51f, 0.64f);
@@ -135,6 +140,20 @@ namespace ShanghaiVR
                 sunColor = new Color(0.58f, 0.71f, 1f);
                 intensity = 1.1f;
                 fog = 0.009f;
+            }
+            float sunPitch = 48f;
+            if (huangpuAlley)
+            {
+                // Battlefield 1 / Fenghuo-14 bright late-afternoon sunlit wartime haze:
+                // crystal-clear visibility, warm sun shafts, crisp architectural shadows, zero muddy blacks.
+                sky = new Color(0.76f, 0.84f, 0.94f);
+                horizon = new Color(0.74f, 0.69f, 0.60f);
+                ground = new Color(0.38f, 0.36f, 0.33f);
+                sunColor = new Color(1.0f, 0.91f, 0.76f);
+                intensity = 2.15f;
+                yaw = -38f;
+                sunPitch = 36f;
+                fog = beat == 0 ? 0.0068f : 0.0062f;
             }
             if (stage == 4)
             {
@@ -166,15 +185,43 @@ namespace ShanghaiVR
             }
             if (DaySky != null)
             {
-                RenderSettings.skybox = night && NightSky != null ? NightSky : DaySky;
-                if (!night) DaySky.SetFloat("_Exposure", bankSample ? .68f : .78f);
+                if (huangpuAlley && BattleDaySky != null)
+                {
+                    RenderSettings.skybox = BattleDaySky;
+                    BattleDaySky.SetFloat("_Exposure", 1.12f);
+                }
+                else if (night && NightSky != null)
+                {
+                    RenderSettings.skybox = NightSky;
+                    NightSky.SetFloat("_Exposure", 0.58f);
+                }
+                else
+                {
+                    RenderSettings.skybox = DaySky;
+                    DaySky.SetFloat("_Exposure", bankSample ? .78f : .88f);
+                }
             }
-            RenderSettings.reflectionIntensity = night ? 0.35f : bankSample ? 1.05f : 0.9f;
+            if (huangpuAlley && BattleDayReflection != null)
+            {
+                RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
+                RenderSettings.customReflectionTexture = BattleDayReflection;
+            }
+            else if (night && NightReflection != null)
+            {
+                RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
+                RenderSettings.customReflectionTexture = NightReflection;
+            }
+            else if (!night && DayReflection != null)
+            {
+                RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
+                RenderSettings.customReflectionTexture = DayReflection;
+            }
+            RenderSettings.reflectionIntensity = huangpuAlley ? 1.05f : night ? 0.55f : bankSample ? 1.05f : 0.9f;
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = sky;
             RenderSettings.ambientEquatorColor = horizon;
             RenderSettings.ambientGroundColor = ground;
-            RenderSettings.ambientIntensity = bankSample ? .70f : night ? .72f : .80f;
+            RenderSettings.ambientIntensity = huangpuAlley ? 0.90f : bankSample ? .76f : night ? .62f : .84f;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogColor = horizon;
@@ -182,7 +229,7 @@ namespace ShanghaiVR
             if (Sun == null) return;
             Sun.color = sunColor;
             Sun.intensity = intensity;
-            Sun.transform.rotation = Quaternion.Euler(48f, yaw, 0f);
+            Sun.transform.rotation = Quaternion.Euler(sunPitch, yaw, 0f);
         }
     }
 }
