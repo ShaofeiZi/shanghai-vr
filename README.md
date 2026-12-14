@@ -3,6 +3,10 @@
 当前原生工程版本 **1.4.3** 使用 **Unity 2022.3.55f1 + OpenXR**，工程位于 [`unity-project/`](unity-project/)。
 
 - **最新第一关 3A 重塑（2026-12-15）**：见 [STAGE1_AAA_OVERHAUL.md](STAGE1_AAA_OVERHAUL.md) —— 引入 Poly Haven CC0 真实摄影扫描 1K PBR 与 2K 晴云 HDRI、明亮午后《战地 1》光照与轻量 ACES 调色、曲面毛瑟 C96/露指皮手套与绷带双手/6,220 面二战三八式步枪敌兵模型、修复“持刀射击”与全套灵动战斗动画、动态多区域刷怪换掩体、5 层火球冲击波碎屑爆炸与极简旧铜军用 HUD。
+- **全战役 3A 改造与交付记录**：见 [CAMPAIGN_AAA_OVERHAUL.md](CAMPAIGN_AAA_OVERHAUL.md) —— 覆盖 16 关 / 64 站点、四类明亮光照、扫描 PBR、全部解锁武器、装甲车 / 九七式中战车及精英敌兵，并记录全套自动化与图像验收结果。
+- **最终门禁**：Regression、792,008 条模拟断言、ValidateScene、PlayMode、64 站物理战役贯通、120 张 URP 实图、无头 APK 冷建及 APK 校验均 PASS。APK 为 197,088,200 字节，SHA-256 `f3d1cec4fdbef3aa7422669204293ed263151da457e811e43bb76a5e4bb888ed`。
+- **同机位对比**：[第 1 章银行](screenshots/campaign-chapter1-before-after.jpg) · [第 2 章教堂](screenshots/campaign-chapter2-before-after.jpg) · [第 3 章白渡桥](screenshots/campaign-chapter3-before-after.jpg) · [第 4 章和室](screenshots/campaign-chapter4-before-after.jpg) · [四把解锁武器](screenshots/campaign-weapons-before-after.jpg)。
+- **原始改造交接手册**：见 [CAMPAIGN_AAA_HANDOFF.md](CAMPAIGN_AAA_HANDOFF.md)（包含 8 条工程铁律、4 套光照氛围模板、60 个站点逐关改造清单、自动化验证命令与直接可用的启动 Prompt）。
 - APK 构建与无线安装见 [BUILD_PICO_APK.md](unity-project/BUILD_PICO_APK.md)，1.4.3 交付与验收见 [UNITY_1_4_3_RELEASE.md](UNITY_1_4_3_RELEASE.md)，1.3 基线记录保留在 [UNITY_1_3_RELEASE.md](UNITY_1_3_RELEASE.md)。
 
 ![第一关「黄浦小巷」3A 写实改造前后对比](screenshots/stage1-before-after.jpg)

@@ -28,6 +28,8 @@ namespace ShanghaiVR.EditorTools
         private const string SkyPath = "Assets/ShanghaiVR/Lighting/overcast-street.hdr";
         private const string NightSkyPath = "Assets/ShanghaiVR/Lighting/war-night-raid.hdr";
         private const string BattleDaySkyPath = "Assets/ShanghaiVR/Lighting/bf1-daylight-clouds.hdr";
+        private const string OvercastSkyPath = "Assets/ShanghaiVR/Lighting/bf1-overcast-rain.hdr";
+        private const string SunsetSkyPath = "Assets/ShanghaiVR/Lighting/bf1-industrial-sunset.hdr";
         private const string PostProcessDataPath = "Packages/com.unity.render-pipelines.universal/Runtime/Data/PostProcessData.asset";
         private static readonly Dictionary<Material, Material> SharedMaterials = new Dictionary<Material, Material>();
         private static readonly Dictionary<string, Material> WorldMaterials = new Dictionary<string, Material>();
@@ -583,6 +585,21 @@ namespace ShanghaiVR.EditorTools
                 SetSourceTexture(shared, "metallicRoughnessTexture", prefix + "_orm.png");
                 SetSourceTexture(shared, "occlusionTexture", prefix + "_orm.png");
             }
+            if (source.name == "CrateWood" || source.name == "WoodShutter" || source.name == "WalnutWood" ||
+                source.name == "EnemyGunWood" || source.name == "ClutterWood" || source.name == "PoleWood" ||
+                source.name == "LanternWood" || source.name == "SignFrameWood")
+            {
+                // Wood is dielectric: prevent the imported glTF defaults from producing metallic silver highlights.
+                if (shared.HasProperty("metallicFactor")) shared.SetFloat("metallicFactor", 0f);
+                if (shared.HasProperty("roughnessFactor")) shared.SetFloat("roughnessFactor", .92f);
+                if (shared.HasProperty("normalScale")) shared.SetFloat("normalScale", .48f);
+            }
+            if (source.name == "WindowGlass")
+            {
+                if (shared.HasProperty("metallicFactor")) shared.SetFloat("metallicFactor", 0f);
+                if (shared.HasProperty("roughnessFactor")) shared.SetFloat("roughnessFactor", .58f);
+                if (shared.HasProperty("baseColorFactor")) shared.SetColor("baseColorFactor", new Color(.48f, .58f, .64f, 1f));
+            }
             if (source.name == "LampWarmGlass" || source.name == "LanternPaper")
                 shared.SetColor("emissiveFactor", new Color(0.42f, 0.21f, 0.06f));
             if (source.name == "WarmWindowGlass")
@@ -771,6 +788,25 @@ namespace ShanghaiVR.EditorTools
             beam.transform.localRotation = Quaternion.LookRotation(to - from);
         }
 
+        private static Material CreateCampaignSky(Material template, string hdrPath, string name,
+            int maxSize, float exposure, float rotation, out Cubemap reflection)
+        {
+            reflection = ImportSkyCubemap(hdrPath, maxSize);
+            string path = SettingsFolder + "/" + name + ".mat";
+            var sky = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (sky == null)
+            {
+                sky = new Material(template);
+                AssetDatabase.CreateAsset(sky, path);
+            }
+            sky.CopyPropertiesFromMaterial(template);
+            sky.SetTexture("_Tex", reflection);
+            sky.SetFloat("_Exposure", exposure);
+            sky.SetFloat("_Rotation", rotation);
+            EditorUtility.SetDirty(sky);
+            return sky;
+        }
+
         private static ShanghaiCampaignWorld BuildCampaignWorld(GameObject root, Light sun)
         {
             if (GameSimulation.Stages.Length != 16 || CampaignRoute.Count != 4)
@@ -779,34 +815,19 @@ namespace ShanghaiVR.EditorTools
             world.Sun = sun;
             world.DaySky = RenderSettings.skybox;
             world.DayReflection = RenderSettings.customReflectionTexture as Cubemap;
-            var nightCube = ImportSkyCubemap(NightSkyPath, 256);
+            world.NightSky = CreateCampaignSky(world.DaySky, NightSkyPath, "NightDockSky", 256, .84f, 180f,
+                out var nightCube);
             world.NightReflection = nightCube;
-            string nightPath = SettingsFolder + "/NightDockSky.mat";
-            world.NightSky = AssetDatabase.LoadAssetAtPath<Material>(nightPath);
-            if (world.NightSky == null)
-            {
-                world.NightSky = new Material(world.DaySky);
-                AssetDatabase.CreateAsset(world.NightSky, nightPath);
-            }
-            world.NightSky.CopyPropertiesFromMaterial(world.DaySky);
-            world.NightSky.SetTexture("_Tex", nightCube);
-            world.NightSky.SetFloat("_Exposure", 0.58f);
-            world.NightSky.SetFloat("_Rotation", 180f);
-            EditorUtility.SetDirty(world.NightSky);
-            var battleDayCube = ImportSkyCubemap(BattleDaySkyPath, 512);
+            world.BattleDaySky = CreateCampaignSky(world.DaySky, BattleDaySkyPath, "BattleDaySky", 512, 1.12f, 135f,
+                out var battleDayCube);
             world.BattleDayReflection = battleDayCube;
-            string battleDayPath = SettingsFolder + "/BattleDaySky.mat";
-            world.BattleDaySky = AssetDatabase.LoadAssetAtPath<Material>(battleDayPath);
-            if (world.BattleDaySky == null)
-            {
-                world.BattleDaySky = new Material(world.DaySky);
-                AssetDatabase.CreateAsset(world.BattleDaySky, battleDayPath);
-            }
-            world.BattleDaySky.CopyPropertiesFromMaterial(world.DaySky);
-            world.BattleDaySky.SetTexture("_Tex", battleDayCube);
-            world.BattleDaySky.SetFloat("_Exposure", 1.12f);
-            world.BattleDaySky.SetFloat("_Rotation", 135f);
-            EditorUtility.SetDirty(world.BattleDaySky);
+            world.OvercastSky = CreateCampaignSky(world.DaySky, OvercastSkyPath, "OvercastRainSky", 512, .54f, 70f,
+                out var overcastCube);
+            world.OvercastReflection = overcastCube;
+            world.SunsetSky = CreateCampaignSky(world.DaySky, SunsetSkyPath, "IndustrialSunsetSky", 512, .58f, 205f,
+                out var sunsetCube);
+            world.SunsetReflection = sunsetCube;
+            PrepareCampaignMaterials();
             world.StageRoots = new GameObject[16];
             world.RouteRoots = new GameObject[16 * CampaignRoute.Count];
             world.Targets = new CampaignTarget[16];
@@ -824,13 +845,29 @@ namespace ShanghaiVR.EditorTools
                     StageDetails = new List<MeshFilter>();
                     BuildRouteGround(route, i, beat);
                     BuildRouteArchitecture(route, i, beat);
+                    // The final room replaces these few covers at runtime. Keep their renderers outside
+                    // the static route batch so disabling the authored roots removes both mesh and physics.
+                    var routeDetails = StageDetails;
+                    if (i == 15 && beat == 3) StageDetails = null;
                     BuildStageCover(route, i, beat);
+                    StageDetails = routeDetails;
                     BuildRouteDressing(route, i, beat);
                     ShanghaiPeriodSigns.Dress(route, i, beat, WorldMaterial("WoodShutter"), StageDetails);
                     if (i == 0) BuildHuangpuWarSlice(route, beat);
+                    BuildStageWarSlice(route, i, beat);
                     if (CampaignRoute.Has(i, beat, RouteFeature.CarRide)) TruckDeck(route);
                     BatchStageDetails(route);
-                    if (i == 15 && beat == 3) world.DuelChamber = BuildDuelChamber(route).gameObject;
+                    if (i == 15 && beat == 3)
+                    {
+                        world.DuelChamber = BuildDuelChamber(route).gameObject;
+                        var covers = new List<GameObject>();
+                        foreach (var node in route.GetComponentsInChildren<Transform>(true))
+                            if (node.name == "PlayerCoverVisual" || node.name == "PlayerCover" ||
+                                node.name.StartsWith("EnemyBarricadeVisual_", StringComparison.Ordinal) ||
+                                node.name.StartsWith("EnemyCover_", StringComparison.Ordinal))
+                                covers.Add(node.gameObject);
+                        world.DuelCoverObjects = covers.ToArray();
+                    }
                     route.gameObject.SetActive(i == 0 && beat == 0);
                 }
                 stage.gameObject.SetActive(i == 0);
@@ -844,10 +881,13 @@ namespace ShanghaiVR.EditorTools
             bool timber = (index == 3 && (beat == 0 || beat == 3)) || (index == 10 && beat == 3);
             bool roof = index == 5 && beat == 0;
             bool boat = CampaignRoute.Has(index, beat, RouteFeature.Boat);
+            bool rainGround = index == 1 || index == 6 || index == 7 || index == 8 || index == 11 || index == 14;
+            string groundMaterial = index == 2 ? "BankMarble" : index == 11 && beat == 2 ? "LaboratoryTile" :
+                timber ? "InteriorWood" : rainGround && !interior ? (index >= 14 ? "OvercastStone" : "OvercastWetCobble") :
+                interior || roof || index >= 14 ? "SidewalkSlab" : "WetCobbleRoad";
             Box(stage, "CampaignGround", new Vector3(boat ? -3.5f : 0f, -0.12f, -18f),
                 new Vector3(boat ? 17f : 24f, 0.24f, 84f),
-                WorldMaterial(timber ? "CrateWood" : interior || roof || index >= 14
-                    ? "SidewalkSlab" : "WetCobbleRoad"), true);
+                WorldMaterial(groundMaterial), true);
             if (index == 2 && beat < 3) BankCheckerFloor(stage);
             if (boat)
             {
@@ -874,7 +914,7 @@ namespace ShanghaiVR.EditorTools
             var timber = WorldMaterial("WoodShutter");
             var plaster = WorldMaterial("AgedPlaster");
             Box(room,"TatamiFloor",new Vector3(0,-.015f,-4),new Vector3(14,.04f,16),
-                WorldTint("TatamiRush","BurlapSack",new Color(.72f,.69f,.48f),.1f), true);
+                WorldMaterial("TatamiWoven"), true);
             for (int x=-3;x<=3;x++) for(int z=0;z<4;z++)
                 Box(room,"TatamiBinding",new Vector3(x*1.8f,.012f,2-z*3.6f),new Vector3(.055f,.018f,3.56f),timber);
             foreach(int side in new[]{-1,1})
@@ -883,7 +923,7 @@ namespace ShanghaiVR.EditorTools
                 for(int z=2;z>=-10;z-=3)
                 {
                     Box(room,"ShojiPaper",new Vector3(side*6.82f,1.65f,z),new Vector3(.035f,2.7f,2.7f),
-                        WorldTint("ShojiPaper","AgedPlaster",new Color(.94f,.88f,.70f),.1f));
+                        WorldTint("ShojiPaper","BurlapSack",new Color(1.0f,.96f,.82f),.92f));
                     for(int bar=0;bar<5;bar++)
                         Box(room,"ShojiLattice",new Vector3(side*6.79f,.43f+bar*.58f,z),new Vector3(.05f,.04f,2.74f),timber);
                     Box(room,"TimberPost",new Vector3(side*6.77f,1.7f,z-1.4f),new Vector3(.12f,3.4f,.13f),timber);
@@ -896,8 +936,9 @@ namespace ShanghaiVR.EditorTools
             Box(room,"DuelBackWall",new Vector3(0,1.75f,-12),new Vector3(14,3.5f,.3f),plaster,true);
             Box(room,"ChamberCeiling",new Vector3(0,3.6f,-4),new Vector3(14,.25f,16),timber);
             Box(room,"TokonomaAlcove",new Vector3(0,1.7f,-11.74f),new Vector3(3.1f,2.8f,.08f),
-                WorldTint("ScrollPaper","AgedPlaster",new Color(.84f,.77f,.58f),.1f));
+                WorldTint("ScrollPaper","AgedPlaster",new Color(.84f,.77f,.58f),.88f));
             Box(room,"HangingScroll",new Vector3(0,1.85f,-11.68f),new Vector3(1.1f,1.6f,.03f),plaster);
+            BuildDuelRefinement(room);
             BatchStageDetails(room); room.gameObject.SetActive(false); return room;
         }
 
@@ -992,6 +1033,18 @@ namespace ShanghaiVR.EditorTools
             {
                 var crate = Place(LoadModel(ModelsFolder + "/props/wood-crate.glb"), root, Vector3.zero, Quaternion.identity);
                 crate.transform.localScale = new Vector3(w / 2.1f, h / 1.14f, d / .66f);
+                if (index == 3)
+                {
+                    var nightWood = PbrVariant("NightDockCrateWood", "CrateWood", "props/crate-wood",
+                        new Color(.38f, .44f, .52f), .96f);
+                    foreach (var renderer in crate.GetComponentsInChildren<Renderer>(true))
+                    {
+                        var materials = renderer.sharedMaterials;
+                        for (int i = 0; i < materials.Length; i++)
+                            if (materials[i] && materials[i].name.Contains("CrateWood")) materials[i] = nightWood;
+                        renderer.sharedMaterials = materials;
+                    }
+                }
             }
             else
             {
@@ -1019,6 +1072,10 @@ namespace ShanghaiVR.EditorTools
                 "Sign_" + (Mathf.RoundToInt(Mathf.Abs(z)) % 8), front, new Vector3(2.8f, 3.25f, 3.18f), 0f);
             Place(LoadModel(ModelsFolder + "/props/awning.glb"), front, new Vector3(-2.8f, 2.9f, 3.2f), Quaternion.identity);
             Place(LoadModel(ModelsFolder + "/props/lantern.glb"), front, new Vector3(0f, 3.1f, 3.3f), Quaternion.identity);
+            Beam(front, "Lantern forged wall arm", new Vector3(0f, 3.56f, 3.0f),
+                new Vector3(0f, 3.56f, 3.34f), .04f, WorldMaterial("WroughtIron"));
+            Beam(front, "Lantern short suspension", new Vector3(0f, 3.56f, 3.34f),
+                new Vector3(0f, 3.28f, 3.34f), .028f, WorldMaterial("WroughtIron"));
             PlaceNode(LoadModel(ModelsFolder + "/props/utility-kit.glb"), "DrainPipe", front,
                 new Vector3(5.7f, 0.15f, 3.12f), 0f);
         }
@@ -1034,7 +1091,7 @@ namespace ShanghaiVR.EditorTools
             Box(building, "Cornice shadow course", Vector3.up * (size.y - .26f), new Vector3(size.x + .22f, .13f, size.z + .22f), stone);
             Box(building, "RoofCornice", Vector3.up * size.y, new Vector3(size.x + 0.5f, 0.35f, size.z + 0.5f), stone);
             Box(building, "Roof", Vector3.up * (size.y + 0.3f), new Vector3(size.x + 0.2f, 0.28f, size.z + 0.2f),
-                WorldMaterial("RoofTile"));
+                WorldMaterial("CeramicRoof"));
             for (int face = 0; face < 4; face++)
             {
                 float width = face % 2 == 0 ? size.x : size.z;
@@ -1246,7 +1303,7 @@ namespace ShanghaiVR.EditorTools
                     if (!damaged || bay < 0f)
                     {
                         var roof = Box(root, "PitchedRoof", new Vector3(side * width * 0.25f, 7f, bay),
-                            new Vector3(width * 0.53f, 0.16f, 3.95f), WorldMaterial("RoofTile"));
+                            new Vector3(width * 0.53f, 0.16f, 3.95f), WorldMaterial("CeramicRoof"));
                         roof.transform.localRotation = Quaternion.Euler(0f, 0f, -side * 12f);
                     }
                     Beam(root, "RoofTruss", new Vector3(-width * 0.5f, 6.4f, bay),
@@ -1314,7 +1371,7 @@ namespace ShanghaiVR.EditorTools
             Box(tram, "TramChassis", Vector3.up * 0.45f, new Vector3(2.4f, 0.3f, 8.7f), WorldMaterial("WroughtIron"), true);
             Box(tram, "TramLowerBody", Vector3.up * 1.05f, new Vector3(2.35f, 0.95f, 8.3f), paint, true);
             Box(tram, "PassengerCabin", Vector3.up * 2f, new Vector3(2.22f, 1.1f, 7.5f), wood, true);
-            Box(tram, "TramRoof", Vector3.up * 2.75f, new Vector3(2.6f, 0.3f, 9f), WorldMaterial("RoofTile"));
+            Box(tram, "TramRoof", Vector3.up * 2.75f, new Vector3(2.6f, 0.3f, 9f), WorldMaterial("CeramicRoof"));
             for (int side = -1; side <= 1; side += 2)
             {
                 for (int window = 0; window < 6; window++)
@@ -1385,8 +1442,8 @@ namespace ShanghaiVR.EditorTools
             var kit = LoadModel(ModelsFolder + "/environment/street-kit.glb");
             if (index == 2)
             {
-                WorldTint("BankGreenMarble", "StoneTrim", new Color(0.48f, 0.62f, 0.56f), 0.48f);
-                WorldTint("BankPaleMarble", "StoneTrim", new Color(0.86f, 0.82f, 0.67f), 0.48f);
+                PbrVariant("BankGreenMarble", "StoneTrim", "environment/bank-marble", new Color(0.58f, 0.68f, 0.62f), 0.52f);
+                PbrVariant("BankPaleMarble", "StoneTrim", "environment/bank-marble", new Color(0.94f, 0.91f, 0.82f), 0.50f);
             }
             // Authored landmarks follow the shared route table. Exact geometry is a VR adaptation.
             // The combat corridor (x +/-4.6, z -8..-36) and player floor y=0 stay unobstructed.
@@ -1851,8 +1908,8 @@ namespace ShanghaiVR.EditorTools
                     break;
                 case 43:
                     CourtyardBoundary(stage, "ShintoLeaguePracticeCourt", "AgedPlaster", 15f);
-                    Box(stage, "PracticeTimberFloor", new Vector3(0f, -0.035f, -18f),
-                        new Vector3(19f, 0.07f, 56f), WorldMaterial("WoodShutter"));
+                    Box(stage, "PracticeTimberFloor", new Vector3(0f, -0.028f, -18f),
+                        new Vector3(19f, 0.07f, 56f), WorldMaterial("InteriorWood"));
                     Building(stage, "TrainingHall", new Vector3(0f, 0f, -50f),
                         new Vector3(24f, 7f, 10f), "GreyBrick");
                     PracticeRacks(stage, -9f, -10f, 4);
@@ -2079,8 +2136,8 @@ namespace ShanghaiVR.EditorTools
 
         private static void BankCheckerFloor(Transform stage)
         {
-            var pale = WorldTint("BankFloorPale", "StoneTrim", new Color(0.82f, 0.80f, 0.69f), 0.58f);
-            var dark = WorldTint("BankFloorDark", "StoneTrim", new Color(0.43f, 0.50f, 0.46f), 0.6f);
+            var pale = WorldMaterial("BankFloorPale");
+            var dark = WorldMaterial("BankFloorDark");
             for (int x = 0; x < 12; x++)
                 for (int z = 0; z < 33; z++)
                     Box(stage, "CheckerStoneTile", new Vector3(-11f + x * 2f, 0.003f, 18f - z * 2f),
@@ -2117,7 +2174,7 @@ namespace ShanghaiVR.EditorTools
         private static void BankDome(Transform parent, Vector3 position)
         {
             var root = Group(parent, "HSBCCornerDome", position);
-            var roof = WorldMaterial("RoofTile");
+            var roof = WorldMaterial("CeramicRoof");
             var stone = WorldMaterial("StoneTrim");
             Round(root, "DomeCap", Vector3.up * 1.5f, new Vector3(9f, 6f, 9f), roof);
             Box(root, "DomeDrum", Vector3.up * 0.25f, new Vector3(9.1f, 2.5f, 9.1f), stone);
@@ -2157,7 +2214,7 @@ namespace ShanghaiVR.EditorTools
                 }
             }
             Box(parent, "TimberVerandaEaves", new Vector3(x, 9.5f, z),
-                new Vector3(3.8f, 0.18f, length + 0.8f), WorldMaterial("RoofTile"));
+                new Vector3(3.8f, 0.18f, length + 0.8f), WorldMaterial("CeramicRoof"));
         }
 
         private static void StreetSide(Transform stage, int side, float distance, float firstZ, int bays, string type)
@@ -2434,7 +2491,7 @@ namespace ShanghaiVR.EditorTools
 
         private static void LaboratoryBath(Transform stage)
         {
-            InteriorShell(stage, "ClubBathAndExperimentRooms", 12f, 6.5f, "SidewalkSlab");
+            InteriorShell(stage, "ClubBathAndExperimentRooms", 12f, 6.5f, "LaboratoryTile");
             Pool(stage, -9f, -6f, 4f, 16f);
             for (int i = 0; i < 5; i++)
             {
@@ -2445,7 +2502,7 @@ namespace ShanghaiVR.EditorTools
                 Round(stage, "GlassSpecimenJar", new Vector3(9f, 1.55f, z),
                     new Vector3(0.5f, 0.8f, 0.5f), WorldMaterial("WindowGlass"));
                 Box(stage, "BathPartition", new Vector3(-9.2f, 1.3f, z),
-                    new Vector3(4.6f, 2.6f, 0.15f), WorldMaterial("SidewalkSlab"), true);
+                    new Vector3(4.6f, 2.6f, 0.15f), WorldMaterial("LaboratoryTile"), true);
                 Beam(stage, "ShowerPipe", new Vector3(-11.5f, 0.2f, z - 2f),
                     new Vector3(-11.5f, 3.2f, z - 2f), 0.06f, WorldMaterial("GunSteel"));
                 Round(stage, "ShowerHead", new Vector3(-11.25f, 3f, z - 2f),
@@ -2465,7 +2522,7 @@ namespace ShanghaiVR.EditorTools
                 Box(root, "CourtyardWall", new Vector3(side * halfWidth, 2f, -15f),
                     new Vector3(0.6f, 4f, 74f), WorldMaterial(material), true);
                 Box(root, "BoundaryTiledCap", new Vector3(side * halfWidth, 4.1f, -15f),
-                    new Vector3(0.9f, 0.25f, 74f), WorldMaterial("RoofTile"));
+                    new Vector3(0.9f, 0.25f, 74f), WorldMaterial("CeramicRoof"));
                 for (float z = 15f; z >= -45f; z -= 12f)
                     Box(root, "CourtyardWallPier", new Vector3(side * halfWidth, 2.1f, z),
                         new Vector3(0.9f, 4.2f, 0.9f), WorldMaterial("StoneTrim"));
@@ -2524,13 +2581,13 @@ namespace ShanghaiVR.EditorTools
                             new Vector3(0.08f, 2.25f, 0.05f), timber);
                     }
                     var roof = Box(root, "ResidenceSlopedRoof", new Vector3(0f, y + 4.9f, side * depth * 0.26f),
-                        new Vector3(width + 3f, 0.2f, depth * 0.6f), WorldMaterial("RoofTile"));
+                        new Vector3(width + 3f, 0.2f, depth * 0.6f), WorldMaterial("CeramicRoof"));
                     roof.transform.localRotation = Quaternion.Euler(side * 16f, 0f, 0f);
                     Box(root, "DeepTiledEaves", new Vector3(0f, y + 4.3f, side * (depth * 0.5f + 1f)),
-                        new Vector3(width + 3.4f, 0.22f, 0.65f), WorldMaterial("RoofTile"));
+                        new Vector3(width + 3.4f, 0.22f, 0.65f), WorldMaterial("CeramicRoof"));
                 }
                 Box(root, "ResidenceRoofRidge", new Vector3(0f, y + 5.45f, 0f),
-                    new Vector3(width + 1.6f, 0.28f, 0.45f), WorldMaterial("RoofTile"));
+                    new Vector3(width + 1.6f, 0.28f, 0.45f), WorldMaterial("CeramicRoof"));
             }
             Box(root, "ResidenceEntrance", new Vector3(0f, 2f, 7.1f),
                 new Vector3(5f, 4f, 0.14f), timber);
@@ -2614,7 +2671,7 @@ namespace ShanghaiVR.EditorTools
                     new Vector3(0.4f, 0.15f, length - 1f), WorldMaterial("WoodShutter"));
             }
             Box(stand, "GrandstandCanopy", new Vector3(side * 2.5f, 7f, 0f),
-                new Vector3(12f, 0.3f, length + 3f), WorldMaterial("RoofTile"));
+                new Vector3(12f, 0.3f, length + 3f), WorldMaterial("CeramicRoof"));
             for (float p = -length * 0.5f; p <= length * 0.5f; p += 8f)
             {
                 Box(stand, "GrandstandColumn", new Vector3(-side * 2f, 3.5f, p),
@@ -2666,11 +2723,11 @@ namespace ShanghaiVR.EditorTools
                     Box(root, "TimberPost", new Vector3(side * width * 0.4f, 1.8f, end * width * 0.4f),
                         new Vector3(0.22f, 3.6f, 0.22f), WorldMaterial("WoodShutter"), true);
             Box(root, "PavilionEaves", Vector3.up * 3.6f, new Vector3(width + 0.8f, 0.25f, width + 0.8f),
-                WorldMaterial("RoofTile"));
+                WorldMaterial("CeramicRoof"));
             foreach (int side in new[] { -1, 1 })
             {
                 var roof = Box(root, "PavilionRoofSlope", new Vector3(side * width * 0.25f, 4f, 0f),
-                    new Vector3(width * 0.56f, 0.15f, width + 0.8f), WorldMaterial("RoofTile"));
+                    new Vector3(width * 0.56f, 0.15f, width + 0.8f), WorldMaterial("CeramicRoof"));
                 roof.transform.localRotation = Quaternion.Euler(0f, 0f, -side * 18f);
             }
         }
@@ -2679,7 +2736,10 @@ namespace ShanghaiVR.EditorTools
         {
             Box(stage, "RaisedGardenBed", new Vector3(x, 0.22f, z), new Vector3(width, 0.44f, length),
                 WorldMaterial("StoneTrim"), true);
-            var foliage = WorldTint("GardenFoliage", "AgedPlaster", new Color(0.22f, 0.32f, 0.17f));
+            Box(stage, "Scanned grass and exposed soil", new Vector3(x, .447f, z),
+                new Vector3(width - .18f, .014f, length - .18f), WorldMaterial("CourtyardGrass"));
+            var foliage = PbrVariant("GardenFoliage", "AgedPlaster", "environment/courtyard-grass",
+                new Color(0.40f, 0.50f, 0.30f), .94f);
             for (float row = -length * 0.5f + 0.8f; row < length * 0.5f; row += 1.2f)
                 Round(stage, "ClippedShrub", new Vector3(x, 0.85f, z + row), new Vector3(width - 0.3f, 1.1f, 1.5f), foliage);
         }
@@ -2702,7 +2762,7 @@ namespace ShanghaiVR.EditorTools
         private static void Colonnade(Transform stage, float x, float z, float length)
         {
             Box(stage, "GalleryRoof", new Vector3(x, 4.3f, z), new Vector3(3.4f, 0.3f, length),
-                WorldMaterial("RoofTile"));
+                WorldMaterial("CeramicRoof"));
             Box(stage, "GalleryBackWall", new Vector3(x + Mathf.Sign(x) * 1.6f, 2f, z),
                 new Vector3(0.35f, 4f, length), WorldMaterial("AgedPlaster"), true);
             for (float p = -length * 0.5f; p <= length * 0.5f; p += 4f)
@@ -2712,6 +2772,9 @@ namespace ShanghaiVR.EditorTools
 
         private static void Water(Transform parent, string name, Vector3 position, float width, float length, Material material)
         {
+            SetSourceTexture(material, "normalTexture", "environment/wet-cobble_normal.png");
+            material.SetTextureScale("normalTexture", new Vector2(.28f, 2.8f));
+            if (material.HasProperty("normalScale")) material.SetFloat("normalScale", .32f);
             string key = FormattableString.Invariant($"Water_{width:0.###}_{length:0.###}");
             if (!WorldMeshes.TryGetValue(key, out var mesh))
             {
@@ -2763,10 +2826,24 @@ namespace ShanghaiVR.EditorTools
             var wood = WorldMaterial("CrateWood");
             // A stationary low deck preserves the contract's floor/rig height and avoids forced VR camera motion.
             Box(stage, "PursuitTruckBed", new Vector3(0f, -0.035f, 1.3f), new Vector3(2.8f, 0.07f, 5.2f), wood);
+            for (int plank = 0; plank < 13; plank++)
+            {
+                float z = -1.08f + plank * .39f;
+                Box(stage, "Individual worn deck plank", new Vector3(0f, .008f, z),
+                    new Vector3(2.68f, .016f, .37f), WorldMaterial("InteriorWood"));
+                foreach (int side in new[] { -1, 1 })
+                    Box(stage, "Deck carriage bolt", new Vector3(side * 1.18f, .020f, z),
+                        new Vector3(.045f, .012f, .045f), WorldMaterial("WroughtIron"));
+            }
             foreach (int side in new[] { -1, 1 })
             {
                 Box(stage, "TruckBedSide", new Vector3(side * 1.5f, 0.45f, 2.5f),
                     new Vector3(0.14f, 0.9f, 2.8f), wood, true);
+                for (float y = .18f; y < .9f; y += .22f)
+                    Box(stage, "Truck side plank seam", new Vector3(side * 1.575f, y, 2.5f),
+                        new Vector3(.018f, .025f, 2.74f), WorldMaterial("InteriorWood"));
+                Beam(stage, "Truck polished upper rail", new Vector3(side * 1.51f, .94f, 1.08f),
+                    new Vector3(side * 1.51f, .94f, 3.92f), .075f, WorldMaterial("WroughtIron"));
                 for (int post = 0; post < 4; post++)
                     Box(stage, "TruckSideStake", new Vector3(side * 1.54f, 0.5f, 1.2f + post * 0.8f),
                         new Vector3(0.12f, 1f, 0.12f), WorldMaterial("WroughtIron"));

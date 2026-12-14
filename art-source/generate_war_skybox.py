@@ -83,9 +83,9 @@ def build_night_raid_sky(w: int = 1024, h: int = 512) -> np.ndarray:
     # Base night sky gradient: deep cold Prussian navy at zenith, smoky slate at horizon
     sky_mask = np.clip((sin_e + 0.05) / 0.12, 0.0, 1.0)
     up_t = np.clip(sin_e, 0.0, 1.0)
-    zenith_col = np.array([0.045, 0.075, 0.125], dtype=np.float32)
-    mid_col = np.array([0.11, 0.155, 0.215], dtype=np.float32)
-    horizon_cold = np.array([0.19, 0.21, 0.24], dtype=np.float32)
+    zenith_col = np.array([0.065, 0.105, 0.175], dtype=np.float32)
+    mid_col = np.array([0.16, 0.23, 0.34], dtype=np.float32)
+    horizon_cold = np.array([0.24, 0.28, 0.36], dtype=np.float32)
 
     base = np.broadcast_to(
         horizon_cold * (1.0 - np.power(up_t, 0.45))[..., None]
@@ -101,7 +101,7 @@ def build_night_raid_sky(w: int = 1024, h: int = 512) -> np.ndarray:
     moon_dist = np.sqrt(d_az * d_az + (elev - moon_el) ** 2)
     moon_halo = np.exp(-moon_dist * 3.2) * (1.0 - cloud_billow * 0.65)
     moon_core = np.exp(-(moon_dist / 0.11) ** 2) * 1.8 * (1.0 - cloud_billow * 0.5)
-    base += moon_halo[..., None] * np.array([0.32, 0.45, 0.62], dtype=np.float32)
+    base += moon_halo[..., None] * np.array([0.45, 0.60, 0.80], dtype=np.float32)
     base += moon_core[..., None] * np.array([0.85, 0.94, 1.15], dtype=np.float32)
 
     # Distant burning city districts on the horizon (especially visible down the street!)
@@ -109,10 +109,10 @@ def build_night_raid_sky(w: int = 1024, h: int = 512) -> np.ndarray:
     fire_glow = np.zeros((h, w), dtype=np.float32)
     fire_specs = [
         # (center_az, angular_width, vertical_reach, strength)
-        (0.05, 0.55, 0.24, 1.55),   # Primary blaze down-alley (visible ahead in Stage 0)
-        (-0.52, 0.42, 0.19, 1.05),  # Secondary Zhabei fire left-forward
-        (0.75, 0.38, 0.16, 0.75),   # Right flank distant fire
-        (-2.35, 0.65, 0.20, 0.85),  # Rear city glow for 360 turn-around & specular reflections
+        (0.05, 0.55, 0.24, 0.45),   # Restrained district fire, not a sunset
+        (-0.52, 0.42, 0.19, 0.28),
+        (0.75, 0.38, 0.16, 0.20),
+        (-2.35, 0.65, 0.20, 0.25),
     ]
     for f_az, f_w, f_h, f_str in fire_specs:
         da = np.arctan2(np.sin(az - f_az), np.cos(az - f_az))
@@ -122,8 +122,8 @@ def build_night_raid_sky(w: int = 1024, h: int = 512) -> np.ndarray:
 
     # Underside of clouds catches the orange-red fire glow!
     cloud_underside = np.clip(0.35 + cloud_billow * 0.95, 0.0, 1.3)
-    ember_col = np.array([1.25, 0.36, 0.09], dtype=np.float32)
-    smoke_warm = np.array([0.65, 0.24, 0.10], dtype=np.float32)
+    ember_col = np.array([0.75, 0.30, 0.14], dtype=np.float32)
+    smoke_warm = np.array([0.35, 0.20, 0.14], dtype=np.float32)
     fire_contrib = (
         np.power(fire_glow, 1.15)[..., None] * ember_col * cloud_underside[..., None]
         + (fire_glow * cloud_density)[..., None] * smoke_warm * 0.55

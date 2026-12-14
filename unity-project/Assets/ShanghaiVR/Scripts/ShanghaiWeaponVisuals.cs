@@ -15,12 +15,15 @@ namespace ShanghaiVR
         private readonly Dictionary<EquipmentType, Weapon> _weapons = new Dictionary<EquipmentType, Weapon>();
         private readonly List<Material> _materials = new List<Material>();
         private readonly List<GameObject> _owned = new List<GameObject>();
+        private readonly List<Mesh> _meshes = new List<Mesh>();
         private readonly Material _steel;
         private readonly Material _wood;
         private readonly Material _black;
         private readonly Material _brass;
         private readonly Material _olive;
         private readonly Material _sight;
+        private readonly Material _lens;
+        private readonly Material _canvas;
         private readonly Transform _parent;
         private readonly Mesh _rounded;
         private Transform _tripod;
@@ -44,6 +47,9 @@ namespace ShanghaiVR
             _brass = SourceMaterial(smg, "AgedBrass") ?? Material("Cartridge brass", new Color(0.67f, 0.44f, 0.13f), 0.7f, .48f);
             _olive = Material("Grenade enamel", new Color(0.19f, 0.23f, 0.12f), 0.25f, .30f);
             _sight = Material("Sight ivory", new Color(0.84f, 0.82f, 0.6f), 0f);
+            // Opaque coated glass avoids an extra transparent pass in stereo while retaining sharp PBR reflections.
+            _lens = Material("Coated optical glass", new Color(0.035f, 0.12f, 0.15f), 0.42f, .94f);
+            _canvas = Material("Waxed canvas webbing", new Color(0.24f, 0.215f, 0.13f), 0f, .18f);
             if (smg != null)
             {
                 _weapons.Add(EquipmentType.Gun, new Weapon { Root = smg.transform, Muzzle = muzzle });
@@ -158,6 +164,241 @@ namespace ShanghaiVR
             var t = CombatGeometry.Primitive(root, name, PrimitiveType.Cylinder, position,
                 new Vector3(radius * 2f, length * 0.5f, radius * 2f), material);
             t.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        }
+
+        private static Transform Rod(Transform root, string name, Vector3 start, Vector3 end,
+            float radius, Material material)
+        {
+            Vector3 delta = end - start;
+            var t = CombatGeometry.Primitive(root, name, PrimitiveType.Cylinder, (start + end) * 0.5f,
+                new Vector3(radius * 2f, delta.magnitude * 0.5f, radius * 2f), material);
+            t.localRotation = Quaternion.FromToRotation(Vector3.up, delta.normalized);
+            return t;
+        }
+
+        private Transform MeshPart(Transform root, string name, Mesh mesh, Material material)
+        {
+            var go = new GameObject(name) { layer = 2 };
+            go.transform.SetParent(root, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = go.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = true;
+            _meshes.Add(mesh);
+            return go.transform;
+        }
+
+        // Smooth, capped elliptical loft. Rings run along +Z; sixteen radial segments are enough
+        // for close-up stocks and jacket ribs without importing high-density primitive spheres.
+        private Transform Loft(Transform root, string name, Vector3[] centers, Vector2[] radii,
+            Material material, int segments = 16)
+        {
+            var vertices = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var triangles = new List<int>();
+            for (int ring = 0; ring < centers.Length; ring++)
+            {
+                for (int s = 0; s <= segments; s++)
+                {
+                    float angle = s * Mathf.PI * 2f / segments;
+                    vertices.Add(centers[ring] + new Vector3(Mathf.Cos(angle) * radii[ring].x,
+                        Mathf.Sin(angle) * radii[ring].y, 0f));
+                    uvs.Add(new Vector2(s / (float)segments, ring / (float)(centers.Length - 1)));
+                }
+            }
+            for (int ring = 0; ring < centers.Length - 1; ring++)
+            {
+                for (int s = 0; s < segments; s++)
+                {
+                    int a = ring * (segments + 1) + s;
+                    int b = a + 1;
+                    int c = a + segments + 1;
+                    int d = c + 1;
+                    triangles.AddRange(new[] { a, b, c, b, d, c });
+                }
+            }
+            for (int end = 0; end < 2; end++)
+            {
+                int ring = end == 0 ? 0 : centers.Length - 1;
+                int center = vertices.Count;
+                vertices.Add(centers[ring]);
+                uvs.Add(new Vector2(.5f, .5f));
+                for (int s = 0; s <= segments; s++)
+                {
+                    float angle = s * Mathf.PI * 2f / segments;
+                    Vector3 offset = new Vector3(Mathf.Cos(angle) * radii[ring].x,
+                        Mathf.Sin(angle) * radii[ring].y, 0f);
+                    vertices.Add(centers[ring] + offset);
+                    uvs.Add(new Vector2(offset.x / (radii[ring].x * 2f) + .5f,
+                        offset.y / (radii[ring].y * 2f) + .5f));
+                }
+                for (int s = 0; s < segments; s++)
+                {
+                    if (end == 0) triangles.AddRange(new[] { center, center + s + 2, center + s + 1 });
+                    else triangles.AddRange(new[] { center, center + s + 1, center + s + 2 });
+                }
+            }
+            var mesh = new Mesh { name = name + " mesh" };
+            mesh.SetVertices(vertices);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateTangents();
+            mesh.RecalculateBounds();
+            return MeshPart(root, name, mesh, material);
+        }
+
+        // A genuinely open, thin-walled tube with separate inner/outer surfaces and annular lips.
+        // Independent lip vertices keep the machined ends crisp while the barrel remains smooth.
+        private Transform HollowTube(Transform root, string name, Vector3 center,
+            float backRadius, float frontRadius, float backInner, float frontInner,
+            float length, Material material, int segments = 20)
+        {
+            var vertices = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var triangles = new List<int>();
+            float back = center.z - length * .5f;
+            float front = center.z + length * .5f;
+
+            System.Action<bool> addWall = inner =>
+            {
+                int first = vertices.Count;
+                for (int end = 0; end < 2; end++)
+                {
+                    float radius = inner ? (end == 0 ? backInner : frontInner) :
+                        (end == 0 ? backRadius : frontRadius);
+                    float z = end == 0 ? back : front;
+                    for (int s = 0; s <= segments; s++)
+                    {
+                        float angle = s * Mathf.PI * 2f / segments;
+                        vertices.Add(new Vector3(center.x + Mathf.Cos(angle) * radius,
+                            center.y + Mathf.Sin(angle) * radius, z));
+                        uvs.Add(new Vector2(s / (float)segments, end));
+                    }
+                }
+                for (int s = 0; s < segments; s++)
+                {
+                    int a = first + s, b = a + 1, c = a + segments + 1, d = c + 1;
+                    if (inner) triangles.AddRange(new[] { a, c, b, b, c, d });
+                    else triangles.AddRange(new[] { a, b, c, b, d, c });
+                }
+            };
+            addWall(false);
+            addWall(true);
+
+            for (int end = 0; end < 2; end++)
+            {
+                int first = vertices.Count;
+                float outer = end == 0 ? backRadius : frontRadius;
+                float inner = end == 0 ? backInner : frontInner;
+                float z = end == 0 ? back : front;
+                for (int s = 0; s <= segments; s++)
+                {
+                    float angle = s * Mathf.PI * 2f / segments;
+                    float cosine = Mathf.Cos(angle), sine = Mathf.Sin(angle);
+                    vertices.Add(new Vector3(center.x + cosine * outer, center.y + sine * outer, z));
+                    vertices.Add(new Vector3(center.x + cosine * inner, center.y + sine * inner, z));
+                    uvs.Add(new Vector2(cosine * .5f + .5f, sine * .5f + .5f));
+                    uvs.Add(new Vector2(cosine * inner / outer * .5f + .5f,
+                        sine * inner / outer * .5f + .5f));
+                }
+                for (int s = 0; s < segments; s++)
+                {
+                    int a = first + s * 2, b = a + 1, c = a + 2, d = a + 3;
+                    if (end == 0) triangles.AddRange(new[] { a, b, d, a, d, c });
+                    else triangles.AddRange(new[] { a, c, d, a, d, b });
+                }
+            }
+            var mesh = new Mesh { name = name + " mesh" };
+            mesh.SetVertices(vertices);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateTangents();
+            mesh.RecalculateBounds();
+            return MeshPart(root, name, mesh, material);
+        }
+
+        private Transform Ring(Transform root, string name, Vector3 center, float outer,
+            float inner, float length, Material material, int segments = 16)
+        {
+            return HollowTube(root, name, center, outer, outer, inner, inner, length, material, segments);
+        }
+
+        private static void Quad(List<Vector3> vertices, List<Vector2> uvs, List<int> triangles,
+            Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+        {
+            int first = vertices.Count;
+            vertices.Add(a); vertices.Add(b); vertices.Add(c); vertices.Add(d);
+            uvs.Add(new Vector2(0f, 0f)); uvs.Add(new Vector2(1f, 0f));
+            uvs.Add(new Vector2(1f, 1f)); uvs.Add(new Vector2(0f, 1f));
+            triangles.AddRange(new[] { first, first + 1, first + 2, first, first + 2, first + 3 });
+        }
+
+        private Transform CurvedShield(Transform root, Vector3 center)
+        {
+            var vertices = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var triangles = new List<int>();
+            const int segments = 8;
+            const float width = .13f, height = .18f, depth = .003f;
+            for (int i = 0; i < segments; i++)
+            {
+                float t0 = i / (float)segments - .5f;
+                float t1 = (i + 1) / (float)segments - .5f;
+                float z0 = .018f * (1f - 4f * t0 * t0);
+                float z1 = .018f * (1f - 4f * t1 * t1);
+                Vector3 a = center + new Vector3(width * t0, -height * .5f, z0 + depth);
+                Vector3 b = center + new Vector3(width * t1, -height * .5f, z1 + depth);
+                Vector3 c = center + new Vector3(width * t1, height * .5f, z1 + depth);
+                Vector3 d = center + new Vector3(width * t0, height * .5f, z0 + depth);
+                Quad(vertices, uvs, triangles, a, b, c, d);
+                Vector3 backA = a + Vector3.back * depth * 2f;
+                Vector3 backB = b + Vector3.back * depth * 2f;
+                Vector3 backC = c + Vector3.back * depth * 2f;
+                Vector3 backD = d + Vector3.back * depth * 2f;
+                Quad(vertices, uvs, triangles, backD, backC, backB, backA);
+                Quad(vertices, uvs, triangles, d, c, backC, backD);
+                Quad(vertices, uvs, triangles, b, a, backA, backB);
+            }
+            var mesh = new Mesh { name = "Curved launcher shield mesh" };
+            mesh.SetVertices(vertices); mesh.SetUVs(0, uvs); mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals(); mesh.RecalculateTangents(); mesh.RecalculateBounds();
+            return MeshPart(root, "Curved armoured splash shield", mesh, _steel);
+        }
+
+        private Transform CanvasBelt(Transform root, Vector3[] centers, float width)
+        {
+            var vertices = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var triangles = new List<int>();
+            const float thickness = .003f;
+            for (int i = 0; i < centers.Length - 1; i++)
+            {
+                Vector3 a = centers[i] + new Vector3(0f, thickness, width * .5f);
+                Vector3 b = centers[i + 1] + new Vector3(0f, thickness, width * .5f);
+                Vector3 c = centers[i + 1] + new Vector3(0f, thickness, -width * .5f);
+                Vector3 d = centers[i] + new Vector3(0f, thickness, -width * .5f);
+                Quad(vertices, uvs, triangles, a, b, c, d);
+                Quad(vertices, uvs, triangles, d - Vector3.up * thickness * 2f,
+                    c - Vector3.up * thickness * 2f, b - Vector3.up * thickness * 2f,
+                    a - Vector3.up * thickness * 2f);
+                Quad(vertices, uvs, triangles, a - Vector3.up * thickness * 2f,
+                    b - Vector3.up * thickness * 2f, b, a);
+                Quad(vertices, uvs, triangles, d, c, c - Vector3.up * thickness * 2f,
+                    d - Vector3.up * thickness * 2f);
+                if (i == 0)
+                    Quad(vertices, uvs, triangles, a - Vector3.up * thickness * 2f, a, d,
+                        d - Vector3.up * thickness * 2f);
+                if (i == centers.Length - 2)
+                    Quad(vertices, uvs, triangles, b - Vector3.up * thickness * 2f,
+                        c - Vector3.up * thickness * 2f, c, b);
+            }
+            var mesh = new Mesh { name = "Sagging canvas belt mesh" };
+            mesh.SetVertices(vertices); mesh.SetUVs(0, uvs); mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals(); mesh.RecalculateTangents(); mesh.RecalculateBounds();
+            return MeshPart(root, "Continuous stitched canvas feed belt", mesh, _canvas);
         }
 
         private void Bore(Transform root, Vector3 muzzle, float radius)
@@ -282,51 +523,213 @@ namespace ShanghaiVR
 
         private void BuildRifle()
         {
-            var p = Begin(EquipmentType.Rifle, "Bolt action rifle - 1.10m", new Vector3(0f, 0.045f, 0.77f));
-            Box(p, "Full length walnut stock", new Vector3(0f, 0.0f, 0.2f), new Vector3(0.054f, 0.059f, 0.76f), _wood);
-            Box(p, "Shoulder butt", new Vector3(0f, -0.032f, -0.22f), new Vector3(0.048f, 0.113f, 0.22f), _wood, -6f);
-            Box(p, "Butt plate", new Vector3(0f, -0.043f, -0.331f), new Vector3(0.05f, 0.114f, 0.009f), _steel);
-            Tube(p, "Rifle barrel", new Vector3(0f, 0.045f, 0.39f), 0.013f, 0.76f, _steel);
-            Tube(p, "Bolt action", new Vector3(0f, 0.047f, 0.02f), 0.024f, 0.18f, _steel);
-            Box(p, "Bolt lever", new Vector3(0.037f, 0.04f, -0.018f), new Vector3(0.064f, 0.012f, 0.013f), _steel);
-            CombatGeometry.Primitive(p, "Bolt knob", PrimitiveType.Sphere, new Vector3(0.071f, 0.04f, -0.018f), Vector3.one * 0.025f, _steel);
+            var p = Begin(EquipmentType.Rifle, "Mauser scoped bolt action rifle - 1.10m", new Vector3(0f, 0.045f, 0.77f));
+            // Continuous walnut butt, wrist and fore-end: no intersecting rectangular stock blocks.
+            Loft(p, "Sculpted oil-finished walnut stock", new[]
+            {
+                new Vector3(0f, -.038f, -.328f), new Vector3(0f, -.033f, -.295f),
+                new Vector3(0f, -.021f, -.205f), new Vector3(0f, -.009f, -.112f),
+                new Vector3(0f, .001f, -.030f), new Vector3(0f, .004f, .060f),
+                new Vector3(0f, .002f, .200f), new Vector3(0f, .003f, .380f),
+                new Vector3(0f, .006f, .535f), new Vector3(0f, .007f, .580f)
+            }, new[]
+            {
+                new Vector2(.027f, .058f), new Vector2(.028f, .057f),
+                new Vector2(.026f, .052f), new Vector2(.021f, .039f),
+                new Vector2(.018f, .028f), new Vector2(.023f, .031f),
+                new Vector2(.026f, .029f), new Vector2(.024f, .027f),
+                new Vector2(.020f, .023f), new Vector2(.018f, .020f)
+            }, _wood);
+            Loft(p, "Curved walnut upper handguard", new[]
+            {
+                new Vector3(0f, .033f, .115f), new Vector3(0f, .034f, .180f),
+                new Vector3(0f, .034f, .340f), new Vector3(0f, .035f, .490f),
+                new Vector3(0f, .034f, .525f)
+            }, new[]
+            {
+                new Vector2(.021f, .012f), new Vector2(.024f, .015f),
+                new Vector2(.023f, .015f), new Vector2(.020f, .013f), new Vector2(.018f, .011f)
+            }, _wood, 14);
+            Box(p, "Forged curved butt plate", new Vector3(0f, -.039f, -.333f),
+                new Vector3(.056f, .117f, .009f), _steel, -5f);
+            Box(p, "Receiver lower flat", new Vector3(0f, .014f, .015f), new Vector3(.050f, .047f, .180f), _steel);
+            Tube(p, "Stepped chamber and barrel reinforce", new Vector3(0f, .045f, .180f), .014f, .260f, _steel);
+            Tube(p, "Tapered free-floating rifle barrel", new Vector3(0f, .045f, .480f), .0105f, .540f, _steel);
+            Tube(p, "Cylindrical Mauser receiver", new Vector3(0f, .047f, .020f), .024f, .180f, _steel);
+            Ring(p, "Muzzle crown", new Vector3(0f, .045f, .764f), .013f, .007f, .012f, _steel);
+            Box(p, "Ejection port recess", new Vector3(.023f, .052f, .030f), new Vector3(.003f, .019f, .058f), _black);
+            Box(p, "Visible machined bolt through port", new Vector3(.025f, .052f, .027f),
+                new Vector3(.003f, .011f, .043f), _steel);
+            Box(p, "Extractor claw", new Vector3(.018f, .063f, .053f), new Vector3(.005f, .005f, .061f), _black);
+            Rod(p, "Swept bolt handle", new Vector3(.018f, .047f, -.018f),
+                new Vector3(.052f, .027f, -.031f), .0055f, _steel);
+            Rod(p, "Bolt handle neck", new Vector3(.052f, .027f, -.031f),
+                new Vector3(.068f, .027f, -.031f), .0055f, _steel);
+            CombatGeometry.Primitive(p, "Rounded bolt knob", PrimitiveType.Sphere,
+                new Vector3(.071f, .027f, -.031f), Vector3.one * .021f, _steel);
+            Box(p, "Rear receiver bridge", new Vector3(0f, .045f, -.071f), new Vector3(.047f, .045f, .020f), _steel);
             for (int i = 0; i < 2; i++)
-                Box(p, "Barrel band", new Vector3(0f, 0.008f, 0.36f + i * 0.18f), new Vector3(0.058f, 0.076f, 0.018f), _steel);
-            TriggerGuard(p, -0.036f);
-            IronSights(p, 0.09f, 0.08f, 0.71f);
-            Bore(p, new Vector3(0f, 0.045f, 0.77f), 0.007f);
+            {
+                float z = .360f + i * .180f;
+                Box(p, "Rounded barrel band", new Vector3(0f, .010f, z), new Vector3(.058f, .078f, .016f), _steel);
+                Rod(p, "Barrel band screw", new Vector3(.028f, .008f, z),
+                    new Vector3(.032f, .008f, z), .0035f, _brass);
+            }
+            Rod(p, "Stock cross bolt", new Vector3(-.027f, -.008f, -.155f),
+                new Vector3(.027f, -.008f, -.155f), .0035f, _steel);
+            Rod(p, "Rear sling swivel", new Vector3(-.014f, -.080f, -.250f),
+                new Vector3(.014f, -.080f, -.250f), .003f, _steel);
+            Rod(p, "Front sling swivel", new Vector3(-.014f, -.031f, .470f),
+                new Vector3(.014f, -.031f, .470f), .003f, _steel);
+            TriggerGuard(p, -.036f);
+
+            // Two-ring Mauser scope with open ocular/objective housings, convex coated lenses and mounts.
+            HollowTube(p, "Optical scope main tube", new Vector3(0f, .151f, .150f),
+                .018f, .018f, .014f, .014f, .235f, _steel);
+            HollowTube(p, "Objective bell", new Vector3(0f, .151f, .305f),
+                .018f, .030f, .014f, .024f, .110f, _steel);
+            HollowTube(p, "Ocular bell", new Vector3(0f, .151f, .005f),
+                .024f, .018f, .019f, .014f, .080f, _steel);
+            Ring(p, "Objective retaining ring", new Vector3(0f, .151f, .360f), .0305f, .024f, .006f, _black);
+            Ring(p, "Ocular retaining ring", new Vector3(0f, .151f, -.035f), .0245f, .019f, .006f, _black);
+            CombatGeometry.Primitive(p, "Convex objective lens", PrimitiveType.Sphere,
+                new Vector3(0f, .151f, .362f), new Vector3(.046f, .046f, .006f), _lens);
+            CombatGeometry.Primitive(p, "Convex ocular lens", PrimitiveType.Sphere,
+                new Vector3(0f, .151f, -.037f), new Vector3(.036f, .036f, .006f), _lens);
+            for (int i = 0; i < 2; i++)
+            {
+                float z = .080f + i * .150f;
+                Ring(p, "Scope mounting ring", new Vector3(0f, .151f, z), .022f, .0182f, .012f, _steel);
+                Box(p, "Scope mount foot", new Vector3(0f, .065f, z), new Vector3(.044f, .012f, .040f), _steel);
+                Box(p, "Scope mount riser", new Vector3(0f, .101f, z), new Vector3(.026f, .068f, .026f), _steel);
+                Rod(p, "Scope ring clamp screw", new Vector3(.020f, .151f, z),
+                    new Vector3(.026f, .151f, z), .003f, _brass);
+            }
+            CombatGeometry.Primitive(p, "Elevation turret", PrimitiveType.Cylinder,
+                new Vector3(0f, .176f, .150f), new Vector3(.027f, .011f, .027f), _steel);
+            CombatGeometry.Primitive(p, "Elevation turret cap", PrimitiveType.Cylinder,
+                new Vector3(0f, .187f, .150f), new Vector3(.029f, .002f, .029f), _black);
+            Rod(p, "Windage turret", new Vector3(-.014f, .151f, .150f),
+                new Vector3(-.036f, .151f, .150f), .012f, _steel);
+            Box(p, "Range drum index", new Vector3(0f, .190f, .150f), new Vector3(.003f, .002f, .014f), _sight);
+            Box(p, "Rear sight dovetail", new Vector3(0f, .076f, .080f), new Vector3(.032f, .012f, .030f), _steel);
+            Box(p, "Front sight dovetail base", new Vector3(0f, .065f, .710f), new Vector3(.024f, .024f, .045f), _steel);
+            IronSights(p, .088f, .080f, .710f);
+            Bore(p, new Vector3(0f, .045f, .758f), .007f);
         }
 
         private void BuildMachineGun()
         {
             var p = Begin(EquipmentType.MachineGun, "ZB-26 light machine gun - 1.13m", new Vector3(0f, 0.055f, 0.83f));
-            Box(p, "ZB receiver", new Vector3(0f, 0.026f, 0.12f), new Vector3(0.074f, 0.093f, 0.39f), _steel);
-            Box(p, "Shoulder stock", new Vector3(0f, -0.019f, -0.2f), new Vector3(0.051f, 0.11f, 0.24f), _wood);
-            Box(p, "Pistol grip", new Vector3(0f, -0.09f, -0.01f), new Vector3(0.047f, 0.123f, 0.058f), _wood, -18f);
-            Box(p, "Straight top box magazine", new Vector3(0f, 0.187f, 0.13f), new Vector3(0.032f, 0.23f, 0.085f), _steel);
-            Box(p, "Magazine top lip", new Vector3(0f, 0.304f, 0.13f), new Vector3(0.037f, 0.008f, 0.091f), _black);
-            Tube(p, "Gas cylinder", new Vector3(0f, 0.006f, 0.48f), 0.017f, 0.4f, _steel);
-            Tube(p, "Long heavy barrel", new Vector3(0f, 0.055f, 0.55f), 0.022f, 0.56f, _steel);
+            Loft(p, "ZB curved walnut shoulder stock", new[]
+            {
+                new Vector3(0f, -.029f, -.324f), new Vector3(0f, -.026f, -.295f),
+                new Vector3(0f, -.018f, -.235f), new Vector3(0f, -.009f, -.155f),
+                new Vector3(0f, -.002f, -.090f), new Vector3(0f, .002f, -.070f)
+            }, new[]
+            {
+                new Vector2(.026f, .055f), new Vector2(.027f, .055f),
+                new Vector2(.026f, .049f), new Vector2(.023f, .039f),
+                new Vector2(.024f, .034f), new Vector2(.025f, .033f)
+            }, _wood);
+            Box(p, "ZB steel butt plate", new Vector3(0f, -.029f, -.329f), new Vector3(.055f, .112f, .009f), _steel, -4f);
+            Box(p, "ZB machined receiver", new Vector3(0f, .026f, .120f), new Vector3(.074f, .093f, .390f), _steel);
+            Box(p, "Stepped receiver top cover", new Vector3(0f, .078f, .120f), new Vector3(.066f, .022f, .370f), _steel);
+            Box(p, "Lower receiver rail", new Vector3(0f, -.025f, .090f), new Vector3(.060f, .022f, .280f), _black);
+            Box(p, "ZB ejection port", new Vector3(.038f, .042f, .115f), new Vector3(.003f, .026f, .083f), _black);
+            Box(p, "ZB visible bolt", new Vector3(.040f, .043f, .110f), new Vector3(.003f, .015f, .061f), _steel);
+            Rod(p, "ZB charging handle", new Vector3(-.035f, .030f, .025f),
+                new Vector3(-.067f, .030f, .025f), .005f, _steel);
+            CombatGeometry.Primitive(p, "Charging handle knob", PrimitiveType.Sphere,
+                new Vector3(-.070f, .030f, .025f), Vector3.one * .016f, _black);
+            foreach (int side in new[] { -1, 1 })
+                for (int i = 0; i < 3; i++)
+                    Rod(p, "Receiver flush rivet", new Vector3(side * .036f, .055f, -.015f + i * .105f),
+                        new Vector3(side * .039f, .055f, -.015f + i * .105f), .003f, _brass);
+
+            Box(p, "ZB curved pistol grip core", new Vector3(0f, -.090f, -.010f),
+                new Vector3(.047f, .123f, .058f), _wood, -18f);
+            for (int i = 0; i < 5; i++)
+                Box(p, "Grip cut checkering", new Vector3(0f, -.057f - i * .017f, .015f - i * .005f),
+                    new Vector3(.049f, .003f, .032f), _black, -18f);
+            TriggerGuard(p, .055f);
+
+            // Distinctive vertical 20-round top magazine with folded lips and stamped reinforcing ribs.
+            Box(p, "ZB magazine feed socket", new Vector3(0f, .093f, .130f), new Vector3(.051f, .026f, .103f), _black);
+            Box(p, "Bevelled straight top magazine", new Vector3(0f, .187f, .130f), new Vector3(.032f, .230f, .085f), _steel);
+            Box(p, "Magazine top feed lips", new Vector3(0f, .304f, .130f), new Vector3(.037f, .008f, .091f), _black);
+            Box(p, "Magazine floor seam", new Vector3(0f, .074f, .130f), new Vector3(.036f, .007f, .089f), _steel);
+            foreach (int side in new[] { -1, 1 })
+            {
+                for (int i = 0; i < 3; i++)
+                    Box(p, "Magazine stamped side flute", new Vector3(side * .017f, .184f, .103f + i * .027f),
+                        new Vector3(.003f, .178f, .006f), _black);
+                Box(p, "Magazine folded edge", new Vector3(side * .018f, .187f, .173f),
+                    new Vector3(.003f, .213f, .003f), _steel);
+            }
+
+            Tube(p, "ZB gas cylinder", new Vector3(0f, .006f, .480f), .017f, .400f, _steel);
+            Tube(p, "ZB long heavy barrel", new Vector3(0f, .055f, .545f), .022f, .530f, _steel);
+            var finCenters = new List<Vector3>();
+            var finRadii = new List<Vector2>();
+            finCenters.Add(new Vector3(0f, .055f, .300f)); finRadii.Add(Vector2.one * .022f);
             for (int i = 0; i < 10; i++)
-                Tube(p, "Barrel cooling fin", new Vector3(0f, 0.055f, 0.35f + i * 0.029f), 0.028f, 0.009f, _steel);
-            Box(p, "Carry handle", new Vector3(0.065f, 0.14f, 0.27f), new Vector3(0.025f, 0.025f, 0.17f), _wood, -15f);
-            Bipod(p, 0.65f, 0.28f);
+            {
+                float z = .330f + i * .030f;
+                finCenters.Add(new Vector3(0f, .055f, z - .004f)); finRadii.Add(Vector2.one * .0225f);
+                finCenters.Add(new Vector3(0f, .055f, z)); finRadii.Add(Vector2.one * .028f);
+                finCenters.Add(new Vector3(0f, .055f, z + .004f)); finRadii.Add(Vector2.one * .0225f);
+            }
+            finCenters.Add(new Vector3(0f, .055f, .628f)); finRadii.Add(Vector2.one * .022f);
+            Loft(p, "Ten smoothly machined barrel cooling fins", finCenters.ToArray(), finRadii.ToArray(), _steel, 14);
+            Tube(p, "Gas regulator", new Vector3(0f, .006f, .660f), .023f, .042f, _steel);
+            Box(p, "Gas regulator index", new Vector3(0f, -.014f, .660f), new Vector3(.018f, .008f, .025f), _brass);
+            Ring(p, "ZB muzzle crown", new Vector3(0f, .055f, .823f), .024f, .013f, .014f, _steel);
+
+            // Open carry handle: two steel arms and a rounded walnut grip, rather than a solid plank.
+            Rod(p, "Carry handle transverse pivot", new Vector3(.035f, .092f, .235f),
+                new Vector3(.067f, .092f, .235f), .012f, _steel);
+            Rod(p, "Carry handle rear arm", new Vector3(.057f, .096f, .235f),
+                new Vector3(.075f, .158f, .245f), .005f, _steel);
+            Rod(p, "Carry handle front arm", new Vector3(.057f, .096f, .355f),
+                new Vector3(.075f, .158f, .345f), .005f, _steel);
+            Rod(p, "Carry handle front mount", new Vector3(.039f, .091f, .355f),
+                new Vector3(.058f, .099f, .355f), .009f, _steel);
+            Ring(p, "Carry handle front barrel band", new Vector3(0f, .055f, .355f), .026f, .022f, .018f, _steel);
+            Rod(p, "Carry handle front band lug", new Vector3(.020f, .074f, .355f),
+                new Vector3(.052f, .095f, .355f), .007f, _steel);
+            Rod(p, "Rounded carry handle walnut grip", new Vector3(.075f, .158f, .245f),
+                new Vector3(.075f, .158f, .345f), .012f, _wood);
+            Bipod(p, .65f, .28f);
             var sightRoot = new GameObject("Offset ZB sights").transform;
             sightRoot.SetParent(p, false);
-            sightRoot.localPosition = new Vector3(-0.05f, 0f, 0f);
-            IronSights(sightRoot, 0.106f, 0f, 0.77f);
-            TriggerGuard(p, 0.055f);
-            Bore(p, new Vector3(0f, 0.055f, 0.83f), 0.013f);
+            sightRoot.localPosition = new Vector3(-.05f, 0f, 0f);
+            Rod(p, "Offset rear sight bracket", new Vector3(-.035f, .078f, 0f),
+                new Vector3(-.050f, .096f, 0f), .005f, _steel);
+            Rod(p, "Offset front sight bracket", new Vector3(-.020f, .060f, .745f),
+                new Vector3(-.050f, .079f, .745f), .005f, _steel);
+            IronSights(sightRoot, .106f, 0f, .77f);
+            Box(sightRoot, "ZB front sight protective base", new Vector3(0f, .077f, .745f),
+                new Vector3(.037f, .012f, .052f), _steel);
+            Box(sightRoot, "ZB front sight riser", new Vector3(0f, .088f, .770f),
+                new Vector3(.010f, .018f, .012f), _steel);
+            Bore(p, new Vector3(0f, .055f, .817f), .013f);
         }
 
         private void Bipod(Transform root, float z, float length)
         {
+            Tube(root, "Bipod barrel clamp", new Vector3(0f, .055f, z), .030f, .028f, _steel);
+            Rod(root, "Bipod cross pivot", new Vector3(-.041f, -.012f, z),
+                new Vector3(.041f, -.012f, z), .009f, _steel);
             for (int side = -1; side <= 1; side += 2)
             {
-                var leg = CombatGeometry.Primitive(root, "Bipod leg", PrimitiveType.Cube,
-                    new Vector3(side * 0.07f, -length * 0.43f, z),
-                    new Vector3(0.015f, length, 0.018f), _steel);
-                leg.localRotation = Quaternion.Euler(0f, 0f, side * 25f);
+                Vector3 upper = new Vector3(side * .026f, -.015f, z);
+                Vector3 foot = new Vector3(side * .140f, -length, z + .035f);
+                Rod(root, "Adjustable tubular bipod leg", upper, foot, .0075f, _steel);
+                Rod(root, "Bipod leg sliding sleeve", upper, Vector3.Lerp(upper, foot, .42f), .010f, _steel);
+                Box(root, "Bipod articulated foot", foot, new Vector3(.036f, .012f, .046f), _steel);
+                Rod(root, "Bipod pivot screw", new Vector3(side * .037f, -.012f, z),
+                    new Vector3(side * .044f, -.012f, z), .004f, _brass);
             }
         }
 
@@ -371,39 +774,182 @@ namespace ShanghaiVR
         private void BuildRocket()
         {
             var p = Begin(EquipmentType.Rocket, "Shoulder rocket launcher - 1.30m", new Vector3(0f, 0.07f, 0.86f));
-            Tube(p, "Launcher tube", new Vector3(0f, 0.07f, 0.21f), 0.053f, 1.3f, _olive);
-            Tube(p, "Rear reinforcement", new Vector3(0f, 0.07f, -0.395f), 0.068f, 0.08f, _steel);
-            Tube(p, "Muzzle reinforcement", new Vector3(0f, 0.07f, 0.83f), 0.061f, 0.06f, _steel);
-            Box(p, "Trigger grip", new Vector3(0f, -0.065f, 0f), new Vector3(0.042f, 0.15f, 0.065f), _wood, -12f);
-            Box(p, "Forward grip", new Vector3(0f, -0.06f, 0.35f), new Vector3(0.04f, 0.15f, 0.058f), _wood);
-            Box(p, "Shoulder pad", new Vector3(0f, -0.004f, -0.245f), new Vector3(0.075f, 0.055f, 0.19f), _black);
-            IronSights(p, 0.15f, 0.05f, 0.67f);
-            Bore(p, new Vector3(0f, 0.07f, 0.861f), 0.047f);
+            // Open 24-sided tube: both the muzzle and rear vent have real inner walls and annular lips.
+            HollowTube(p, "Thin-walled olive launcher tube", new Vector3(0f, .07f, .21f),
+                .053f, .053f, .045f, .045f, 1.30f, _olive, 24);
+            HollowTube(p, "Flared rear venturi", new Vector3(0f, .07f, -.40f),
+                .068f, .053f, .057f, .045f, .080f, _steel, 20);
+            Ring(p, "Rear vent rolled lip", new Vector3(0f, .07f, -.439f), .069f, .057f, .008f, _steel, 20);
+            HollowTube(p, "Reinforced muzzle collar", new Vector3(0f, .07f, .830f),
+                .061f, .061f, .051f, .051f, .060f, _steel, 24);
+            Ring(p, "Muzzle rolled rim", new Vector3(0f, .07f, .858f), .062f, .052f, .006f, _steel, 24);
+            Ring(p, "Rear tube coupling", new Vector3(0f, .07f, -.120f), .056f, .0525f, .018f, _steel);
+            Ring(p, "Forward tube coupling", new Vector3(0f, .07f, .420f), .056f, .0525f, .018f, _steel);
+            Box(p, "Longitudinal tube seam", new Vector3(0f, .124f, .205f), new Vector3(.012f, .004f, 1.080f), _steel);
+            Bore(p, new Vector3(0f, .07f, .790f), .045f);
+            Bore(p, new Vector3(0f, .07f, -.340f), .044f);
+
+            Box(p, "Rocket trigger grip", new Vector3(0f, -.065f, 0f), new Vector3(.042f, .150f, .065f), _wood, -12f);
+            Box(p, "Trigger grip steel tang", new Vector3(0f, -.004f, -.003f), new Vector3(.047f, .027f, .070f), _steel);
+            Rod(p, "Rocket trigger blade", new Vector3(0f, -.022f, .036f),
+                new Vector3(0f, -.053f, .043f), .004f, _steel);
+            Box(p, "Forward grip", new Vector3(0f, -.060f, .350f), new Vector3(.040f, .150f, .058f), _wood);
+            Box(p, "Forward grip clamp", new Vector3(0f, .003f, .350f), new Vector3(.048f, .026f, .071f), _steel);
+            for (int i = 0; i < 4; i++)
+                Box(p, "Forward grip groove", new Vector3(0f, -.030f - i * .024f, .380f),
+                    new Vector3(.042f, .004f, .003f), _black);
+            Box(p, "Rubber shoulder pad", new Vector3(0f, -.004f, -.245f), new Vector3(.075f, .055f, .190f), _black);
+            foreach (int side in new[] { -1, 1 })
+                Rod(p, "Shoulder rest support", new Vector3(side * .032f, .005f, -.315f),
+                    new Vector3(side * .032f, .048f, -.155f), .005f, _steel);
+
+            // Offset to the right and below the sight line; the sheet is curved, thickened and visual-only.
+            CurvedShield(p, new Vector3(.094f, .075f, .180f));
+            Rod(p, "Shield lower standoff", new Vector3(.045f, .030f, .180f),
+                new Vector3(.061f, .030f, .180f), .005f, _steel);
+            Rod(p, "Shield upper standoff", new Vector3(.045f, .120f, .180f),
+                new Vector3(.061f, .120f, .180f), .005f, _steel);
+            foreach (int side in new[] { -1, 1 })
+                Rod(p, "Shield edge bolt", new Vector3(.094f + side * .052f, .125f, .173f),
+                    new Vector3(.094f + side * .052f, .125f, .180f), .003f, _brass);
+
+            var sightRoot = NewRoot("Offset bazooka ladder and aperture sights", p);
+            sightRoot.localPosition = new Vector3(-.068f, 0f, 0f);
+            Rod(p, "Rear sight offset bracket", new Vector3(-.044f, .075f, .050f),
+                new Vector3(-.068f, .103f, .050f), .006f, _steel);
+            Rod(p, "Front sight offset bracket", new Vector3(-.044f, .075f, .670f),
+                new Vector3(-.068f, .108f, .670f), .006f, _steel);
+            Box(sightRoot, "Rear sight mounting shoe", new Vector3(0f, .101f, .050f), new Vector3(.034f, .018f, .060f), _steel);
+            Box(sightRoot, "Folding rear sight leaf", new Vector3(0f, .128f, .050f), new Vector3(.022f, .055f, .009f), _steel, -8f);
+            IronSights(sightRoot, .150f, .050f, .670f);
+            Box(sightRoot, "Front sight mounting shoe", new Vector3(0f, .106f, .670f), new Vector3(.034f, .018f, .060f), _steel);
+            Box(sightRoot, "Front sight riser", new Vector3(0f, .127f, .670f), new Vector3(.010f, .032f, .012f), _steel);
+            Ring(sightRoot, "Rear peep aperture", new Vector3(0f, .163f, .050f), .013f, .0065f, .006f, _steel);
+            Rod(sightRoot, "Sight elevation screw", new Vector3(-.022f, .114f, .050f),
+                new Vector3(-.022f, .150f, .050f), .003f, _brass);
+            for (int i = 0; i < 4; i++)
+                Box(sightRoot, "Painted range graduation", new Vector3(.012f, .119f + i * .010f, .044f),
+                    new Vector3(.006f, .0015f, .0015f), _sight);
+            Box(p, "Electrical trigger junction", new Vector3(-.041f, .040f, -.030f), new Vector3(.018f, .034f, .060f), _black);
+            Rod(p, "Trigger wire rear run", new Vector3(-.040f, .036f, -.210f),
+                new Vector3(-.040f, .036f, -.055f), .0025f, _black);
+            Rod(p, "Trigger wire forward run", new Vector3(-.040f, .036f, -.005f),
+                new Vector3(-.040f, .036f, .320f), .0025f, _black);
         }
 
         private void BuildHeavyGun()
         {
-            var p = Begin(EquipmentType.HeavyGun, "Tripod water cooled heavy gun - 1.05m", new Vector3(0f, 0.06f, 0.85f));
-            Box(p, "Heavy receiver", new Vector3(0f, 0.01f, 0.05f), new Vector3(0.14f, 0.16f, 0.38f), _steel);
-            Tube(p, "Water jacket", new Vector3(0f, 0.06f, 0.5f), 0.065f, 0.55f, _steel);
-            Tube(p, "Heavy barrel", new Vector3(0f, 0.06f, 0.785f), 0.025f, 0.13f, _steel);
-            Tube(p, "Jacket collar", new Vector3(0f, 0.06f, 0.235f), 0.072f, 0.025f, _black);
-            Box(p, "Ammunition box", new Vector3(-0.2f, -0.028f, 0.09f), new Vector3(0.16f, 0.22f, 0.25f), _olive);
-            for (int i = 0; i < 7; i++)
-                Tube(p, "Feed belt cartridge", new Vector3(-0.09f - i * 0.019f, 0.07f, 0.08f), 0.006f, 0.075f, _brass);
-            for (int side = -1; side <= 1; side += 2)
-                Box(p, "Spade grip", new Vector3(side * 0.095f, 0f, -0.155f), new Vector3(0.032f, 0.13f, 0.04f), _wood);
-            IronSights(p, 0.145f, -0.03f, 0.72f);
-            Bore(p, new Vector3(0f, 0.06f, 0.85f), 0.016f);
+            var p = Begin(EquipmentType.HeavyGun, "Maxim Type 24 tripod water cooled heavy gun - 1.05m", new Vector3(0f, 0.06f, 0.85f));
+            Box(p, "Maxim machined receiver", new Vector3(0f, .010f, .050f), new Vector3(.140f, .160f, .380f), _steel);
+            Box(p, "Rounded receiver top cover", new Vector3(0f, .098f, .045f), new Vector3(.132f, .032f, .345f), _steel);
+            Box(p, "Receiver rear backplate", new Vector3(0f, .005f, -.147f), new Vector3(.154f, .142f, .022f), _steel);
+            foreach (int side in new[] { -1, 1 })
+            {
+                Box(p, "Receiver removable side plate", new Vector3(side * .072f, .014f, .045f),
+                    new Vector3(.005f, .116f, .280f), _black);
+                for (int i = 0; i < 3; i++)
+                    Rod(p, "Receiver side plate rivet", new Vector3(side * .074f, .053f, -.060f + i * .100f),
+                        new Vector3(side * .078f, .053f, -.060f + i * .100f), .0035f, _brass);
+            }
+            Box(p, "Left cartridge feed block", new Vector3(-.083f, .064f, .080f), new Vector3(.035f, .072f, .112f), _steel);
+            Box(p, "Feed block cover", new Vector3(-.091f, .104f, .080f), new Vector3(.055f, .012f, .120f), _black);
+            Box(p, "Top cover latch", new Vector3(0f, .120f, -.090f), new Vector3(.042f, .015f, .030f), _brass);
+            Rod(p, "Maxim charging handle", new Vector3(.071f, .015f, -.040f),
+                new Vector3(.112f, .015f, -.040f), .006f, _steel);
+            Rod(p, "Charging handle rotating grip", new Vector3(.112f, .015f, -.063f),
+                new Vector3(.112f, .015f, -.018f), .009f, _black);
+
+            // One lofted mesh forms the jacket and nine cooling ribs, avoiding nine extra draw calls.
+            var jacketCenters = new List<Vector3> { new Vector3(0f, .060f, .225f) };
+            var jacketRadii = new List<Vector2> { Vector2.one * .065f };
+            for (int i = 0; i < 9; i++)
+            {
+                float z = .290f + i * .052f;
+                jacketCenters.Add(new Vector3(0f, .060f, z - .005f)); jacketRadii.Add(Vector2.one * .065f);
+                jacketCenters.Add(new Vector3(0f, .060f, z)); jacketRadii.Add(Vector2.one * .069f);
+                jacketCenters.Add(new Vector3(0f, .060f, z + .005f)); jacketRadii.Add(Vector2.one * .065f);
+            }
+            jacketCenters.Add(new Vector3(0f, .060f, .775f)); jacketRadii.Add(Vector2.one * .065f);
+            Loft(p, "Water jacket with nine raised cooling ribs", jacketCenters.ToArray(), jacketRadii.ToArray(), _steel, 16);
+            Tube(p, "Rear jacket collar", new Vector3(0f, .060f, .235f), .072f, .025f, _black);
+            Tube(p, "Front jacket gland", new Vector3(0f, .060f, .762f), .072f, .025f, _steel);
+            Tube(p, "Maxim exposed heavy barrel", new Vector3(0f, .060f, .775f), .025f, .110f, _steel);
+            Ring(p, "Maxim muzzle crown", new Vector3(0f, .060f, .842f), .028f, .016f, .016f, _steel);
+            Box(p, "Water jacket longitudinal seam", new Vector3(0f, .126f, .505f), new Vector3(.012f, .004f, .460f), _black);
+            CombatGeometry.Primitive(p, "Water filler neck", PrimitiveType.Cylinder,
+                new Vector3(0f, .134f, .310f), new Vector3(.035f, .012f, .035f), _steel);
+            CombatGeometry.Primitive(p, "Water filler cap", PrimitiveType.Cylinder,
+                new Vector3(0f, .146f, .310f), new Vector3(.038f, .002f, .038f), _brass);
+            Rod(p, "Steam outlet", new Vector3(.050f, .103f, .270f),
+                new Vector3(.083f, .140f, .240f), .007f, _brass);
+            Rod(p, "Steam hose upper bend", new Vector3(.083f, .140f, .240f),
+                new Vector3(.108f, .170f, .190f), .008f, _black);
+            Rod(p, "Steam hose return", new Vector3(.108f, .170f, .190f),
+                new Vector3(.110f, .155f, .100f), .008f, _black);
+            Box(p, "Maxim rear sight dovetail", new Vector3(0f, .127f, -.030f), new Vector3(.032f, .026f, .034f), _steel);
+            IronSights(p, .145f, -.030f, .720f);
+            Bore(p, new Vector3(0f, .060f, .836f), .016f);
+
+            Box(p, "Maxim ammunition box", new Vector3(-.200f, -.028f, .090f), new Vector3(.160f, .220f, .250f), _olive);
+            Box(p, "Ammunition box hinged lid", new Vector3(-.200f, .087f, .090f), new Vector3(.166f, .012f, .256f), _steel);
+            Box(p, "Ammunition box lid seam", new Vector3(-.200f, .079f, .090f), new Vector3(.164f, .004f, .254f), _black);
+            Box(p, "Ammunition box latch", new Vector3(-.200f, .018f, .219f), new Vector3(.028f, .065f, .009f), _steel);
+            Rod(p, "Ammunition box carry handle", new Vector3(-.289f, .010f, .050f),
+                new Vector3(-.289f, .010f, .130f), .006f, _black);
+            foreach (float z in new[] { .050f, .130f })
+                Rod(p, "Ammunition box handle mount", new Vector3(-.278f, .010f, z),
+                    new Vector3(-.290f, .010f, z), .005f, _steel);
+
+            // A continuous sagged fabric ribbon links visible brass cartridges into a real canvas belt.
+            var beltCenters = new Vector3[13];
+            for (int i = 0; i < beltCenters.Length; i++)
+            {
+                float t = i / (float)(beltCenters.Length - 1);
+                beltCenters[i] = new Vector3(-.207f + i * .011f, .079f - Mathf.Sin(t * Mathf.PI) * .018f, .080f);
+            }
+            CanvasBelt(p, beltCenters, .067f);
+            for (int i = 0; i < beltCenters.Length; i++)
+            {
+                Vector3 center = beltCenters[i] + Vector3.up * .008f;
+                Tube(p, "Canvas belt brass cartridge", center, .006f, .075f, _brass);
+                if (i % 2 == 0)
+                    Box(p, "Stitched canvas cartridge loop", center, new Vector3(.003f, .015f, .068f), _canvas);
+            }
+
+            foreach (int side in new[] { -1, 1 })
+            {
+                Rod(p, "Spade grip steel mount", new Vector3(side * .055f, -.005f, -.145f),
+                    new Vector3(side * .095f, -.005f, -.170f), .008f, _steel);
+                Rod(p, "Rounded walnut spade grip", new Vector3(side * .095f, -.060f, -.170f),
+                    new Vector3(side * .095f, .060f, -.170f), .017f, _wood);
+                foreach (float y in new[] { -.062f, .062f })
+                    CombatGeometry.Primitive(p, "Spade grip steel ferrule", PrimitiveType.Cylinder,
+                        new Vector3(side * .095f, y, -.170f), new Vector3(.036f, .003f, .036f), _steel);
+                Box(p, "Spade trigger thumb paddle", new Vector3(side * .073f, .041f, -.184f),
+                    new Vector3(.036f, .018f, .012f), _black);
+            }
+            Rod(p, "Spade grip trigger bar", new Vector3(-.095f, .020f, -.174f),
+                new Vector3(.095f, .020f, -.174f), .004f, _steel);
+
             _tripod = NewRoot("Heavy gun fixed tripod", null);
-            Tube(_tripod, "Pivot", Vector3.zero, 0.05f, 0.16f, _steel);
+            Rod(_tripod, "Vertical pintle", new Vector3(0f, -.130f, 0f),
+                new Vector3(0f, .035f, 0f), .034f, _steel);
+            Tube(_tripod, "Traverse pivot", Vector3.zero, .050f, .160f, _steel);
+            Rod(_tripod, "Elevation screw", new Vector3(0f, -.250f, -.040f),
+                new Vector3(0f, -.035f, -.040f), .011f, _black);
+            Ring(_tripod, "Elevation handwheel", new Vector3(0f, -.160f, -.065f), .050f, .039f, .012f, _steel);
             for (int i = 0; i < 3; i++)
             {
                 float angle = i * Mathf.PI * 2f / 3f;
-                Vector3 foot = new Vector3(Mathf.Sin(angle) * 0.52f, -1.24f, Mathf.Cos(angle) * 0.52f);
-                var leg = CombatGeometry.Primitive(_tripod, "Tripod leg", PrimitiveType.Cube, foot * 0.5f,
-                    new Vector3(0.038f, 0.038f, foot.magnitude), _steel);
-                leg.localRotation = Quaternion.LookRotation(foot);
+                Vector3 foot = new Vector3(Mathf.Sin(angle) * .52f, -1.24f, Mathf.Cos(angle) * .52f);
+                Rod(_tripod, "Tubular tripod leg", Vector3.zero, foot, .019f, _steel);
+                Rod(_tripod, "Tripod upper reinforcing sleeve", Vector3.zero,
+                    Vector3.Lerp(Vector3.zero, foot, .30f), .024f, _steel);
+                Rod(_tripod, "Tripod spreader brace", new Vector3(0f, -.480f, 0f),
+                    Vector3.Lerp(Vector3.zero, foot, .52f), .008f, _steel);
+                Box(_tripod, "Tripod foot plate", foot + Vector3.down * .010f, new Vector3(.090f, .024f, .075f), _steel);
+                Rod(_tripod, "Tripod ground spike", foot + Vector3.down * .012f,
+                    foot + Vector3.down * .042f, .009f, _black);
             }
             _tripod.gameObject.SetActive(false);
         }
@@ -445,9 +991,12 @@ namespace ShanghaiVR
                 if (go != null) Object.Destroy(go);
             foreach (var material in _materials)
                 if (material != null) Object.Destroy(material);
+            foreach (var mesh in _meshes)
+                if (mesh != null) Object.Destroy(mesh);
             if (_rounded) Object.Destroy(_rounded);
             _owned.Clear();
             _materials.Clear();
+            _meshes.Clear();
         }
     }
 

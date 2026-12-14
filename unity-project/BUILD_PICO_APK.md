@@ -52,12 +52,12 @@ mkdir -p /tmp/shanghai-unity-apk
 - 16 处地点包括电报巷、银行门前及大厅、夜码头、跑马场、基地、教堂、白渡桥、使馆、民宅、俱乐部、追车街道、小镇、司令部和官邸。按关启停；程序化静态细节按材质和空间格合批，目标和敌人单独更新。内容及改编边界见上一级 `CAMPAIGN_REFERENCE.md`。
 - 1.3 进一步拆成64处实建地点和官邸最终和室。合批网格名称包含关卡/站点，动态载具、人质、油桶和补给由 `ShanghaiRouteEncounter` 管理；角色在真实 `spawn` 事件时才实例化，终态结束即回收。
 - GLB 建筑的门窗有实心背板，并非开放室内；代理跟随实心主体，保留装饰凹口。真正开放的牌坊只对柱和横梁设置碰撞，不封住中央通道。装饰雨棚、灯笼、招牌和电线不添加挡弹碰撞。
-- HDR 导入为每面 128px 的 HDR cubemap，供天空和反射共用；分关调整环境补光、雾、天空和单一方向光，夜码头采用独立夜空。银行后街使用低填充雨后配置；没有增加运行时反射探针、屏幕空间反射、Bloom 或景深。
+- HDR 按设备预算导入为每面 128–512px 的 HDR cubemap，供天空和自定义反射共用；战役使用明亮午后、亮阴云、金橙黄昏、通透夜战/暖光室内四套模板，逐站调整 Trilight 环境光、指数雾和单一方向光。夜码头采用冷蓝月光，银行、教堂、实验室与和室使用清晰暖光填充；不烘焙 Lightmap，不增加运行时反射探针、屏幕空间反射、Bloom 或景深。
 - URP 使用 Forward、Single Pass Instanced XR、4x MSAA、SRP Batcher、40m 主光阴影、三级联、2048 阴影图和低质量软阴影。局部灯不开阴影，每物体最多两盏附加像素灯；不启用 HDR 相机目标和深度/颜色拷贝。保留模型面数和近景细节；真机帧时间仍需单独验收。
 - 准心使用 `Resources/ShanghaiVR/StereoOverlayUnlit.shader` 的立体 overlay pass，避免斜面深度裁剪；observer→contact 查询阻止它透过无关前景。其他弹体和特效不使用该 overlay。
 - 静态环境标记 `BatchingStatic` / `OccludeeStatic`，重复实例使用 `sharedMaterials`；材质启用 GPU instancing。具体合批收益取决于 shader 和 Unity 构建结果，未声称已达到目标 draw calls。
 - 战役静态网格在生成/合批时保持可读，场景保存前通过序列化 `m_IsReadable` 关闭 CPU 可读副本；下次生成会重新开启。敌人换装和交互所需 GLB 网格不在此处理范围。
-- glTFast 内嵌贴图不走普通 `TextureImporter`。生成共享材质时改绑同一交付资源的源贴图，才可使用 Android ASTC：法线、ORM、装备和招牌为 4×4，其他颜色为 6×6。法线为 NormalMap、ORM 非 sRGB，颜色为 sRGB；保留原始 512px PBR 与 2048×1024 招牌分辨率。士兵/军官生成共享材质派生 prefab，原 GLB 不改。
+- glTFast 内嵌贴图不走普通 `TextureImporter`。生成共享材质时改绑同一交付资源的源贴图，才可使用 Android ASTC：法线、ORM、装备和招牌为 4×4，其他颜色为 6×6。法线为 NormalMap、ORM 非 sRGB，颜色为 sRGB；保留最高 2048px 的源图、1K 摄影扫描 PBR 与 2048×1024 招牌分辨率。士兵/军官生成共享材质派生 prefab，原 GLB 不改。
 - 生成的材质、天空和敌人派生 prefab 位于 `Assets/ShanghaiVR/Settings/`。不要手改正在生成的 `ShanghaiMain.unity`，后续调整应改生成器再重建。
 
 ## 三、完全不插 USB 线安装到 PICO 4 Ultra

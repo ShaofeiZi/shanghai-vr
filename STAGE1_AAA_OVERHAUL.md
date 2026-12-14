@@ -23,7 +23,7 @@
 ### 3. 修复“持刀射击”与僵硬动作 + 动态多区域刷怪
 - **根治持刀射击**：[ShanghaiEnemyVisuals.cs](unity-project/Assets/ShanghaiVR/Scripts/ShanghaiEnemyVisuals.cs) 接管 `Hand_R` 骨骼，重做弧形军刀并移除 `BladeOfficer` 腹部违和球体和方块五官；[EnemyController.cs](unity-project/Assets/ShanghaiVR/Scripts/EnemyController.cs) 不再对持刀兵播放端枪 `aim` 动画，改为高举蓄力 + 150° 斜下斩击与银色刀光（[VRPlayerController.cs](unity-project/Assets/ShanghaiVR/Scripts/VRPlayerController.cs)）。
 - **灵动战斗动画**：重写全部 7 段骨骼动画（大幅冲锋 `walk`、战斗呼吸与瞄准微晃 `aim`、强劲后坐 `fire`、剧烈中弹踉跄 `hit`、屈膝侧翻倒地 `death`），叠加逐人异相实时呼吸与探身动作，并在 `Tick()` 中严格执行 `RestorePose()` 以保证蹲姿骨骼爆头物理 100% 同步。
-- **动态刷怪与主动换掩体**：[GameSimulation.cs](unity-project/Assets/ShanghaiVR/Scripts/GameSimulation.cs) 将步兵入场拆分为侧门/骑楼突袭、中段巷道穿插与街尾增援三大区域，射击装填后地面步兵会主动跨街冲刺切换其他掩体（保留确定性种子、屋顶单位高度约束与 797,925 条模拟规则全过）。
+- **动态刷怪与主动换掩体**：[GameSimulation.cs](unity-project/Assets/ShanghaiVR/Scripts/GameSimulation.cs) 将步兵入场拆分为侧门/骑楼突袭、中段巷道穿插与街尾增援三大区域，射击装填后地面步兵会主动跨街冲刺切换其他掩体（保留确定性种子、屋顶单位高度约束与 792,008 条模拟规则全过）。
 
 ### 4. 5 层《战地 1》级爆炸特效与极简暗铜 HUD
 - **多阶段零 GC 爆炸系统**：[ShanghaiCombatEffects.cs](unity-project/Assets/ShanghaiVR/Scripts/ShanghaiCombatEffects.cs) 实现瞬时橙红爆炸闪光点光源 + 炽白火核与 3 瓣翻涌火球 + 柔和冲击波扩散环 + 3 团上升黑烟柱 + 10 块带重力弹跳的 3D 焦黑碎屑 + 9 秒焦黑弹坑，以及子弹击墙灰尘溅射与星芒枪口焰。
@@ -35,12 +35,14 @@
 
 | 检查项 | 结果 |
 |---|---|
-| `ShanghaiVRRegressionChecks.Validate` + `ShanghaiVRSimulationChecks.Validate` | PASS（797,925 条规则与边界断言全过） |
+| `ShanghaiVRRegressionChecks.Validate` + `ShanghaiVRSimulationChecks.Validate` | PASS（792,008 条规则与边界断言全过） |
 | `ShanghaiVRReleaseChecks.ValidateScene` | PASS（64 站点、15 GLB、`PostProcessData`、ACES `WarFilmicProfile`、`WarAtmosphereUnlit`、静态网格 `readable = 0`、离线字体 0 缺字） |
 | `ShanghaiVRReleaseChecks.RunPlayModeChecks` | PASS（射线同源、蹲姿骨骼爆头还原、左手独立手雷、HUD 双视线与生命周期、连锁爆炸反馈全过） |
 | `ShanghaiVRReleaseChecks.RunGraphicsChecks` | PASS（110 张 1280×720 桌面 URP 真实渲染与斜面准心检查全过） |
 | `ShanghaiVRBuilderMenu.BuildAllBatch` + `scripts/verify-apk.py` | PASS（ARM64 + IL2CPP + Vulkan + OpenXR，APK `145,694,834` 字节，SHA-256 `f25b0d1f2a626e7f57746b4040ac86544e74c1b87044f1a0a8cf129b7632e90a`） |
 
+> 计数复核：2026-12-15 在基线 `351b55a` 重新执行同一入口，日志为 792,008 条；早期 797,925 记录已据实修正。全战役最终结果见 [CAMPAIGN_AAA_OVERHAUL.md](CAMPAIGN_AAA_OVERHAUL.md)。
+>
 > 注：本轮验证在未连接 PICO 4 Ultra 真机的情况下于桌面 Unity 2022.3.55f1 与无头 Android 构建完成；双目 72/90 FPS 实测帧时间与真实屏幕观感需在 PICO 4 Ultra 上安装最新 APK 复核。
 
 ## 第三方 CC0 资产鸣谢

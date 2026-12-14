@@ -201,6 +201,9 @@ namespace ShanghaiVR.EditorTools
                 var world = GameObject.Find("ShanghaiWorld");
                 Require(world && world.GetComponent<ShanghaiCampaignWorld>(), "Campaign world controller is missing.");
                 var campaignWorld = world.GetComponent<ShanghaiCampaignWorld>();
+                Require(LightmapSettings.lightmaps.Length == 0, "Baked lightmaps are forbidden in the mobile campaign.");
+                Require(!world.GetComponentsInChildren<ParticleSystemRenderer>(true).Any(),
+                    "Campaign atmosphere must use pooled MeshRenderers, not ParticleSystemRenderer.");
                 var staticCampaignMeshes = world.GetComponentsInChildren<MeshFilter>(true)
                     .Select(filter => filter.sharedMesh).Where(mesh => mesh &&
                         AssetDatabase.GetAssetPath(mesh).StartsWith("Assets/ShanghaiVR/Settings/Meshes/", StringComparison.Ordinal))
@@ -245,21 +248,34 @@ namespace ShanghaiVR.EditorTools
                             var chamber = room.Find("FinalDuelChamber");
                             Require(chamber, "Final duel chamber is missing.");
                             bool active = chamber.gameObject.activeSelf;
-                            chamber.gameObject.SetActive(true);
+                            var independentCoverVisuals = campaignWorld.DuelCoverObjects == null ? new GameObject[0] :
+                                campaignWorld.DuelCoverObjects.Where(go => go && go.name.Contains("Visual")).ToArray();
+                            Require(independentCoverVisuals.Length >= 4 && independentCoverVisuals.All(go =>
+                                go.GetComponentsInChildren<Renderer>(true).Length > 0),
+                                "Final cover visuals must remain independent of the static route batch.");
+                            campaignWorld.SetDuelRoomActive(true);
                             try
                             {
+                                CheckStationArtBudget(room, site + "/duel");
                                 Physics.SyncTransforms();
                                 foreach (float x in new[] { -6f, -5.68f, 0f, 5.68f, 6f })
                                     Require(Physics.Raycast(room.position + new Vector3(x, .5f, 0f), Vector3.down, out var floor, 1f) &&
                                         floor.collider.name == "TatamiFloor" && Mathf.Abs(floor.point.y - room.position.y - .005f) < .001f,
                                         "Outdoor floor intrudes into the final chamber at x=" + x);
+                                Require(!room.GetComponentsInChildren<Transform>(false).Any(t =>
+                                    t.name == "PlayerCoverVisual" || t.name.StartsWith("EnemyBarricadeVisual_", StringComparison.Ordinal)),
+                                    "Outdoor cover visuals must be removed from the final tatami chamber.");
+                                Require(!room.GetComponentsInChildren<Collider>(false).Any(c =>
+                                    c.name == "PlayerCover" || c.name.StartsWith("EnemyCover_", StringComparison.Ordinal)),
+                                    "Outdoor cover colliders must be disabled inside the final tatami chamber.");
                             }
-                            finally { chamber.gameObject.SetActive(active); }
+                            finally { campaignWorld.SetDuelRoomActive(active); }
                             Require(!room.GetComponentsInChildren<Transform>(true).Any(t =>
                                 t.name == "Irregular granite setts" || t.name == "RecessedCobbleMortar" ||
                                 t.name == "Sidewalk" || t.name == "Curb"),
                                 "Outdoor road overlay must not cover the final tatami chamber.");
                         }
+                        CheckStationArtBudget(room, site);
                         Require(room.GetComponentsInChildren<Collider>().Count(c => c.enabled && !c.isTrigger && !c.attachedRigidbody) >= 8,
                             "Static environment collision incomplete: " + site);
                         var geometry = stageRoot.GetComponentsInChildren<Renderer>().Where(r => r.enabled && r.bounds.size.y > 0.5f).ToArray();
@@ -288,6 +304,29 @@ namespace ShanghaiVR.EditorTools
                 Debug.Log("PICO_SCENE_CHECKS_SUCCESS");
             }
             catch (Exception e) { Note("FAIL 场景结构：" + e); throw; }
+        }
+
+        private static void CheckStationArtBudget(Transform room, string site)
+        {
+            var localLights = room.GetComponentsInChildren<Light>(false)
+                .Where(light => light.type != LightType.Directional).ToArray();
+            Require(localLights.Length <= 2, "Additional-light budget exceeded at " + site);
+            Require(localLights.All(light => light.shadows == LightShadows.None),
+                "Additional-light shadows are forbidden at " + site);
+            var slice = room.Find("CampaignAAASlice");
+            if (slice != null)
+            {
+                Require(slice.GetComponentsInChildren<Collider>(true).Length == 0,
+                    "The additive campaign art layer must remain visual-only at " + site);
+                foreach (var atmo in slice.GetComponentsInChildren<ShanghaiBattleAtmosphere>(false))
+                {
+                    Require(atmo.Embers == null || atmo.Embers.Length <= 24, "Mote budget exceeded at " + site);
+                    Require(atmo.SmokePlumes == null || atmo.SmokePlumes.Length <= 6, "Smoke budget exceeded at " + site);
+                }
+            }
+            int shafts = room.GetComponentsInChildren<Transform>(false).Count(t =>
+                t.name.IndexOf("shaft", StringComparison.OrdinalIgnoreCase) >= 0 && t.GetComponent<MeshRenderer>());
+            Require(shafts <= 3, "Fake volumetric beam budget exceeded at " + site);
         }
 
         private static void CheckTree(GameObject root)
@@ -1607,6 +1646,7 @@ namespace ShanghaiVR.EditorTools
             InvokePlayer(p, "UpdateAimPreview", pose);
             InvokePlayer(p, "FireFromPose", pose);
             CheckHud(hud, GamePhase.Playing); Capture(camera, "weapon-tracer");
+            foreach (var step in GraphicsVehicleEvidence(p, camera)) yield return step;
             SelectFixtureMission(p, 15);
             foreach (var tick in DisplayStation(p, 3)) yield return tick;
             var general = p.Sim.Enemies.Single(e => e.Encounter == EnemyEncounter.Hasegawa);
@@ -1631,6 +1671,43 @@ namespace ShanghaiVR.EditorTools
             foreach (var step in GraphicsInteractionEvidence(p, camera)) yield return step;
             p.StartNewCampaign(); p.QuitGame();
             Note("PASS 图形证据：" + Evidence + "；URP真实渲染，Unity桌面验证，非PICO真机。");
+        }
+
+        private static IEnumerable GraphicsVehicleEvidence(VRPlayerController p, Camera camera)
+        {
+            Vector3 originalPosition = camera.transform.localPosition;
+            Quaternion originalRotation = camera.transform.localRotation;
+            foreach (var fixture in new[]
+            {
+                new { Stage = 7, Beat = 3, Role = EnemyRole.ArmoredCar, Name = "vehicle-armored-car" },
+                new { Stage = 14, Beat = 3, Role = EnemyRole.Tank, Name = "vehicle-type97-chi-ha" },
+            })
+            {
+                SelectFixtureMission(p, fixture.Stage);
+                foreach (var tick in DisplayStation(p, fixture.Beat)) yield return tick;
+                Time.timeScale = 10f;
+                float deadline = Time.realtimeSinceStartup + 12f;
+                EnemyController vehicle = null;
+                while (vehicle == null && Time.realtimeSinceStartup < deadline)
+                {
+                    // Vehicle targets belong to later squads. Release those squads exactly as the existing
+                    // station fixture does, while preserving every vehicle for its close-up evidence.
+                    foreach (var enemy in p.Sim.Enemies.Where(e => e.Wave == p.Sim.RouteIndex && !e.IsVehicle))
+                        enemy.Dead = true;
+                    vehicle = Object.FindObjectsOfType<EnemyController>().FirstOrDefault(c =>
+                        c.State != null && c.State.IsPresent && c.State.Role == fixture.Role);
+                    if (vehicle == null) yield return null;
+                }
+                Time.timeScale = 1f;
+                Require(vehicle != null, "Vehicle graphics fixture did not spawn: " + fixture.Name);
+                Vector3 target = vehicle.transform.position + Vector3.up * 1.05f;
+                camera.transform.position = target + new Vector3(4.7f, 2.25f, 5.7f);
+                camera.transform.rotation = Quaternion.LookRotation(target - camera.transform.position, Vector3.up);
+                yield return null;
+                Capture(camera, fixture.Name);
+                camera.transform.localPosition = originalPosition;
+                camera.transform.localRotation = originalRotation;
+            }
         }
 
         private static IEnumerable GraphicsInteractionEvidence(VRPlayerController p, Camera camera)
@@ -1915,15 +1992,32 @@ namespace ShanghaiVR.EditorTools
                             var pixel = pixels[y * 1280 + x];
                             if (pixel.r > 225 && pixel.g > 225 && pixel.b > 225) reticlePixels++;
                         }
-                int varied = 0, magenta = 0; var first = pixels[0];
+                int varied = 0, magenta = 0, nearBlack = 0, blown = 0; long lumaSum = 0;
+                bool readabilityFrame = name.StartsWith("route-", StringComparison.Ordinal) ||
+                    name.StartsWith("chapter-", StringComparison.Ordinal) || name.StartsWith("vehicle-", StringComparison.Ordinal) ||
+                    name == "final-duel-room";
+                var first = pixels[0];
                 foreach (var pixel in pixels)
                 {
                     if (Math.Abs(pixel.r - first.r) + Math.Abs(pixel.g - first.g) + Math.Abs(pixel.b - first.b) > 25) varied++;
                     if (pixel.r > 220 && pixel.b > 220 && pixel.g < 45) magenta++;
+                    if (readabilityFrame)
+                    {
+                        int luma = (pixel.r * 77 + pixel.g * 150 + pixel.b * 29) >> 8;
+                        lumaSum += luma;
+                        if (pixel.r < 12 && pixel.g < 12 && pixel.b < 12) nearBlack++;
+                        if (pixel.r > 248 && pixel.g > 248 && pixel.b > 248) blown++;
+                    }
                 }
+                float meanLuma = readabilityFrame ? lumaSum / (float)pixels.Length : 0f;
+                float blackFraction = readabilityFrame ? nearBlack / (float)pixels.Length : 0f;
+                float blownFraction = readabilityFrame ? blown / (float)pixels.Length : 0f;
                 Directory.CreateDirectory(Evidence);
                 File.WriteAllBytes(Path.Combine(Evidence, name + ".png"), image.EncodeToPNG());
                 Require(varied > pixels.Length / 50 && magenta < pixels.Length / 100, "Blank/error-shader screenshot: " + name);
+                if (readabilityFrame)
+                    Require(meanLuma >= 42f && meanLuma <= 225f && blackFraction <= .35f && blownFraction <= .10f,
+                        $"Unreadable exposure in {name}: mean={meanLuma:0.0}, nearBlack={blackFraction:P1}, blown={blownFraction:P1}");
                 long triangles = 0; int renderers = 0;
                 foreach (var renderer in Object.FindObjectsOfType<Renderer>())
                 {
@@ -1934,7 +2028,9 @@ namespace ShanghaiVR.EditorTools
                     renderers++;
                     for (int sub = 0; sub < mesh.subMeshCount; sub++) triangles += mesh.GetIndexCount(sub) / 3;
                 }
-                Note($"截图 {name}.png：1280x720；无空白/错误shader；活动网格渲染器={renderers}，场景三角形={triangles}；桌面场景统计，不代表PICO帧率。");
+                Note($"截图 {name}.png：1280x720；无空白/错误shader；活动网格渲染器={renderers}，场景三角形={triangles}" +
+                    (readabilityFrame ? $"，亮度={meanLuma:0.0}/255，近黑={blackFraction:P1}，过曝={blownFraction:P1}" : "") +
+                    "；桌面场景统计，不代表PICO帧率。");
             }
             finally { RenderTexture.active = previous; RenderTexture.ReleaseTemporary(target); Object.DestroyImmediate(image); }
             return reticlePixels;

@@ -13,11 +13,24 @@ namespace ShanghaiVR
         public Material DaySky;
         public Material NightSky;
         public Material BattleDaySky;
+        public Material OvercastSky;
+        public Material SunsetSky;
         public Cubemap DayReflection;
         public Cubemap NightReflection;
         public Cubemap BattleDayReflection;
+        public Cubemap OvercastReflection;
+        public Cubemap SunsetReflection;
         public GameObject DuelChamber;
+        public GameObject[] DuelCoverObjects;
         public bool DuelRoomActive => DuelChamber && DuelChamber.activeInHierarchy;
+
+        public void SetDuelRoomActive(bool active)
+        {
+            if (DuelChamber) DuelChamber.SetActive(active);
+            if (DuelCoverObjects == null) return;
+            foreach (var cover in DuelCoverObjects)
+                if (cover) cover.SetActive(!active);
+        }
 
         private int _activeStage = -1;
         private int _activeRoute = -1;
@@ -60,7 +73,7 @@ namespace ShanghaiVR
                     }
             }
             int active = stage * CampaignRoute.Count + beat;
-            if (DuelChamber) DuelChamber.SetActive(false);
+            SetDuelRoomActive(false);
             // Disable old colliders before enabling the new, potentially overlapping station.
             for (int i = 0; i < RouteRoots.Length; i++)
                 if (i != active && RouteRoots[i] != null && RouteRoots[i].activeSelf)
@@ -85,8 +98,8 @@ namespace ShanghaiVR
             if (DuelChamber && sim.StageIndex == 15 && sim.RouteIndex == 3 && !DuelChamber.activeSelf &&
                 sim.Enemies.Exists(e => e.Encounter == EnemyEncounter.Hasegawa && e.Active))
             {
-                DuelChamber.SetActive(true);
-                ConfigureLighting(2,0);
+                SetDuelRoomActive(true);
+                ConfigureLighting(15, 3, true);
             }
             if (Targets == null || _activeStage < 0 || _activeStage >= Targets.Length) return;
             var target = Targets[_activeStage];
@@ -94,134 +107,86 @@ namespace ShanghaiVR
                 target.SyncVisuals(sim.ObjectiveProgress, sim.ObjectiveHealth, sim.ObjectiveComplete);
         }
 
-        private void ConfigureLighting(int stage, int beat)
+        private void ConfigureLighting(int stage, int beat, bool duelRoom = false)
         {
-            var theme = GameSimulation.Stages[stage].Theme;
-            Color sky, horizon, ground, sunColor;
-            float fog, intensity, yaw;
-            switch (theme)
-            {
-                case StageTheme.Bund:
-                    sky = new Color(0.72f, 0.80f, 0.86f);
-                    horizon = new Color(0.49f, 0.57f, 0.62f);
-                    ground = new Color(0.25f, 0.28f, 0.29f);
-                    sunColor = new Color(1f, 0.94f, 0.83f);
-                    fog = 0.0065f; intensity = 1.55f; yaw = -48f;
-                    break;
-                case StageTheme.Alleys:
-                    sky = new Color(0.69f, 0.76f, 0.81f);
-                    horizon = new Color(0.46f, 0.51f, 0.53f);
-                    ground = new Color(0.24f, 0.25f, 0.25f);
-                    sunColor = new Color(0.93f, 0.96f, 1f);
-                    fog = 0.009f; intensity = 1.5f; yaw = 32f;
-                    break;
-                case StageTheme.Warehouse:
-                    sky = new Color(0.72f, 0.75f, 0.77f);
-                    horizon = new Color(0.54f, 0.51f, 0.47f);
-                    ground = new Color(0.28f, 0.25f, 0.22f);
-                    sunColor = new Color(1f, 0.88f, 0.73f);
-                    fog = 0.0095f; intensity = 1.6f; yaw = -65f;
-                    break;
-                default:
-                    sky = new Color(0.65f, 0.73f, 0.82f);
-                    horizon = new Color(0.45f, 0.50f, 0.57f);
-                    ground = new Color(0.22f, 0.25f, 0.27f);
-                    sunColor = new Color(0.91f, 0.95f, 1f);
-                    fog = 0.008f; intensity = 1.55f; yaw = 58f;
-                    break;
-            }
             bool night = stage == 3;
-            bool huangpuAlley = stage == 0;
+            bool interior = duelRoom || stage == 2 || stage == 7 && beat == 2 ||
+                stage == 11 && beat == 2 || stage == 3 && beat == 2;
+            bool sunset = !night && (stage == 12 || stage == 15);
+            bool overcast = !night && !sunset && (stage == 1 || stage == 2 || stage == 6 ||
+                stage == 7 || stage == 8 || stage == 11 || stage == 14);
+
+            // Four readable lighting templates. No baked lightmaps, HDR camera, SSAO, or extra shadow lights.
+            // Ambient fill remains deliberately high enough to preserve enemies and cover in every direction.
+            Color sky = new Color(.76f, .84f, .94f);
+            Color horizon = new Color(.74f, .69f, .60f);
+            Color ground = new Color(.38f, .36f, .33f);
+            Color sunColor = new Color(1f, .91f, .76f);
+            float intensity = 2.15f, ambient = .90f, fog = .0066f, pitch = 36f, yaw = -38f;
+            if (overcast)
+            {
+                sky = new Color(.72f, .80f, .88f);
+                horizon = new Color(.59f, .65f, .68f);
+                ground = new Color(.34f, .36f, .36f);
+                sunColor = new Color(.96f, .94f, .90f);
+                intensity = 1.85f; ambient = .84f; fog = .0072f; pitch = 36f; yaw = 32f;
+            }
+            if (sunset)
+            {
+                sky = new Color(.91f, .75f, .59f);
+                horizon = new Color(.73f, .55f, .41f);
+                ground = new Color(.38f, .32f, .27f);
+                sunColor = new Color(1f, .78f, .54f);
+                intensity = 2.10f; ambient = .82f; fog = .0065f; pitch = 26f; yaw = -52f;
+            }
             if (night)
             {
-                sky = new Color(0.43f, 0.51f, 0.64f);
-                horizon = new Color(0.32f, 0.39f, 0.50f);
-                ground = new Color(0.20f, 0.24f, 0.31f);
-                sunColor = new Color(0.58f, 0.71f, 1f);
-                intensity = 1.1f;
-                fog = 0.009f;
+                sky = new Color(.48f, .59f, .76f);
+                horizon = new Color(.39f, .47f, .59f);
+                ground = new Color(.29f, .33f, .40f);
+                sunColor = new Color(.66f, .79f, 1f);
+                intensity = 1.55f; ambient = .66f; fog = .0095f; pitch = 38f; yaw = -48f;
             }
-            float sunPitch = 48f;
-            if (huangpuAlley)
-            {
-                // Battlefield 1 / Fenghuo-14 bright late-afternoon sunlit wartime haze:
-                // crystal-clear visibility, warm sun shafts, crisp architectural shadows, zero muddy blacks.
-                sky = new Color(0.76f, 0.84f, 0.94f);
-                horizon = new Color(0.74f, 0.69f, 0.60f);
-                ground = new Color(0.38f, 0.36f, 0.33f);
-                sunColor = new Color(1.0f, 0.91f, 0.76f);
-                intensity = 2.15f;
-                yaw = -38f;
-                sunPitch = 36f;
-                fog = beat == 0 ? 0.0068f : 0.0062f;
-            }
-            if (stage == 4)
-            {
-                sky = new Color(.57f,.61f,.64f); horizon = new Color(.42f,.47f,.49f);
-                sunColor = new Color(.80f,.85f,.90f); intensity=.8f; fog=.012f;
-            }
-            bool bankSample = stage == 1 && beat == 0;
-            if (bankSample)
-            {
-                // Rain has just stopped: cooler sky, lower uniform fill, restrained warm break in the cloud.
-                sky = new Color(.57f, .66f, .73f); horizon = new Color(.37f, .43f, .46f);
-                ground = new Color(.19f, .22f, .22f); sunColor = new Color(1f, .90f, .76f);
-                intensity = 1.28f; yaw = -27f; fog = .0047f;
-            }
-            if (stage == 12)
-            {
-                sky = new Color(.88f,.61f,.40f); horizon = new Color(.66f,.46f,.31f);
-                sunColor = new Color(1f,.74f,.44f); intensity=1.25f; fog=.006f;
-            }
-            bool interior = stage == 2 || (stage == 7 && beat == 2) ||
-                (stage == 11 && beat == 2) || (stage == 3 && beat == 2);
             if (interior)
             {
-                // Enclosed rooms use readable ambient fill; no realtime lamp/shadow budget.
-                sky = Color.Lerp(sky, new Color(0.69f, 0.67f, 0.60f), 0.38f);
-                horizon = Color.Lerp(horizon, new Color(0.53f, 0.51f, 0.46f), 0.45f);
-                ground = Color.Lerp(ground, new Color(0.32f, 0.30f, 0.27f), 0.45f);
-                fog *= 0.4f;
+                sky = Color.Lerp(sky, new Color(.82f, .79f, .70f), .48f);
+                horizon = Color.Lerp(horizon, new Color(.66f, .62f, .53f), .52f);
+                ground = Color.Lerp(ground, new Color(.40f, .37f, .32f), .55f);
+                sunColor = night ? new Color(.78f, .84f, 1f) : new Color(1f, .88f, .69f);
+                intensity = night ? 1.35f : 1.45f;
+                ambient = .82f; fog = .0030f; pitch = 42f; yaw = -32f;
             }
-            if (DaySky != null)
+            if (stage == 0)
             {
-                if (huangpuAlley && BattleDaySky != null)
-                {
-                    RenderSettings.skybox = BattleDaySky;
-                    BattleDaySky.SetFloat("_Exposure", 1.12f);
-                }
-                else if (night && NightSky != null)
-                {
-                    RenderSettings.skybox = NightSky;
-                    NightSky.SetFloat("_Exposure", 0.58f);
-                }
-                else
-                {
-                    RenderSettings.skybox = DaySky;
-                    DaySky.SetFloat("_Exposure", bankSample ? .78f : .88f);
-                }
+                fog = beat == 0 ? .0068f : .0062f;
+                ambient = .90f; intensity = 2.15f; pitch = 36f; yaw = -38f;
             }
-            if (huangpuAlley && BattleDayReflection != null)
+
+            Material selectedSky = sunset ? SunsetSky : overcast ? OvercastSky : BattleDaySky;
+            Cubemap reflection = sunset ? SunsetReflection : overcast ? OvercastReflection : BattleDayReflection;
+            float exposure = sunset ? .58f : overcast ? .54f : 1.12f;
+            if (night)
             {
-                RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
-                RenderSettings.customReflectionTexture = BattleDayReflection;
+                selectedSky = NightSky; reflection = NightReflection; exposure = .84f;
             }
-            else if (night && NightReflection != null)
+            if (selectedSky == null) selectedSky = DaySky;
+            if (selectedSky != null)
+            {
+                selectedSky.SetFloat("_Exposure", interior && !night ? Mathf.Max(exposure, .78f) : exposure);
+                RenderSettings.skybox = selectedSky;
+            }
+            if (reflection == null) reflection = DayReflection;
+            if (reflection != null)
             {
                 RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
-                RenderSettings.customReflectionTexture = NightReflection;
+                RenderSettings.customReflectionTexture = reflection;
             }
-            else if (!night && DayReflection != null)
-            {
-                RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
-                RenderSettings.customReflectionTexture = DayReflection;
-            }
-            RenderSettings.reflectionIntensity = huangpuAlley ? 1.05f : night ? 0.55f : bankSample ? 1.05f : 0.9f;
+            RenderSettings.reflectionIntensity = night ? .45f : interior ? .78f : overcast ? .72f : .96f;
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = sky;
             RenderSettings.ambientEquatorColor = horizon;
             RenderSettings.ambientGroundColor = ground;
-            RenderSettings.ambientIntensity = huangpuAlley ? 0.90f : bankSample ? .76f : night ? .62f : .84f;
+            RenderSettings.ambientIntensity = ambient;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogColor = horizon;
@@ -229,7 +194,7 @@ namespace ShanghaiVR
             if (Sun == null) return;
             Sun.color = sunColor;
             Sun.intensity = intensity;
-            Sun.transform.rotation = Quaternion.Euler(sunPitch, yaw, 0f);
+            Sun.transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
         }
     }
 }

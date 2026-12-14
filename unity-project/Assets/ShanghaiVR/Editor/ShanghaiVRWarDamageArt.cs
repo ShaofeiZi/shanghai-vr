@@ -73,9 +73,9 @@ namespace ShanghaiVR.EditorTools
             var color = ScriptableObject.CreateInstance<ColorAdjustments>();
             color.name = "ColorAdjustments";
             color.active = true;
-            color.postExposure.Override(0.16f);
-            color.contrast.Override(12f);
-            color.saturation.Override(-8f);
+            color.postExposure.Override(0.08f);
+            color.contrast.Override(10f);
+            color.saturation.Override(-4f);
             color.colorFilter.Override(new Color(1.0f, 0.985f, 0.955f));
             profile.components.Add(color);
             AssetDatabase.AddObjectToAsset(color, profile);
@@ -85,7 +85,7 @@ namespace ShanghaiVR.EditorTools
             smh.active = true;
             smh.shadows.Override(new Vector4(0.98f, 1.00f, 1.03f, 0.03f));
             smh.midtones.Override(new Vector4(1.00f, 1.00f, 1.00f, 0.01f));
-            smh.highlights.Override(new Vector4(1.05f, 1.00f, 0.93f, 0.03f));
+            smh.highlights.Override(new Vector4(1.02f, 1.00f, 0.96f, 0.03f));
             profile.components.Add(smh);
             AssetDatabase.AddObjectToAsset(smh, profile);
 

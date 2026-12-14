@@ -72,8 +72,11 @@ namespace ShanghaiVR.EditorTools
             if (interior || timber || roof || CampaignRoute.Has(index, beat, RouteFeature.Boat) || index == 8 ||
                 index == 5 && beat == 2) return;
             var mesh = CachedDetailMesh("Modern_CobbledStreet_16m_v2", BuildCobbleMesh);
-            var cobble = WorldTint("ModernGraniteSetts", "StoneTrim", new Color(.58f, .64f, .62f), .70f);
-            var mortar = WorldTint("CobbleMortar", "WetCobbleRoad", new Color(.34f, .38f, .37f), .94f);
+            bool rain = index == 1 || index == 6 || index == 7 || index == 8 || index == 11 || index == 14;
+            var cobble = rain ? WorldMaterial("OvercastWetCobble") :
+                WorldTint("ModernGraniteSetts", "StoneTrim", new Color(.58f, .64f, .62f), .70f);
+            var mortar = rain ? WorldTint("OvercastCobbleMortar", "WetCobbleRoad", new Color(.30f, .34f, .36f), .96f) :
+                WorldTint("CobbleMortar", "WetCobbleRoad", new Color(.34f, .38f, .37f), .94f);
             for (int segment = 0; segment < 5; segment++)
             {
                 float z = 16f - segment * 16f;

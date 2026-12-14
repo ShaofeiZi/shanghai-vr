@@ -128,6 +128,8 @@ def main():
         # Real studio daytime / Battlefield-1 golden-haze HDRIs
         download_hdri("kloofendal_48d_partly_cloudy_puresky", "bf1-daylight-clouds.hdr", res="2k")
         download_hdri("industrial_sunset_02_puresky", "bf1-golden-smoke.hdr", res="2k")
+        download_hdri("kloofendal_overcast_puresky", "bf1-overcast-rain.hdr", res="2k")
+        download_hdri("industrial_sunset_02_puresky", "bf1-industrial-sunset.hdr", res="2k")
 
     # Real photo-scanned 1K CC0 PBR textures mapped into ShanghaiVR's material library
     jobs = [
@@ -146,6 +148,12 @@ def main():
         ("denim_fabric_03", "characters/officer-uniform", (0.64, 0.62, 0.48), 0.45, 1.10, 0.0),
         ("brown_leather", "characters/leather-boots", (0.78, 0.62, 0.48), 0.15, 0.82, 0.0),
         ("blue_metal_plate", "characters/helmet-metal", (0.58, 0.62, 0.50), 0.52, 0.85, 0.68),
+        ("marble_01", "environment/bank-marble", (0.96, 0.94, 0.88), 0.08, 0.72, 0.0),
+        ("dirty_tiles", "environment/laboratory-tiles", (0.82, 0.90, 0.86), 0.12, 0.84, 0.0),
+        ("old_wood_floor", "environment/interior-wood", (0.88, 0.78, 0.66), 0.10, 0.86, 0.0),
+        ("grass_path_2", "environment/courtyard-grass", (0.82, 0.88, 0.72), 0.12, 1.05, 0.0),
+        ("grey_roof_tiles", "environment/ceramic-roof", (0.76, 0.80, 0.82), 0.28, 0.92, 0.0),
+        ("tatami_mat", "environment/tatami-woven", (0.94, 0.90, 0.72), 0.06, 1.08, 0.0),
     ]
     start_idx = 7 if resume else 0
     for job in jobs[start_idx:]:

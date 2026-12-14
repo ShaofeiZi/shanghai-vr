@@ -8,6 +8,7 @@ namespace ShanghaiVR
     {
         private static readonly Dictionary<string, Material> Materials = new Dictionary<string, Material>();
         private static readonly Dictionary<string, Mesh> CastMeshes = new Dictionary<string, Mesh>();
+        private static readonly Dictionary<string, Mesh> DetailMeshes = new Dictionary<string, Mesh>();
         private readonly Transform _root;
         private readonly EnemyRole _role;
         private readonly EnemyEncounter _encounter;
@@ -230,52 +231,204 @@ namespace ShanghaiVR
 
         private void BuildVehicle()
         {
+            // Reuse the imported cast's scanned ORM/normal maps; no runtime asset or GLB is added.
+            var metalSource = FindImportedMaterial("HelmetMetal");
+            var gunSource = FindImportedMaterial("EnemyGunSteel") ?? metalSource;
+            var leatherSource = FindImportedMaterial("LeatherGear");
+            var woodSource = FindImportedMaterial("EnemyGunWood");
             // The imported soldier is never scaled into armor: hide it and use a separate chassis.
             foreach (var renderer in _root.GetComponentsInChildren<Renderer>(true)) renderer.enabled = false;
             var body = Anchor("VehicleChassis", _root, Vector3.zero);
             bool tank = _role == EnemyRole.Tank;
-            Part("ArmoredHull", body, new Vector3(0f, .8f, 0f), new Vector3(2.05f, .78f, 3.7f), Armor);
-            var glacis = Part("SlopedFrontPlate", body, new Vector3(0f, 1.03f, 1.47f), new Vector3(1.98f, .12f, .95f), Armor);
+            var armor = Scanned(metalSource, tank ? "ChiHaScannedArmor" : "ArmoredCarScannedArmor",
+                tank ? new Color(.55f, .59f, .39f) : new Color(.48f, .54f, .46f), .48f, .70f);
+            var steel = Scanned(gunSource, "VehicleMachinedSteel", new Color(.65f, .69f, .66f), .82f, .43f);
+            var trackSteel = Scanned(metalSource, "VehicleTrackSteel", new Color(.29f, .32f, .29f), .72f, .78f);
+            var mud = Scanned(leatherSource, "VehicleCakedMud", new Color(.31f, .25f, .17f), 0f, .96f);
+            var wood = Scanned(woodSource, "VehicleToolWood", new Color(.48f, .34f, .19f), 0f, .76f);
+            var hull = Anchor("SlopedHullDetails", body, Vector3.zero);
+            MeshPart("ArmoredHull", hull, Vector3.zero, Vector3.one, armor, VehicleHullMesh(tank));
+
+            // Layered front armor: the sloped plate, driver's hatch and periscope remain separate silhouettes.
+            var glacis = Anchor("SlopedGlacisAssembly", hull, new Vector3(0f, 1.03f, 1.47f));
             glacis.localRotation = Quaternion.Euler(-25f, 0f, 0f);
-            Part("RearEngineDeck", body, new Vector3(0f, 1.22f, -1.17f), new Vector3(1.84f, .12f, 1.12f), Steel);
+            Part("SlopedFrontPlate", glacis, Vector3.zero, new Vector3(1.98f, .12f, .95f), armor);
+            Part("DriverHatch", glacis, new Vector3(-.40f, .079f, .015f), new Vector3(.56f, .045f, .43f), trackSteel);
+            Part("DriverHatchRim", glacis, new Vector3(-.40f, .105f, .015f), new Vector3(.49f, .018f, .36f), steel);
+            Part("DriverPeriscope", glacis, new Vector3(-.40f, .17f, .07f), new Vector3(.22f, .11f, .10f), trackSteel);
+            Part("PeriscopeGlass", glacis, new Vector3(-.40f, .17f, .124f), new Vector3(.15f, .052f, .012f),
+                Surface("OpticsGlass", new Color(.12f, .22f, .22f), .45f));
+            for (int bolt = 0; bolt < 6; bolt++)
+                CylinderPart("GlacisBolt", glacis, new Vector3(-.82f + bolt * .328f, .073f, -.34f),
+                    new Vector3(.042f, .010f, .042f), steel, 6);
+
+            Part("RearEngineDeck", hull, new Vector3(0f, 1.22f, -1.17f), new Vector3(1.84f, .12f, 1.12f), trackSteel);
             for (int i = 0; i < 7; i++)
-                Part("EngineLouvre", body, new Vector3(0f, 1.3f, -1.65f + i * .14f), new Vector3(1.35f, .045f, .055f), Rubber);
+            {
+                Part("EngineLouvre", hull, new Vector3(0f, 1.3f, -1.65f + i * .14f),
+                    new Vector3(1.35f, .045f, .055f), Rubber);
+                Part("LouvreLip", hull, new Vector3(0f, 1.323f, -1.625f + i * .14f),
+                    new Vector3(1.38f, .018f, .025f), steel);
+            }
             for (int side = -1; side <= 1; side += 2)
             {
+                // Overlapping side plates and seams read as bolted armor rather than a single box.
+                for (int panel = 0; panel < 4; panel++)
+                {
+                    float z = -1.28f + panel * .84f;
+                    Part("SideArmorPanel", hull, new Vector3(side * 1.035f, .83f, z),
+                        new Vector3(.045f, .43f, .78f), armor);
+                    Part("PanelSeam", hull, new Vector3(side * 1.061f, .83f, z + .385f),
+                        new Vector3(.012f, .39f, .018f), trackSteel);
+                }
+                Part("Fender", hull, new Vector3(side * 1.13f, 1.02f, 0f), new Vector3(.52f, .1f, 3.95f), armor);
+                Part("FenderRolledEdge", hull, new Vector3(side * 1.37f, .985f, 0f),
+                    new Vector3(.035f, .10f, 3.91f), trackSteel);
+                for (int bolt = 0; bolt < 8; bolt++)
+                {
+                    CylinderPart("HullRivet", hull, new Vector3(side * 1.066f, 1.02f, -1.55f + bolt * .44f),
+                        new Vector3(.05f, .013f, .05f), steel, 6).localRotation = Quaternion.Euler(0f, 0f, 90f);
+                    CylinderPart("LowerHullRivet", hull, new Vector3(side * 1.065f, .64f, -1.55f + bolt * .44f),
+                        new Vector3(.042f, .012f, .042f), trackSteel, 6).localRotation = Quaternion.Euler(0f, 0f, 90f);
+                }
+                Part("HeadlampHousing", hull, new Vector3(side * .79f, 1.1f, 1.87f), new Vector3(.23f, .23f, .14f), trackSteel);
+                Part("HeadlampVisor", hull, new Vector3(side * .79f, 1.22f, 1.91f), new Vector3(.27f, .035f, .18f), armor);
+                Part("HeadlampGlass", hull, new Vector3(side * .79f, 1.1f, 1.95f), new Vector3(.16f, .16f, .025f),
+                    Surface("LampGlass", new Color(.75f, .68f, .42f), .25f));
+                for (int clump = 0; clump < 5; clump++)
+                {
+                    var dirt = Part("LowerHullMud", hull, new Vector3(side * 1.07f, .50f + (clump % 2) * .09f, -1.40f + clump * .68f),
+                        new Vector3(.025f, .12f + (clump % 3) * .035f, .29f), mud);
+                    dirt.localRotation = Quaternion.Euler(0f, 0f, side * (8f + clump * 3f));
+                }
+
                 if (tank)
                 {
-                    Part("ContinuousTrack", body, new Vector3(side * 1.16f, .44f, 0f), new Vector3(.42f, .82f, 3.9f), Rubber);
-                    for (int tread = 0; tread < 16; tread++)
-                        Part("TrackShoe", body, new Vector3(side * 1.17f, .86f, -1.82f + tread * .24f),
-                            new Vector3(.46f, .055f, .10f), Steel);
+                    var track = Anchor("ContinuousTrackAssembly", body, new Vector3(side * 1.16f, .44f, 0f));
+                    MeshPart("ContinuousTrack", track, Vector3.zero, Vector3.one, trackSteel, TrackBeltMesh());
+                    const int shoes = 36;
+                    float perimeter = TrackPerimeter();
+                    for (int shoe = 0; shoe < shoes; shoe++)
+                    {
+                        TrackSample(shoe * perimeter / shoes, out Vector3 point, out Vector3 normal, out Vector3 tangent);
+                        var link = Part("TrackShoe", track, point + normal * .025f, new Vector3(.46f, .05f, .20f), trackSteel);
+                        link.localRotation = Quaternion.LookRotation(tangent, normal);
+                        var tooth = Part("TrackGuideTooth", track, point - normal * .055f, new Vector3(.075f, .075f, .10f), steel);
+                        tooth.localRotation = link.localRotation;
+                        if (shoe % 3 == 0)
+                        {
+                            var pin = CylinderPart("TrackHingePin", track, point + normal * .048f,
+                                new Vector3(.038f, .225f, .038f), steel, 6);
+                            pin.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                        }
+                    }
+                    for (int roller = 0; roller < 3; roller++)
+                        CylinderPart("ReturnRoller", track, new Vector3(0f, .28f, -.90f + roller * .90f),
+                            new Vector3(.19f, .10f, .19f), trackSteel, 12).localRotation = Quaternion.Euler(0f, 0f, 90f);
+                    for (int patch = 0; patch < 4; patch++)
+                    {
+                        var dirt = Part("TrackMud", track, new Vector3(side * .20f, -.37f + (patch % 2) * .73f, -1.10f + patch * .70f),
+                            new Vector3(.08f, .045f, .31f), mud);
+                        dirt.localRotation = Quaternion.Euler(0f, patch * 9f, 0f);
+                    }
+                    CollapseVisuals(track, side < 0 ? "Left continuous track" : "Right continuous track");
+                    for (int wheel = 0; wheel < 6; wheel++)
+                        BuildRoadWheel(body, side, -1.35f + wheel * .54f, .265f, true, steel, trackSteel);
+                    BuildRoadWheel(body, side, -1.58f, .33f, true, steel, trackSteel, .44f);
+                    BuildRoadWheel(body, side, 1.58f, .34f, true, steel, trackSteel, .44f);
                 }
-                for (int wheel = 0; wheel < (tank ? 5 : 3); wheel++)
+                else
                 {
-                    float z = tank ? -1.48f + wheel * .74f : -1.36f + wheel * 1.36f;
-                    var w = Part("RoadWheel", body, new Vector3(side * 1.22f, .46f, z),
-                        new Vector3(tank ? .62f : .88f, .17f, tank ? .62f : .88f), tank ? Steel : Rubber, PrimitiveType.Cylinder);
-                    w.localRotation = Quaternion.Euler(0f, 0f, 90f); _wheels.Add(w);
-                    var hub = Part("WheelHub", body, new Vector3(side * 1.41f, .46f, z), new Vector3(.25f, .06f, .25f), Steel, PrimitiveType.Cylinder);
-                    hub.localRotation = w.localRotation;
+                    for (int wheel = 0; wheel < 3; wheel++)
+                    {
+                        float z = -1.36f + wheel * 1.36f;
+                        BuildRoadWheel(body, side, z, .44f, false, steel, trackSteel);
+                        Part("WheelMudguard", hull, new Vector3(side * 1.14f, .94f, z), new Vector3(.48f, .07f, .92f), armor);
+                    }
                 }
-                Part("Fender", body, new Vector3(side * 1.13f, 1.02f, 0f), new Vector3(.52f, .1f, 3.95f), Armor);
-                for (int bolt = 0; bolt < 8; bolt++)
-                    Part("HullRivet", body, new Vector3(side * 1.035f, 1.02f, -1.55f + bolt * .44f),
-                        new Vector3(.04f, .065f, .065f), Steel, PrimitiveType.Sphere);
-                Part("HeadlampHousing", body, new Vector3(side * .79f, 1.1f, 1.87f), new Vector3(.23f, .23f, .14f), Steel);
-                Part("HeadlampGlass", body, new Vector3(side * .79f, 1.1f, 1.95f), new Vector3(.16f, .16f, .025f),
-                    Surface("LampGlass", new Color(.75f, .68f, .42f), .25f));
             }
+
+            // Tow fittings, pioneer tools, exhaust and stowage occupy the existing hull envelope.
+            Part("FrontTowBar", hull, new Vector3(0f, .48f, 1.88f), new Vector3(1.82f, .10f, .12f), trackSteel);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                CylinderPart("ExhaustOutlet", hull, new Vector3(side * .61f, .72f, -1.87f),
+                    new Vector3(.13f, .10f, .13f), trackSteel, 12).localRotation = Quaternion.Euler(90f, 0f, 0f);
+                CylinderPart("ExhaustBore", hull, new Vector3(side * .61f, .72f, -1.955f),
+                    new Vector3(.09f, .012f, .09f), Rubber, 12).localRotation = Quaternion.Euler(90f, 0f, 0f);
+                CylinderPart("ExhaustMuffler", hull, new Vector3(side * .82f, 1.18f, -1.43f),
+                    new Vector3(.16f, .27f, .16f), trackSteel, 12);
+                for (int band = 0; band < 3; band++)
+                    CylinderPart("MufflerBand", hull, new Vector3(side * .82f, .99f + band * .18f, -1.43f),
+                        new Vector3(.18f, .018f, .18f), steel, 12);
+            }
+            RodBetween(hull, "PioneerPryBar", new Vector3(-.66f, 1.32f, -.98f), new Vector3(.56f, 1.32f, -.58f), .035f, steel);
+            RodBetween(hull, "ShovelHandle", new Vector3(-.63f, 1.34f, -1.52f), new Vector3(.43f, 1.34f, -1.13f), .045f, wood);
+            Part("ShovelBlade", hull, new Vector3(.53f, 1.34f, -1.10f), new Vector3(.25f, .025f, .29f), trackSteel)
+                .localRotation = Quaternion.Euler(0f, -68f, 0f);
+            Part("ToolStrap", hull, new Vector3(-.15f, 1.37f, -1.30f), new Vector3(.07f, .025f, .40f), Leather)
+                .localRotation = Quaternion.Euler(0f, -70f, 0f);
+            if (!tank)
+            {
+                var spare = CylinderPart("RearSpareTyre", hull, new Vector3(0f, .87f, -1.84f),
+                    new Vector3(.65f, .10f, .65f), Rubber, 16);
+                spare.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                CylinderPart("SpareWheelHub", hull, new Vector3(0f, .87f, -1.95f),
+                    new Vector3(.29f, .025f, .29f), steel, 12).localRotation = Quaternion.Euler(90f, 0f, 0f);
+            }
+            else
+            {
+                for (int link = 0; link < 5; link++)
+                    Part("SpareTrackLink", hull, new Vector3(-.52f + link * .26f, .79f, 1.86f),
+                        new Vector3(.22f, .07f, .12f), trackSteel);
+            }
+            CollapseVisuals(hull, tank ? "Chi-Ha hull and fittings" : "Armored car hull and fittings");
+
             _turret = Anchor("RotatingTurret", body, new Vector3(0f, 1.5f, .08f));
-            Part("TurretArmor", _turret, Vector3.zero, new Vector3(tank ? 1.55f : 1.3f, .65f, 1.45f), Armor);
-            Part("CommanderHatch", _turret, new Vector3(0f, .4f, -.13f), new Vector3(.68f, .12f, .65f), Steel);
-            Part("ViewSlit", _turret, new Vector3(.4f, .04f, .736f), new Vector3(.36f, .07f, .035f), Rubber);
+            var turretDetail = Anchor("TurretStaticDetails", _turret, Vector3.zero);
+            MeshPart("TurretArmor", turretDetail, Vector3.zero, Vector3.one, armor, VehicleTurretMesh(tank));
+            CylinderPart("CommanderCupola", turretDetail, new Vector3(0f, .31f, -.13f),
+                new Vector3(tank ? .58f : .52f, .08f, tank ? .58f : .52f), trackSteel, 12);
+            CylinderPart("CommanderHatch", turretDetail, new Vector3(0f, .40f, -.13f),
+                new Vector3(.65f, .06f, .65f), steel, 12);
+            Part("HatchHinge", turretDetail, new Vector3(0f, .44f, -.37f), new Vector3(.24f, .025f, .06f), trackSteel);
+            RodBetween(turretDetail, "HatchHandle", new Vector3(-.10f, .445f, -.08f), new Vector3(.10f, .445f, -.08f), .025f, trackSteel);
+            Part("ViewSlit", turretDetail, new Vector3(.4f, .04f, .736f), new Vector3(.36f, .07f, .035f), Rubber);
+            Part("ViewSlitVisor", turretDetail, new Vector3(.4f, .105f, .75f), new Vector3(.43f, .055f, .10f), trackSteel);
+            Part("TurretPeriscope", turretDetail, new Vector3(-.30f, .34f, .20f), new Vector3(.15f, .12f, .15f), trackSteel);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Part("TurretCheekPlate", turretDetail, new Vector3(side * (tank ? .72f : .61f), -.05f, .17f),
+                    new Vector3(.055f, .36f, .50f), armor).localRotation = Quaternion.Euler(0f, side * 8f, 0f);
+                for (int rivet = 0; rivet < 4; rivet++)
+                    CylinderPart("TurretRivet", turretDetail, new Vector3(side * (tank ? .77f : .65f), -.19f + rivet * .12f, -.22f),
+                        new Vector3(.042f, .010f, .042f), steel, 6).localRotation = Quaternion.Euler(0f, 0f, 90f);
+                RodBetween(turretDetail, "TurretLiftingEye", new Vector3(side * .48f, .20f, -.54f),
+                    new Vector3(side * .48f, .30f, -.54f), .025f, trackSteel);
+            }
+            CollapseVisuals(turretDetail, tank ? "Chi-Ha faceted turret" : "Armored car octagonal turret");
+
             _barrel = Anchor("RecoilAssembly", _turret, new Vector3(0f, -.04f, .67f));
             _barrelRest = _barrel.localPosition;
-            var barrel = Part(tank ? "TankCannon" : "VehicleMachineGun", _barrel,
-                new Vector3(0f, 0f, tank ? 1.02f : .65f), new Vector3(tank ? .2f : .1f, tank ? 1.02f : .65f, tank ? .2f : .1f),
-                Steel, PrimitiveType.Cylinder);
-            barrel.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            var barrelDetail = Anchor("GunStaticDetails", _barrel, Vector3.zero);
+            TubeZ(barrelDetail, "GunMantlet", new Vector3(0f, 0f, .055f), tank ? .25f : .16f, tank ? .30f : .20f, trackSteel, 16);
+            TubeZ(barrelDetail, tank ? "TankCannon" : "VehicleMachineGun",
+                new Vector3(0f, 0f, tank ? 1.02f : .65f), tank ? .20f : .10f, tank ? 2.04f : 1.30f, steel, 16);
+            TubeZ(barrelDetail, "BarrelReinforcement", new Vector3(0f, 0f, tank ? .34f : .20f),
+                tank ? .27f : .15f, tank ? .55f : .24f, trackSteel, 16);
+            if (tank)
+            {
+                TubeZ(barrelDetail, "CannonMuzzleCollar", new Vector3(0f, 0f, 1.94f), .225f, .18f, trackSteel, 16);
+                Part("CannonSight", barrelDetail, new Vector3(.14f, .14f, .26f), new Vector3(.045f, .16f, .12f), steel);
+            }
+            else
+            {
+                TubeZ(barrelDetail, "MachineGunCoolingJacket", new Vector3(0f, 0f, .47f), .145f, .67f, trackSteel, 12);
+                for (int ring = 0; ring < 7; ring++)
+                    TubeZ(barrelDetail, "CoolingRing", new Vector3(0f, 0f, .20f + ring * .095f), .165f, .025f, steel, 12);
+                Part("MachineGunFrontSight", barrelDetail, new Vector3(0f, .095f, 1.16f), new Vector3(.025f, .10f, .025f), steel);
+            }
+            CollapseVisuals(barrelDetail, tank ? "57mm cannon" : "Turret machine gun");
             Muzzle = Anchor("VehicleMuzzlePoint", _barrel, new Vector3(0f, 0f, tank ? 2.08f : 1.34f));
             Part("MuzzleBore", Muzzle, Vector3.zero, new Vector3(tank ? .17f : .08f, tank ? .17f : .08f, .035f), Rubber);
             _warning = Part("AttackWarningLamp", _turret, new Vector3(-.45f, .08f, .746f),
@@ -283,6 +436,359 @@ namespace ShanghaiVR
             _wreck = Part("BurningEngine", body, new Vector3(0f, 1.45f, -1f), Vector3.one * .1f,
                 Surface("Ember", new Color(.9f, .19f, .025f)), PrimitiveType.Sphere);
             _wreck.gameObject.SetActive(false);
+        }
+
+        private Material FindImportedMaterial(string suffix)
+        {
+            foreach (var renderer in _root.GetComponentsInChildren<Renderer>(true))
+                foreach (var material in renderer.sharedMaterials)
+                    if (Named(material, suffix)) return material;
+            return null;
+        }
+
+        private static Material Scanned(Material source, string name, Color color, float metallic, float roughness)
+        {
+            var material = CastSurface(source, name, color);
+            if (material.HasProperty("metallicFactor")) material.SetFloat("metallicFactor", metallic);
+            if (material.HasProperty("roughnessFactor")) material.SetFloat("roughnessFactor", roughness);
+            if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", metallic);
+            if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", 1f - roughness);
+            return material;
+        }
+
+        private Transform MeshPart(string name, Transform parent, Vector3 position, Vector3 scale, Material material, Mesh mesh)
+        {
+            var go = new GameObject(name);
+            go.layer = _root.gameObject.layer;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = position;
+            go.transform.localScale = scale;
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = material;
+            return go.transform;
+        }
+
+        private Transform CylinderPart(string name, Transform parent, Vector3 position, Vector3 scale,
+            Material material, int segments = 12)
+        {
+            return MeshPart(name, parent, position, scale, material, CylinderMesh(segments));
+        }
+
+        private Transform TubeZ(Transform parent, string name, Vector3 position, float diameter, float length,
+            Material material, int segments = 12)
+        {
+            var tube = CylinderPart(name, parent, position, new Vector3(diameter, length * .5f, diameter), material, segments);
+            tube.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            return tube;
+        }
+
+        private Transform RodBetween(Transform parent, string name, Vector3 from, Vector3 to, float diameter, Material material)
+        {
+            Vector3 delta = to - from;
+            var rod = CylinderPart(name, parent, (from + to) * .5f,
+                new Vector3(diameter, Mathf.Max(.001f, delta.magnitude) * .5f, diameter), material, 8);
+            if (delta.sqrMagnitude > .000001f) rod.localRotation = Quaternion.FromToRotation(Vector3.up, delta.normalized);
+            return rod;
+        }
+
+        // Merge only decorative descendants. Animated anchors are always their parents, never collapsed.
+        private static void CollapseVisuals(Transform root, string name)
+        {
+            var groups = new Dictionary<Material, List<CombineInstance>>();
+            var order = new List<Material>();
+            foreach (var filter in root.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (filter.sharedMesh == null) continue;
+                var renderer = filter.GetComponent<MeshRenderer>();
+                if (renderer == null || renderer.sharedMaterials.Length != 1 || renderer.sharedMaterial == null) continue;
+                Material material = renderer.sharedMaterial;
+                if (!groups.TryGetValue(material, out var instances))
+                {
+                    instances = new List<CombineInstance>(); groups.Add(material, instances); order.Add(material);
+                }
+                instances.Add(new CombineInstance
+                {
+                    mesh = filter.sharedMesh,
+                    transform = root.worldToLocalMatrix * filter.transform.localToWorldMatrix,
+                    subMeshIndex = 0
+                });
+            }
+            var oldChildren = new List<GameObject>();
+            foreach (Transform child in root) oldChildren.Add(child.gameObject);
+            foreach (var child in oldChildren)
+            {
+                child.SetActive(false);
+                Object.Destroy(child);
+            }
+            foreach (var material in order)
+            {
+                var mesh = new Mesh { name = name + " - " + material.name };
+                mesh.CombineMeshes(groups[material].ToArray(), true, true);
+                mesh.RecalculateBounds();
+                var go = new GameObject(name + " / " + material.name);
+                go.layer = root.gameObject.layer;
+                go.transform.SetParent(root, false);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var renderer = go.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial = material;
+                renderer.receiveShadows = true;
+            }
+        }
+
+        private static Mesh CachedDetail(string key, System.Func<Mesh> build)
+        {
+            if (DetailMeshes.TryGetValue(key, out var mesh) && mesh != null) return mesh;
+            mesh = build(); DetailMeshes[key] = mesh; return mesh;
+        }
+
+        private static Mesh CylinderMesh(int segments)
+        {
+            return CachedDetail("Cylinder_" + segments, () =>
+            {
+                var vertices = new List<Vector3>(); var normals = new List<Vector3>();
+                var uvs = new List<Vector2>(); var triangles = new List<int>();
+                for (int i = 0; i < segments; i++)
+                {
+                    float a = i * Mathf.PI * 2f / segments, b = (i + 1) * Mathf.PI * 2f / segments;
+                    var lowA = new Vector3(Mathf.Cos(a) * .5f, -1f, Mathf.Sin(a) * .5f);
+                    var lowB = new Vector3(Mathf.Cos(b) * .5f, -1f, Mathf.Sin(b) * .5f);
+                    var highA = lowA + Vector3.up * 2f; var highB = lowB + Vector3.up * 2f;
+                    float middle = (a + b) * .5f;
+                    AddQuad(vertices, normals, uvs, triangles, lowA, highA, highB, lowB,
+                        new Vector3(Mathf.Cos(middle), 0f, Mathf.Sin(middle)));
+                    AddTriangle(vertices, normals, uvs, triangles, Vector3.up, highB, highA, Vector3.up);
+                    AddTriangle(vertices, normals, uvs, triangles, Vector3.down, lowA, lowB, Vector3.down);
+                }
+                return FinishDetail("Faceted cylinder " + segments, vertices, normals, uvs, triangles);
+            });
+        }
+
+        private static Mesh VehicleHullMesh(bool tank)
+        {
+            return CachedDetail(tank ? "ChiHaSlopedHull" : "ArmoredCarSlopedHull", () =>
+            {
+                float top = tank ? .74f : .80f;
+                var rear = new[]
+                {
+                    new Vector3(-.86f, .41f, -1.62f), new Vector3(.86f, .41f, -1.62f),
+                    new Vector3(1.025f, .65f, -1.85f), new Vector3(1.025f, .91f, -1.85f),
+                    new Vector3(top, 1.19f, -1.55f), new Vector3(-top, 1.19f, -1.55f),
+                    new Vector3(-1.025f, .91f, -1.85f), new Vector3(-1.025f, .65f, -1.85f)
+                };
+                var front = new[]
+                {
+                    new Vector3(-.86f, .41f, 1.55f), new Vector3(.86f, .41f, 1.55f),
+                    new Vector3(1.025f, .65f, 1.85f), new Vector3(1.025f, .91f, 1.85f),
+                    new Vector3(top, 1.19f, 1.33f), new Vector3(-top, 1.19f, 1.33f),
+                    new Vector3(-1.025f, .91f, 1.85f), new Vector3(-1.025f, .65f, 1.85f)
+                };
+                return LoftMesh(tank ? "Type 97 riveted sloped hull" : "Six wheel armored car sloped hull", rear, front, new Vector3(0f, .8f, 0f));
+            });
+        }
+
+        private static Mesh VehicleTurretMesh(bool tank)
+        {
+            return CachedDetail(tank ? "ChiHaFacetedTurret" : "ArmoredCarFacetedTurret", () =>
+            {
+                float width = tank ? 1f : .84f;
+                var lower = new[]
+                {
+                    new Vector3(-.48f * width, -.325f, -.725f), new Vector3(.48f * width, -.325f, -.725f),
+                    new Vector3(.775f * width, -.325f, -.38f), new Vector3(.775f * width, -.325f, .32f),
+                    new Vector3(.46f * width, -.325f, .725f), new Vector3(-.46f * width, -.325f, .725f),
+                    new Vector3(-.775f * width, -.325f, .32f), new Vector3(-.775f * width, -.325f, -.38f)
+                };
+                var upper = new[]
+                {
+                    new Vector3(-.40f * width, .325f, -.61f), new Vector3(.40f * width, .325f, -.61f),
+                    new Vector3(.64f * width, .325f, -.34f), new Vector3(.64f * width, .325f, .26f),
+                    new Vector3(.37f * width, .325f, .61f), new Vector3(-.37f * width, .325f, .61f),
+                    new Vector3(-.64f * width, .325f, .26f), new Vector3(-.64f * width, .325f, -.34f)
+                };
+                return LoftMesh(tank ? "Type 97 octagonal turret" : "Armored car sloped turret", lower, upper, Vector3.zero);
+            });
+        }
+
+        private static Mesh LoftMesh(string name, Vector3[] rear, Vector3[] front, Vector3 center)
+        {
+            var vertices = new List<Vector3>(); var normals = new List<Vector3>();
+            var uvs = new List<Vector2>(); var triangles = new List<int>();
+            Vector3 rearCenter = Average(rear), frontCenter = Average(front);
+            for (int i = 0; i < rear.Length; i++)
+            {
+                int next = (i + 1) % rear.Length;
+                Vector3 faceCenter = (rear[i] + rear[next] + front[next] + front[i]) * .25f;
+                AddQuad(vertices, normals, uvs, triangles, rear[i], rear[next], front[next], front[i], faceCenter - center);
+                AddTriangle(vertices, normals, uvs, triangles, rearCenter, rear[next], rear[i], rearCenter - center);
+                AddTriangle(vertices, normals, uvs, triangles, frontCenter, front[i], front[next], frontCenter - center);
+            }
+            return FinishDetail(name, vertices, normals, uvs, triangles);
+        }
+
+        private static Vector3 Average(Vector3[] points)
+        {
+            Vector3 sum = Vector3.zero;
+            foreach (var point in points) sum += point;
+            return sum / points.Length;
+        }
+
+        private static float TrackPerimeter() => 6.2f + Mathf.PI * .75f;
+
+        private static void TrackSample(float distance, out Vector3 point, out Vector3 normal, out Vector3 tangent)
+        {
+            const float straight = 3.1f, radius = .375f, centerZ = 1.55f;
+            float arc = Mathf.PI * radius;
+            distance = Mathf.Repeat(distance, TrackPerimeter());
+            if (distance < straight)
+            {
+                point = new Vector3(0f, radius, -centerZ + distance); normal = Vector3.up; tangent = Vector3.forward;
+            }
+            else if ((distance -= straight) < arc)
+            {
+                float a = distance / radius;
+                point = new Vector3(0f, Mathf.Cos(a) * radius, centerZ + Mathf.Sin(a) * radius);
+                normal = new Vector3(0f, Mathf.Cos(a), Mathf.Sin(a));
+                tangent = new Vector3(0f, -Mathf.Sin(a), Mathf.Cos(a));
+            }
+            else if ((distance -= arc) < straight)
+            {
+                point = new Vector3(0f, -radius, centerZ - distance); normal = Vector3.down; tangent = Vector3.back;
+            }
+            else
+            {
+                float a = (distance - straight) / radius;
+                point = new Vector3(0f, -Mathf.Cos(a) * radius, -centerZ - Mathf.Sin(a) * radius);
+                normal = new Vector3(0f, -Mathf.Cos(a), -Mathf.Sin(a));
+                tangent = new Vector3(0f, Mathf.Sin(a), -Mathf.Cos(a));
+            }
+        }
+
+        private static Mesh TrackBeltMesh()
+        {
+            return CachedDetail("ContinuousTrackBelt", () =>
+            {
+                const int count = 36; const float halfWidth = .21f;
+                var outerL = new Vector3[count]; var outerR = new Vector3[count];
+                var innerL = new Vector3[count]; var innerR = new Vector3[count]; var normalsOut = new Vector3[count];
+                for (int i = 0; i < count; i++)
+                {
+                    TrackSample(i * TrackPerimeter() / count, out Vector3 point, out Vector3 normal, out _);
+                    Vector3 inner = point - normal * .055f;
+                    outerL[i] = point + Vector3.left * halfWidth; outerR[i] = point + Vector3.right * halfWidth;
+                    innerL[i] = inner + Vector3.left * halfWidth; innerR[i] = inner + Vector3.right * halfWidth;
+                    normalsOut[i] = normal;
+                }
+                var vertices = new List<Vector3>(); var normals = new List<Vector3>();
+                var uvs = new List<Vector2>(); var triangles = new List<int>();
+                for (int i = 0; i < count; i++)
+                {
+                    int next = (i + 1) % count;
+                    Vector3 outward = (normalsOut[i] + normalsOut[next]).normalized;
+                    AddQuad(vertices, normals, uvs, triangles, outerL[i], outerL[next], outerR[next], outerR[i], outward);
+                    AddQuad(vertices, normals, uvs, triangles, innerL[i], innerR[i], innerR[next], innerL[next], -outward);
+                    AddQuad(vertices, normals, uvs, triangles, outerL[i], innerL[i], innerL[next], outerL[next], Vector3.left);
+                    AddQuad(vertices, normals, uvs, triangles, outerR[i], outerR[next], innerR[next], innerR[i], Vector3.right);
+                }
+                return FinishDetail("Closed continuous track belt", vertices, normals, uvs, triangles);
+            });
+        }
+
+        private void BuildRoadWheel(Transform body, int side, float z, float radius, bool tank,
+            Material steel, Material darkSteel, float height = -1f)
+        {
+            float centerY = height >= 0f ? height : tank ? .39f : .46f;
+            float width = tank ? .14f : .17f;
+            float wheelPlane = tank && radius > .30f ? 1.08f : 1.22f;
+            var wheel = Anchor("RoadWheel", body, new Vector3(side * wheelPlane, centerY, z));
+            wheel.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            var details = Anchor("WheelDetails", wheel, Vector3.zero);
+            var wheelMetal = tank ? darkSteel : steel;
+            CylinderPart(tank ? "RubberRoadWheelRim" : "TyreCarcass", details, Vector3.zero,
+                new Vector3(radius * 2f, width * .5f, radius * 2f), Rubber, 16);
+            CylinderPart("PressedWheelDisc", details, Vector3.zero,
+                new Vector3(radius * 1.40f, (width + .022f) * .5f, radius * 1.40f), wheelMetal, 16);
+            float outer = -side * (width * .5f + .019f);
+            CylinderPart("WheelHub", details, new Vector3(0f, outer, 0f),
+                new Vector3(radius * .44f, .032f, radius * .44f), wheelMetal, 12);
+            for (int i = 0; i < 6; i++)
+            {
+                float a = i * Mathf.PI * 2f / 6f;
+                var radial = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                CylinderPart("WheelLighteningHole", details, radial * (radius * .43f) + Vector3.up * outer,
+                    new Vector3(radius * .14f, .003f, radius * .14f), Rubber, 8);
+                if (!tank)
+                {
+                    var spoke = Part("WheelSpoke", details, radial * (radius * .35f) + Vector3.up * outer,
+                        new Vector3(radius * .52f, .018f, .035f), wheelMetal);
+                    spoke.localRotation = Quaternion.Euler(0f, -a * Mathf.Rad2Deg, 0f);
+                }
+            }
+            if (!tank)
+            {
+                for (int tread = 0; tread < 12; tread++)
+                {
+                    float a = tread * Mathf.PI * 2f / 12f;
+                    var radial = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                    var block = Part("TyreTread", details, radial * (radius - .004f),
+                        new Vector3(.035f, width * .94f, .11f), Rubber);
+                    block.localRotation = Quaternion.Euler(0f, -a * Mathf.Rad2Deg, 0f);
+                }
+            }
+            else if (radius > .30f && z > 0f)
+            {
+                for (int tooth = 0; tooth < 12; tooth++)
+                {
+                    float a = tooth * Mathf.PI * 2f / 12f;
+                    var radial = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                    var block = Part("DriveSprocketTooth", details, radial * (radius + .018f),
+                        new Vector3(.065f, width * .85f, .075f), wheelMetal);
+                    block.localRotation = Quaternion.Euler(0f, -a * Mathf.Rad2Deg, 0f);
+                }
+            }
+            CollapseVisuals(details, tank ? "Chi-Ha road wheel" : "Armored car tyre and hub");
+            _wheels.Add(wheel);
+        }
+
+        private static void AddQuad(List<Vector3> vertices, List<Vector3> normals, List<Vector2> uvs, List<int> triangles,
+            Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 outward)
+        {
+            Vector3 normal = Vector3.Cross(b - a, c - a).normalized;
+            if (Vector3.Dot(normal, outward) < 0f)
+            {
+                var swap = b; b = d; d = swap; normal = -normal;
+            }
+            int index = vertices.Count;
+            vertices.Add(a); vertices.Add(b); vertices.Add(c); vertices.Add(d);
+            for (int i = 0; i < 4; i++) normals.Add(normal);
+            uvs.Add(new Vector2(a.x + a.z * .23f, a.y + a.z * .41f));
+            uvs.Add(new Vector2(b.x + b.z * .23f, b.y + b.z * .41f));
+            uvs.Add(new Vector2(c.x + c.z * .23f, c.y + c.z * .41f));
+            uvs.Add(new Vector2(d.x + d.z * .23f, d.y + d.z * .41f));
+            triangles.Add(index); triangles.Add(index + 1); triangles.Add(index + 2);
+            triangles.Add(index); triangles.Add(index + 2); triangles.Add(index + 3);
+        }
+
+        private static void AddTriangle(List<Vector3> vertices, List<Vector3> normals, List<Vector2> uvs, List<int> triangles,
+            Vector3 a, Vector3 b, Vector3 c, Vector3 outward)
+        {
+            Vector3 normal = Vector3.Cross(b - a, c - a).normalized;
+            if (Vector3.Dot(normal, outward) < 0f) { var swap = b; b = c; c = swap; normal = -normal; }
+            int index = vertices.Count;
+            vertices.Add(a); vertices.Add(b); vertices.Add(c);
+            normals.Add(normal); normals.Add(normal); normals.Add(normal);
+            uvs.Add(new Vector2(a.x + a.z * .23f, a.y + a.z * .41f));
+            uvs.Add(new Vector2(b.x + b.z * .23f, b.y + b.z * .41f));
+            uvs.Add(new Vector2(c.x + c.z * .23f, c.y + c.z * .41f));
+            triangles.Add(index); triangles.Add(index + 1); triangles.Add(index + 2);
+        }
+
+        private static Mesh FinishDetail(string name, List<Vector3> vertices, List<Vector3> normals,
+            List<Vector2> uvs, List<int> triangles)
+        {
+            var mesh = new Mesh { name = name };
+            mesh.SetVertices(vertices); mesh.SetNormals(normals); mesh.SetUVs(0, uvs); mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateTangents(); mesh.RecalculateBounds();
+            return mesh;
         }
 
         private void BuildInfantry()
@@ -295,6 +801,11 @@ namespace ShanghaiVR
             DressImportedBody(out var cloth, out var skin);
             var coat = BladeUser ? CastSurface(cloth, Ninja ? "NinjaCoat" + _encounter :
                 Swordsman ? "SwordsmanCoat" : "OfficerCoat" + _encounter, CoatColor) : Cloth;
+            var eliteSteel = Scanned(FindImportedMaterial("EnemyGunSteel") ?? FindImportedMaterial("HelmetMetal"),
+                "EliteMachinedSteel", new Color(.62f, .66f, .65f), .84f, .40f);
+            var eliteBrass = Scanned(FindImportedMaterial("UniformBrass"), "EliteAgedBrass", new Color(.68f, .49f, .19f), .76f, .46f);
+            var eliteLeather = Scanned(FindImportedMaterial("LeatherGear"), "EliteLeatherGear", new Color(.52f, .40f, .29f), 0f, .72f);
+            var polishedBlade = Scanned(FindImportedMaterial("EnemyGunSteel"), "PolishedBlade", new Color(.82f, .87f, .90f), .94f, .20f);
             // Standard infantry collar, belt, pouches & face features are now sculpted into soldier.glb/officer.glb.
             // Original footage: pale crossed jackets / dark hakama for traditional swordsmen.
             if (Swordsman)
@@ -309,6 +820,7 @@ namespace ShanghaiVR
                 Part("Obi", _hips ?? chest, new Vector3(0f, .04f, 0f), new Vector3(.40f, .075f, .29f), Rubber);
                 Part("HairCrown", head, new Vector3(0f, .14f, .01f), new Vector3(.235f, .11f, .23f), Rubber, PrimitiveType.Sphere);
                 Part("Topknot", head, new Vector3(0f, .215f, -.025f), new Vector3(.07f, .11f, .10f), Rubber, PrimitiveType.Capsule);
+                if (_encounter == EnemyEncounter.SwordMaster) BuildSwordMasterLayers(chest, head, coat, cloth, eliteBrass);
             }
             if (_encounter == EnemyEncounter.BladeOfficer)
             {
@@ -317,18 +829,7 @@ namespace ShanghaiVR
                 Part("OfficerShoulder_R", chest, new Vector3(.25f, .09f, 0f), new Vector3(.12f, .035f, .21f), Brass);
                 Part("OfficerSash", _hips ?? chest, new Vector3(0f, .045f, 0f), new Vector3(.41f, .07f, .30f), Leather);
             }
-            if (Bio)
-            {
-                Part("RespiratorMask", head, new Vector3(0f, -.015f, .14f), new Vector3(.22f, .20f, .10f), Rubber);
-                Part("BareScalp", head, new Vector3(0f, .15f, .015f), new Vector3(.19f, .13f, .19f),
-                    CastSurface(skin, "BioScalp", new Color(.67f, .57f, .43f)), PrimitiveType.Sphere);
-                for (int side = -1; side <= 1; side += 2)
-                {
-                    Part("RespiratorEye", head, new Vector3(side * .062f, .045f, .195f), new Vector3(.075f, .065f, .025f), Steel, PrimitiveType.Sphere);
-                    Part("RespiratorFilter", head, new Vector3(side * .09f, -.07f, .16f), new Vector3(.095f, .10f, .095f), Rubber, PrimitiveType.Cylinder);
-                    Part("ChemicalCanister", chest, new Vector3(side * .105f, -.11f, -.22f), new Vector3(.16f, .23f, .16f), Armor, PrimitiveType.Cylinder);
-                }
-            }
+            if (Bio) BuildBioEquipment(chest, head, cloth, skin, eliteSteel, eliteBrass);
             if (_role == EnemyRole.Grenadier || _role == EnemyRole.Suicide)
                 for (int i = -1; i <= 1; i++)
                 {
@@ -337,9 +838,10 @@ namespace ShanghaiVR
                 }
             if (!BladeUser && !Bio && (_role == EnemyRole.Officer || _role == EnemyRole.Boss))
             {
-                Part("OfficerShoulder_L", chest, new Vector3(-.25f, .08f, 0f), new Vector3(.13f, .045f, .23f), Brass);
-                Part("OfficerShoulder_R", chest, new Vector3(.25f, .08f, 0f), new Vector3(.13f, .045f, .23f), Brass);
-                Part("Medals", chest, new Vector3(.13f, -.09f, .2f), new Vector3(.09f, .065f, .02f), Brass);
+                Part("OfficerShoulder_L", chest, new Vector3(-.25f, .08f, 0f), new Vector3(.13f, .045f, .23f), eliteBrass);
+                Part("OfficerShoulder_R", chest, new Vector3(.25f, .08f, 0f), new Vector3(.13f, .045f, .23f), eliteBrass);
+                Part("Medals", chest, new Vector3(.13f, -.09f, .2f), new Vector3(.09f, .065f, .02f), eliteBrass);
+                BuildOfficerDetails(chest, head, cloth, eliteBrass, eliteLeather);
             }
             if (_role == EnemyRole.Sniper && weapon != null)
             {
@@ -358,34 +860,24 @@ namespace ShanghaiVR
             if (BladeUser || Bio || _role == EnemyRole.Suicide)
             {
                 if (weapon != null) foreach (var renderer in weapon.GetComponentsInChildren<Renderer>(true)) renderer.enabled = false;
-                if (Ninja)
-                {
-                    Part("ClothHood", head, new Vector3(0f, .14f, -.015f), new Vector3(.25f, .19f, .245f), coat, PrimitiveType.Sphere);
-                    Part("FaceWrap", head, new Vector3(0f, -.015f, .12f), new Vector3(.22f, .12f, .05f), coat);
-                    Part("ForeheadWrap", head, new Vector3(0f, .10f, .10f), new Vector3(.235f, .05f, .07f), coat);
-                    Part("NinjaSash", _hips ?? chest, new Vector3(0f, .04f, 0f), new Vector3(.39f, .07f, .28f), coat);
-                }
+                if (Ninja) BuildNinjaLayers(chest, head, coat, cloth, eliteSteel, eliteBrass);
                 if (BladeUser)
                 {
                     // Curved 1930s Gunto / Katana held naturally upward along forearm, NEVER pointed forward like a gun!
-                    var katana = Anchor("KatanaAssembly", hand, new Vector3(0f, -0.02f, 0.02f));
-                    katana.localRotation = Quaternion.Euler(-58f, 0f, 0f);
-                    Part("SwordPommel", katana, new Vector3(0f, 0f, -.11f), new Vector3(.036f, .036f, .035f), Brass);
-                    Part("SwordGrip", katana, new Vector3(0f, 0f, .01f), new Vector3(.032f, .042f, .24f), Leather);
-                    Part("SwordGuard", katana, new Vector3(0f, 0f, .145f), new Vector3(.085f, .095f, .014f), Brass);
-                    // Segmented gently curved katana blade with razor spine and tapered kissaki tip
-                    Part("SwordBladeBase", katana, new Vector3(0f, 0.006f, .36f), new Vector3(.011f, .034f, .42f), Blade)
-                        .localRotation = Quaternion.Euler(-2.5f, 0f, 0f);
-                    Part("SwordBladeTip", katana, new Vector3(0f, 0.028f, .73f), new Vector3(.009f, .026f, .36f), Blade)
-                        .localRotation = Quaternion.Euler(-6.5f, 0f, 0f);
+                    BuildBladeWeapon(hand, false, polishedBlade, eliteLeather, eliteBrass);
                     if (_encounter == EnemyEncounter.SwordMaster)
+                        BuildBladeWeapon(Find(_root, "Hand_L") ?? chest, true, polishedBlade, eliteLeather, eliteBrass);
+                    if (Swordsman)
                     {
-                        var left = Find(_root, "Hand_L") ?? chest;
-                        var wakizashi = Anchor("WakizashiAssembly", left, new Vector3(0f, -0.02f, 0.02f));
-                        wakizashi.localRotation = Quaternion.Euler(-55f, 0f, 0f);
-                        Part("ShortSwordGrip", wakizashi, new Vector3(0f, 0f, .01f), new Vector3(.03f, .038f, .18f), Leather);
-                        Part("ShortSwordBlade", wakizashi, new Vector3(0f, 0.01f, .34f), new Vector3(.01f, .026f, .48f), Blade)
-                            .localRotation = Quaternion.Euler(-4f, 0f, 0f);
+                        var sayaRoot = Anchor("LacqueredScabbards", _hips ?? chest, Vector3.zero);
+                        Part("Saya", sayaRoot, new Vector3(-.235f, -.25f, -.035f), new Vector3(.052f, .68f, .058f), Rubber)
+                            .localRotation = Quaternion.Euler(0f, 0f, -12f);
+                        Part("SayaMouth", sayaRoot, new Vector3(-.305f, .075f, -.035f), new Vector3(.067f, .035f, .072f), eliteBrass)
+                            .localRotation = Quaternion.Euler(0f, 0f, -12f);
+                        if (_encounter == EnemyEncounter.SwordMaster)
+                            Part("ShortSaya", sayaRoot, new Vector3(.235f, -.18f, -.055f), new Vector3(.045f, .50f, .052f), Rubber)
+                                .localRotation = Quaternion.Euler(0f, 0f, 12f);
+                        CollapseVisuals(sayaRoot, "Layered sword scabbards");
                     }
                 }
                 Muzzle = Anchor("RoleAttackOrigin", hand, new Vector3(0f, 0f, .18f));
@@ -393,17 +885,315 @@ namespace ShanghaiVR
             if (_encounter == EnemyEncounter.Hasegawa && weapon != null)
             {
                 foreach (var renderer in weapon.GetComponentsInChildren<Renderer>(true)) renderer.enabled = false;
-                _duelPistol = Anchor("DuelPistol", hand, Vector3.zero);
-                Part("PistolReceiver", _duelPistol, new Vector3(0f, .025f, .09f), new Vector3(.055f, .05f, .18f), Steel);
-                Part("PistolGrip", _duelPistol, new Vector3(0f, -.055f, .02f), new Vector3(.04f, .12f, .055f), Leather)
-                    .localRotation = Quaternion.Euler(-16f, 0f, 0f);
-                Muzzle = Anchor("DuelMuzzle", _duelPistol, new Vector3(0f, .025f, .20f));
-                _duelPistol.gameObject.SetActive(false);
+                BuildDuelPistol(hand, eliteSteel, eliteLeather, eliteBrass);
             }
             // Subtle diegetic optical/muzzle threat glint near the weapon instead of a glowing chest orb.
             Transform glintParent = !BladeUser && Muzzle != null ? Muzzle : hand;
             _warning = Part("ThreatCue", glintParent, Vector3.zero,
                 Vector3.one * .045f, Surface("Warning", new Color(1f, .78f, .35f), 0.2f), PrimitiveType.Sphere);
+        }
+
+        private void BuildSwordMasterLayers(Transform chest, Transform head, Material coat, Material cloth, Material brass)
+        {
+            var trim = CastSurface(cloth, "SwordMasterIndigoTrim", new Color(.17f, .21f, .25f));
+            var mask = Anchor("SwordMasterMaskLayers", head, Vector3.zero);
+            Part("DuelistFaceWrap", mask, new Vector3(0f, -.045f, .135f), new Vector3(.225f, .105f, .045f), coat);
+            Part("DuelistBrowBand", mask, new Vector3(0f, .09f, .105f), new Vector3(.235f, .035f, .065f), trim);
+            for (int side = -1; side <= 1; side += 2)
+                Part("FaceWrapFold", mask, new Vector3(side * .065f, -.045f, .162f), new Vector3(.018f, .09f, .012f), trim)
+                    .localRotation = Quaternion.Euler(0f, 0f, side * 12f);
+            CollapseVisuals(mask, "Sword master wrapped menpo");
+
+            var layers = Anchor("SwordMasterDoubleLayerDress", chest, Vector3.zero);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Part("IndigoLapelBinding", layers, new Vector3(side * .12f, -.17f, .174f), new Vector3(.055f, .43f, .026f), trim)
+                    .localRotation = Quaternion.Euler(0f, 0f, side * 18f);
+                Part("LayeredShoulderCloth", layers, new Vector3(side * .245f, .065f, 0f), new Vector3(.17f, .045f, .23f), coat);
+                Part("ShoulderBinding", layers, new Vector3(side * .245f, .091f, .025f), new Vector3(.12f, .012f, .18f), trim);
+            }
+            Part("InnerCollar", layers, new Vector3(0f, .015f, .145f), new Vector3(.18f, .08f, .035f), coat);
+            Part("CollarClasp", layers, new Vector3(0f, -.015f, .175f), new Vector3(.035f, .035f, .018f), brass);
+            CollapseVisuals(layers, "Sword master layered lapels");
+
+            var skirt = Anchor("SwordMasterPleatedHakama", _hips ?? chest, Vector3.zero);
+            Part("SecondObiLayer", skirt, new Vector3(0f, .005f, 0f), new Vector3(.415f, .045f, .305f), trim);
+            for (int pleat = 0; pleat < 5; pleat++)
+                Part("HakamaPleatEdge", skirt, new Vector3(-.16f + pleat * .08f, -.24f, .167f),
+                    new Vector3(.018f, .37f, .022f), trim);
+            Part("ObiKnot", skirt, new Vector3(0f, .025f, -.17f), new Vector3(.14f, .09f, .08f), coat);
+            CollapseVisuals(skirt, "Sword master obi and pleats");
+        }
+
+        private void BuildBioEquipment(Transform chest, Transform head, Material cloth, Material skin,
+            Material steel, Material brass)
+        {
+            bool leader = _encounter == EnemyEncounter.BioLeader;
+            var canister = Scanned(FindImportedMaterial("HelmetMetal"), leader ? "BioLeaderCanister" : "BioCanister",
+                leader ? new Color(.43f, .37f, .20f) : new Color(.37f, .43f, .29f), .45f, .72f);
+            var glass = Scanned(null, "RespiratorOpticalGlass", new Color(.13f, .24f, .21f), .38f, .16f);
+            var webbing = CastSurface(cloth, "BioRubberizedWebbing", new Color(.24f, .25f, .17f));
+            var mask = Anchor("RespiratorAssembly", head, Vector3.zero);
+            Part("MaskFaceSeal", mask, new Vector3(0f, -.015f, .125f), new Vector3(.245f, .22f, .09f), Rubber, PrimitiveType.Sphere);
+            Part("RespiratorMask", mask, new Vector3(0f, -.015f, .15f), new Vector3(.22f, .20f, .10f), Rubber, PrimitiveType.Sphere);
+            Part("RespiratorSnout", mask, new Vector3(0f, -.065f, .205f), new Vector3(.12f, .105f, .095f), Rubber, PrimitiveType.Sphere);
+            Part("BareScalp", mask, new Vector3(0f, .15f, .015f), new Vector3(.19f, .13f, .19f),
+                CastSurface(skin, "BioScalp", new Color(.67f, .57f, .43f)), PrimitiveType.Sphere);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                CylinderPart("RespiratorEyeRim", mask, new Vector3(side * .062f, .045f, .195f),
+                    new Vector3(.092f, .014f, .092f), steel, 16).localRotation = Quaternion.Euler(90f, 0f, 0f);
+                CylinderPart("RespiratorEye", mask, new Vector3(side * .062f, .045f, .211f),
+                    new Vector3(.068f, .010f, .068f), glass, 16).localRotation = Quaternion.Euler(90f, 0f, 0f);
+                CylinderPart("RespiratorFilter", mask, new Vector3(side * .09f, -.07f, .16f),
+                    new Vector3(.095f, .10f, .095f), Rubber, 12);
+                CylinderPart("FilterInletCap", mask, new Vector3(side * .09f, -.17f, .16f),
+                    new Vector3(.105f, .015f, .105f), steel, 12);
+                for (int grille = 0; grille < 3; grille++)
+                    Part("FilterGrille", mask, new Vector3(side * .09f, -.11f + grille * .035f, .211f),
+                        new Vector3(.074f, .009f, .012f), steel);
+                Part("MaskHarnessSide", mask, new Vector3(side * .12f, .025f, .005f), new Vector3(.025f, .035f, .25f), webbing)
+                    .localRotation = Quaternion.Euler(0f, side * 10f, 0f);
+            }
+            Part("MaskHarnessRear", mask, new Vector3(0f, .025f, -.13f), new Vector3(.24f, .035f, .025f), webbing);
+            if (leader) Part("LeaderMaskBadge", mask, new Vector3(0f, .105f, .14f), new Vector3(.055f, .04f, .02f), brass);
+            var hose = new[]
+            {
+                new Vector3(0f, -.11f, .22f), new Vector3(.015f, -.15f, .25f),
+                new Vector3(.035f, -.20f, .25f), new Vector3(.04f, -.25f, .225f), new Vector3(.02f, -.30f, .19f)
+            };
+            for (int i = 0; i < hose.Length - 1; i++)
+                RodBetween(mask, "CorrugatedBreathingHose", hose[i], hose[i + 1], i % 2 == 0 ? .043f : .034f, Rubber);
+            CollapseVisuals(mask, leader ? "Bio leader gas mask" : "Bio soldier gas mask");
+
+            var pack = Anchor("ChemicalBackpackAssembly", chest, Vector3.zero);
+            Part("ChemicalBackpack", pack, new Vector3(0f, -.11f, -.20f), new Vector3(.34f, .40f, .13f), webbing);
+            Part("BackpackSteelFrame", pack, new Vector3(0f, -.11f, -.275f), new Vector3(.37f, .43f, .025f), steel);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                CylinderPart("ChemicalCanister", pack, new Vector3(side * .105f, -.11f, -.31f),
+                    new Vector3(.16f, .23f, .16f), canister, 16);
+                CylinderPart("CanisterTopCap", pack, new Vector3(side * .105f, .135f, -.31f),
+                    new Vector3(.105f, .025f, .105f), steel, 12);
+                for (int band = 0; band < 3; band++)
+                    CylinderPart("CanisterBand", pack, new Vector3(side * .105f, -.29f + band * .18f, -.31f),
+                        new Vector3(.174f, .012f, .174f), steel, 12);
+                RodBetween(pack, "BackpackFrameRail", new Vector3(side * .18f, -.35f, -.27f),
+                    new Vector3(side * .18f, .14f, -.27f), .025f, steel);
+                Part("ShoulderWebbing", pack, new Vector3(side * .14f, -.10f, .145f), new Vector3(.05f, .45f, .035f), webbing)
+                    .localRotation = Quaternion.Euler(0f, 0f, side * 8f);
+                Part("WaistWebbing", pack, new Vector3(side * .20f, -.30f, .035f), new Vector3(.045f, .10f, .27f), webbing);
+            }
+            Part("RubberizedChestLayer", pack, new Vector3(0f, -.17f, .16f), new Vector3(.35f, .34f, .045f), webbing);
+            Part("ChestLayerBinding", pack, new Vector3(0f, -.025f, .19f), new Vector3(.34f, .035f, .025f), Rubber);
+            for (int pouch = 0; pouch < 3; pouch++)
+                Part("ReagentPouch", pack, new Vector3(-.12f + pouch * .12f, -.29f, .20f),
+                    new Vector3(.10f, .13f, .065f), webbing);
+            if (leader)
+            {
+                Part("LeaderChestArmor", pack, new Vector3(0f, -.12f, .205f), new Vector3(.27f, .22f, .035f), canister);
+                Part("LeaderRankPlate", pack, new Vector3(0f, -.055f, .227f), new Vector3(.13f, .035f, .012f), brass);
+                RodBetween(pack, "CanisterCrossFeed", new Vector3(-.105f, .15f, -.31f),
+                    new Vector3(.105f, .15f, -.31f), .035f, Rubber);
+            }
+            CollapseVisuals(pack, leader ? "Bio leader layered pack" : "Bio soldier layered pack");
+        }
+
+        private void BuildNinjaLayers(Transform chest, Transform head, Material coat, Material cloth,
+            Material steel, Material brass)
+        {
+            bool hattori = _encounter == EnemyEncounter.Hattori;
+            var dark = CastSurface(cloth, hattori ? "HattoriBlackLamellae" : "NinjaDarkLayers", new Color(.075f, .09f, .11f));
+            var hood = Anchor("NinjaMaskAssembly", head, Vector3.zero);
+            Part("ClothHood", hood, new Vector3(0f, .14f, -.015f), new Vector3(.25f, .19f, .245f), coat, PrimitiveType.Sphere);
+            Part("FaceWrap", hood, new Vector3(0f, -.015f, .12f), new Vector3(.22f, .12f, .05f), coat);
+            Part("ForeheadWrap", hood, new Vector3(0f, .10f, .10f), new Vector3(.235f, .05f, .07f), coat);
+            Part("EyeSlitShadow", hood, new Vector3(0f, .035f, .149f), new Vector3(.17f, .028f, .014f), Rubber);
+            Part("LowerMaskFold", hood, new Vector3(0f, -.065f, .151f), new Vector3(.18f, .025f, .018f), dark);
+            for (int side = -1; side <= 1; side += 2)
+                Part("HoodSideSeam", hood, new Vector3(side * .115f, .045f, .015f), new Vector3(.015f, .19f, .19f), dark);
+            if (hattori)
+            {
+                Part("HattoriForeheadPlate", hood, new Vector3(0f, .105f, .145f), new Vector3(.16f, .055f, .016f), steel);
+                Part("HattoriCrest", hood, new Vector3(0f, .15f, .155f), new Vector3(.045f, .07f, .014f), brass)
+                    .localRotation = Quaternion.Euler(0f, 0f, 45f);
+            }
+            CollapseVisuals(hood, hattori ? "Hattori red mask and crest" : "Iga ninja wrapped hood");
+
+            var torso = Anchor("NinjaLayeredClothing", chest, Vector3.zero);
+            Part("NinjaVestLayer", torso, new Vector3(0f, -.16f, .145f), new Vector3(.35f, .38f, .05f), dark);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Part("NinjaCrossLapel", torso, new Vector3(side * .095f, -.15f, .18f), new Vector3(.065f, .42f, .026f), coat)
+                    .localRotation = Quaternion.Euler(0f, 0f, side * 18f);
+                Part("NinjaShoulderLayer", torso, new Vector3(side * .25f, .07f, 0f), new Vector3(.17f, .055f, .23f), hattori ? dark : coat);
+                RodBetween(torso, "ShoulderCording", new Vector3(side * .18f, .10f, .12f),
+                    new Vector3(side * .29f, .07f, -.10f), .018f, hattori ? brass : coat);
+            }
+            for (int row = 0; row < (hattori ? 4 : 2); row++)
+                Part("ChestLamella", torso, new Vector3(0f, -.07f - row * .065f, .205f),
+                    new Vector3(hattori ? .31f : .25f, .04f, .025f), hattori ? dark : coat);
+            Part("ThrowingStarHorizontal", torso, new Vector3(.17f, -.25f, .205f), new Vector3(.11f, .018f, .012f), steel)
+                .localRotation = Quaternion.Euler(0f, 0f, 45f);
+            Part("ThrowingStarVertical", torso, new Vector3(.17f, -.25f, .212f), new Vector3(.018f, .11f, .012f), steel)
+                .localRotation = Quaternion.Euler(0f, 0f, 45f);
+            CollapseVisuals(torso, hattori ? "Hattori layered lamellae" : "Ninja layered vest");
+
+            var belt = Anchor("NinjaSashAndTools", _hips ?? chest, Vector3.zero);
+            Part("NinjaSash", belt, new Vector3(0f, .04f, 0f), new Vector3(.39f, .07f, .28f), coat);
+            Part("NinjaBeltCord", belt, new Vector3(0f, .015f, .155f), new Vector3(.40f, .022f, .022f), dark);
+            Part("SashKnot", belt, new Vector3(0f, .03f, -.17f), new Vector3(.12f, .09f, .07f), dark);
+            for (int side = -1; side <= 1; side += 2)
+                Part("LayeredSashEnd", belt, new Vector3(side * .10f, -.16f, -.16f), new Vector3(.08f, .32f, .035f), coat)
+                    .localRotation = Quaternion.Euler(8f, 0f, side * 8f);
+            Part("BeltKunaiGrip", belt, new Vector3(.22f, -.035f, .02f), new Vector3(.028f, .028f, .16f), Rubber);
+            Part("BeltKunaiBlade", belt, new Vector3(.22f, -.035f, .16f), new Vector3(.016f, .045f, .15f), steel);
+            CollapseVisuals(belt, "Ninja sash and belt tools");
+
+            for (int side = -1; side <= 1; side += 2)
+            {
+                var arm = Find(_root, side < 0 ? "ForeArm_L" : "ForeArm_R");
+                if (arm == null) continue;
+                var wraps = Anchor("ForearmWrapAssembly", arm, Vector3.zero);
+                Part("ForearmGuard", wraps, Vector3.zero, new Vector3(.115f, .19f, .11f), dark);
+                for (int wrap = 0; wrap < 3; wrap++)
+                    Part("ForearmWrap", wraps, new Vector3(0f, -.065f + wrap * .065f, 0f),
+                        new Vector3(.125f, .022f, .12f), coat);
+                CollapseVisuals(wraps, "Wrapped forearm guard");
+            }
+        }
+
+        private void BuildBladeWeapon(Transform hand, bool secondary, Material blade, Material leather, Material brass)
+        {
+            var assembly = Anchor(secondary ? "WakizashiAssembly" : "KatanaAssembly", hand, new Vector3(0f, -.02f, .02f));
+            assembly.localRotation = Quaternion.Euler(secondary ? -55f : -58f, 0f, 0f);
+            float gripLength = secondary ? .18f : .24f, guardZ = secondary ? .10f : .145f;
+            Part(secondary ? "ShortSwordPommel" : "SwordPommel", assembly, new Vector3(0f, 0f, secondary ? -.10f : -.11f),
+                secondary ? new Vector3(.03f, .032f, .03f) : new Vector3(.036f, .036f, .035f), brass);
+            Part(secondary ? "ShortSwordGrip" : "SwordGrip", assembly, new Vector3(0f, 0f, .01f),
+                secondary ? new Vector3(.03f, .038f, gripLength) : new Vector3(.032f, .042f, gripLength), leather);
+            int wraps = secondary ? 5 : 6;
+            for (int i = 0; i < wraps; i++)
+                Part("TsukaWrap", assembly, new Vector3(0f, 0f, (secondary ? -.06f : -.08f) + i * (secondary ? .03f : .037f)),
+                    secondary ? new Vector3(.034f, .042f, .008f) : new Vector3(.036f, .046f, .008f), Rubber);
+            CylinderPart("SwordGuard", assembly, new Vector3(0f, 0f, guardZ),
+                secondary ? new Vector3(.085f, .006f, .095f) : new Vector3(.10f, .007f, .12f), brass, 12)
+                .localRotation = Quaternion.Euler(90f, 0f, 0f);
+            Part("BladeCollar", assembly, new Vector3(0f, 0f, guardZ + .025f), new Vector3(.025f, .045f, .035f), brass);
+            float start = secondary ? .10f : .15f, length = secondary ? .48f : .78f;
+            float curve = secondary ? .025f : Ninja ? .020f : .045f;
+            MeshPart(secondary ? "ShortSwordBlade" : "CurvedKatanaBlade", assembly, Vector3.zero, Vector3.one,
+                blade, CurvedBladeMesh(secondary, start, length, secondary ? .026f : .034f, secondary ? .010f : .011f, curve));
+            CollapseVisuals(assembly, secondary ? "Beveled wakizashi" : "Curved beveled gunto");
+        }
+
+        private static Mesh CurvedBladeMesh(bool secondary, float start, float length, float width, float thickness, float curve)
+        {
+            string key = "Blade_" + secondary + "_" + start + "_" + length + "_" + width + "_" + thickness + "_" + curve;
+            return CachedDetail(key, () =>
+            {
+                const int segments = 8;
+                var rings = new Vector3[segments + 1][];
+                for (int ring = 0; ring <= segments; ring++)
+                {
+                    float t = ring / (float)segments;
+                    float taper = ring == segments ? .025f : 1f - .30f * Mathf.Pow(t, 4f);
+                    float y = curve * t * t, z = start + length * t;
+                    rings[ring] = new[]
+                    {
+                        new Vector3(-thickness * .5f * taper, y, z),
+                        new Vector3(0f, y + width * .5f * taper, z),
+                        new Vector3(thickness * .5f * taper, y, z),
+                        new Vector3(0f, y - width * .5f * taper, z)
+                    };
+                }
+                var vertices = new List<Vector3>(); var normals = new List<Vector3>();
+                var uvs = new List<Vector2>(); var triangles = new List<int>();
+                for (int ring = 0; ring < segments; ring++)
+                    for (int side = 0; side < 4; side++)
+                    {
+                        int next = (side + 1) % 4;
+                        Vector3 mid = (rings[ring][side] + rings[ring][next] + rings[ring + 1][side] + rings[ring + 1][next]) * .25f;
+                        Vector3 center = new Vector3(0f, curve * Mathf.Pow((ring + .5f) / segments, 2f), start + length * (ring + .5f) / segments);
+                        AddQuad(vertices, normals, uvs, triangles, rings[ring][side], rings[ring + 1][side],
+                            rings[ring + 1][next], rings[ring][next], mid - center);
+                    }
+                Vector3 startCenter = new Vector3(0f, 0f, start), tipCenter = new Vector3(0f, curve, start + length);
+                for (int side = 0; side < 4; side++)
+                {
+                    int next = (side + 1) % 4;
+                    AddTriangle(vertices, normals, uvs, triangles, startCenter, rings[0][next], rings[0][side], Vector3.back);
+                    AddTriangle(vertices, normals, uvs, triangles, tipCenter, rings[segments][side], rings[segments][next], Vector3.forward);
+                }
+                return FinishDetail(secondary ? "Wakizashi diamond section" : "Curved katana diamond section", vertices, normals, uvs, triangles);
+            });
+        }
+
+        private void BuildOfficerDetails(Transform chest, Transform head, Material cloth, Material brass, Material leather)
+        {
+            bool hasegawa = _encounter == EnemyEncounter.Hasegawa;
+            var dark = CastSurface(cloth, "OfficerDarkTrim", new Color(.20f, .22f, .17f));
+            var cap = Anchor("OfficerCapDetails", head, Vector3.zero);
+            CylinderPart("OfficerCapBand", cap, new Vector3(0f, .105f, .005f), new Vector3(.245f, .018f, .225f), dark, 16);
+            Part("OfficerCapBrim", cap, new Vector3(0f, .07f, .12f), new Vector3(.215f, .018f, .12f), Rubber);
+            Part("OfficerCapBadge", cap, new Vector3(0f, .145f, .127f), new Vector3(.045f, .055f, .018f), brass, PrimitiveType.Sphere);
+            CollapseVisuals(cap, "Officer cap band and badge");
+
+            var uniform = Anchor("OfficerUniformDetails", chest, Vector3.zero);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Part("OfficerCollarTab", uniform, new Vector3(side * .085f, .025f, .17f), new Vector3(.055f, .07f, .018f), dark);
+                Part("CollarRankMark", uniform, new Vector3(side * .085f, .025f, .182f), new Vector3(.036f, .012f, .008f), brass);
+            }
+            int buttons = hasegawa ? 4 : 2;
+            for (int i = 0; i < buttons; i++)
+                CylinderPart("UniformButton", uniform, new Vector3(0f, -.055f - i * .055f, .205f),
+                    new Vector3(.022f, .004f, .022f), brass, 8).localRotation = Quaternion.Euler(90f, 0f, 0f);
+            if (hasegawa)
+            {
+                Part("OfficerCrossStrap", uniform, new Vector3(-.025f, -.15f, .19f), new Vector3(.055f, .53f, .026f), leather)
+                    .localRotation = Quaternion.Euler(0f, 0f, -25f);
+                for (int ribbon = 0; ribbon < 3; ribbon++)
+                    Part("MedalRibbon", uniform, new Vector3(.075f + ribbon * .035f, -.055f, .213f),
+                        new Vector3(.028f, .045f, .012f), ribbon == 1 ? dark : Surface("RibbonRed", new Color(.42f, .07f, .045f)));
+            }
+            CollapseVisuals(uniform, hasegawa ? "Hasegawa dress uniform" : "Officer collar and buttons");
+
+            var belt = Anchor("OfficerBeltDetails", _hips ?? chest, Vector3.zero);
+            Part("OfficerBeltBuckle", belt, new Vector3(0f, .04f, .158f), new Vector3(.075f, .055f, .025f), brass);
+            if (hasegawa)
+            {
+                Part("OfficerHolster", belt, new Vector3(.22f, -.13f, .025f), new Vector3(.09f, .24f, .10f), leather)
+                    .localRotation = Quaternion.Euler(0f, 0f, -8f);
+                Part("HolsterFlap", belt, new Vector3(.22f, -.025f, .085f), new Vector3(.10f, .07f, .025f), dark);
+            }
+            CollapseVisuals(belt, "Officer belt and holster");
+        }
+
+        private void BuildDuelPistol(Transform hand, Material steel, Material leather, Material brass)
+        {
+            _duelPistol = Anchor("DuelPistol", hand, Vector3.zero);
+            var details = Anchor("DuelPistolMachinedDetails", _duelPistol, Vector3.zero);
+            Part("PistolReceiver", details, new Vector3(0f, .025f, .09f), new Vector3(.055f, .05f, .18f), steel);
+            Part("PistolSlide", details, new Vector3(0f, .055f, .095f), new Vector3(.052f, .025f, .17f), steel);
+            Part("PistolGrip", details, new Vector3(0f, -.055f, .02f), new Vector3(.04f, .12f, .055f), leather)
+                .localRotation = Quaternion.Euler(-16f, 0f, 0f);
+            TubeZ(details, "PistolBarrel", new Vector3(0f, .025f, .145f), .025f, .11f, steel, 12);
+            Part("EjectionPort", details, new Vector3(.029f, .047f, .085f), new Vector3(.008f, .022f, .055f), Rubber);
+            Part("PistolHammer", details, new Vector3(0f, .055f, -.005f), new Vector3(.025f, .045f, .025f), steel)
+                .localRotation = Quaternion.Euler(-20f, 0f, 0f);
+            Part("RearSight", details, new Vector3(0f, .077f, .025f), new Vector3(.035f, .018f, .018f), steel);
+            Part("FrontSight", details, new Vector3(0f, .075f, .175f), new Vector3(.012f, .020f, .015f), steel);
+            RodBetween(details, "TriggerGuardFront", new Vector3(0f, -.015f, .09f), new Vector3(0f, -.065f, .08f), .007f, steel);
+            RodBetween(details, "TriggerGuardBase", new Vector3(0f, -.065f, .08f), new Vector3(0f, -.07f, .035f), .007f, steel);
+            RodBetween(details, "Trigger", new Vector3(0f, -.015f, .055f), new Vector3(0f, -.05f, .06f), .006f, brass);
+            for (int side = -1; side <= 1; side += 2)
+                CylinderPart("GripScrew", details, new Vector3(side * .023f, -.055f, .025f),
+                    new Vector3(.012f, .002f, .012f), brass, 8).localRotation = Quaternion.Euler(0f, 0f, 90f);
+            CollapseVisuals(details, "Hasegawa machined duel pistol");
+            Muzzle = Anchor("DuelMuzzle", _duelPistol, new Vector3(0f, .025f, .20f));
+            Part("DuelMuzzleBore", Muzzle, Vector3.zero, new Vector3(.025f, .025f, .008f), Rubber);
+            _duelPistol.gameObject.SetActive(false);
         }
 
         public void Fire() { _recoil = 1f; }
