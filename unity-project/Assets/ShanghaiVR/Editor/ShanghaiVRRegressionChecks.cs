@@ -50,6 +50,13 @@ namespace ShanghaiVR.EditorTools
             type.GetMethod("Invalidate").Invoke(hand, null);
             Sample(true, false);
             Require(!Flag("Ready") && !Flag("GripReleased"), "Disconnect/reconnect replayed an old release.");
+            type.GetMethod("Invalidate").Invoke(hand, null);
+            sample.Invoke(hand, new object[] { false, false, false, false, false, Vector2.zero, true });
+            sample.Invoke(hand, new object[] { false, true, false, false, false, Vector2.zero, true });
+            sample.Invoke(hand, new object[] { false, true, false, false, false, Vector2.zero, false });
+            Require(Flag("SecondarySampleLost"), "Missing grip did not identify the invalidated B/Y hold.");
+            sample.Invoke(hand, new object[] { false, true, false, false, false, Vector2.zero, false });
+            Require(!Flag("SecondarySampleLost"), "B/Y cancellation repeated and can suppress the other hand.");
             Debug.Log("PICO_HAND_INPUT_EDGES_SUCCESS");
         }
 

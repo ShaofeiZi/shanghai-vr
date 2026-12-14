@@ -182,6 +182,7 @@ namespace ShanghaiVR
             public bool Trigger;
             public bool Grip;
             public bool GripSampleValid;
+            public bool SecondarySampleLost;
             public bool Secondary;
             public bool PrimaryPressed;
             public bool SecondaryPressed;
@@ -200,7 +201,7 @@ namespace ShanghaiVR
             {
                 Ready = Trigger = Grip = Secondary = PrimaryPressed = SecondaryPressed = TriggerPressed =
                     GripPressed = GripReleased = StickPressed = false;
-                GripSampleValid = false;
+                GripSampleValid = SecondarySampleLost = false;
                 _primary = _secondary = _trigger = _grip = _stickClick = false;
                 Stick = Vector2.zero;
             }
@@ -236,9 +237,12 @@ namespace ShanghaiVR
                 bool stickClick, Vector2 stick, bool gripValid)
             {
                 PrimaryPressed = SecondaryPressed = TriggerPressed = GripPressed = GripReleased = StickPressed = false;
+                SecondarySampleLost = false;
                 if (!gripValid)
                 {
+                    bool heldSecondary = Secondary;
                     Invalidate();
+                    SecondarySampleLost = heldSecondary;
                     return; // Unknown is not a release; require a fresh neutral sample before rearming.
                 }
                 GripSampleValid = true;
@@ -788,6 +792,13 @@ namespace ShanghaiVR
         {
             // A real disconnect is handled by RefreshSafety. Non-XR Editor fixtures have no hand device.
             if (_leftInput.Tracked && !_leftInput.GripSampleValid) CancelLeftGrenade();
+            // Cancel only a gesture whose held B/Y state was invalidated, and only on that frame.
+            // A grip loss on the other, non-participating hand must not suppress a valid B/Y release.
+            if (_leftInput.SecondarySampleLost || _rightInput.SecondarySampleLost)
+            {
+                _secondaryDownAt = -1f;
+                _secondaryLongUsed = false;
+            }
         }
 
         private bool DispatchStickClick()

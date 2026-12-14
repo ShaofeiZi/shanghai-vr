@@ -928,22 +928,46 @@ namespace ShanghaiVR.EditorTools
             var sampledType = sampledHand.GetType();
             sampledType.GetField("Tracked").SetValue(sampledHand, true);
             var sampleValues = sampledType.GetMethod("SampleValues");
-            void SampleGrip(bool held, bool valid)
+            void SampleGrip(bool held, bool valid, bool secondary = false)
             {
-                sampleValues.Invoke(sampledHand, new object[] { false, false, false, held, false, Vector2.zero, valid });
+                sampleValues.Invoke(sampledHand, new object[] { false, secondary, false, held, false, Vector2.zero, valid });
                 sampledField.SetValue(p, sampledHand);
                 InvokePlayer(p, "CancelInvalidLeftGripSample");
                 if ((bool)sampledType.GetField("Ready").GetValue(sampledHand))
                     InvokePlayer(p, "UpdateLeftGrenadeFromPose", left, (bool)sampledType.GetField("Grip").GetValue(sampledHand),
                         (bool)sampledType.GetField("GripPressed").GetValue(sampledHand), (bool)sampledType.GetField("GripReleased").GetValue(sampledHand));
             }
-            SampleGrip(false, true); SampleGrip(true, true);
+            SampleGrip(false, true); SampleGrip(true, true, true);
             Require(p.LeftGrenadeHeld, "Sampled grip did not acquire a grenade.");
             int sampledProjectiles = ActiveFriendlyProjectiles(p);
-            SampleGrip(false, false); SampleGrip(true, true); SampleGrip(false, true);
+            InvokePlayer(p, "HandleSecondaryInput", true, 40f);
+            SampleGrip(false, false, true);
+            bool phantomPause = (bool)InvokePlayer(p, "HandleSecondaryInput", false, 40.1f);
+            Require(!phantomPause && p.Sim.Phase == GamePhase.Playing,
+                "Missing grip sample turned the cleared B/Y state into a short-release pause.");
+            SampleGrip(true, true); SampleGrip(false, true);
             Require(!p.LeftGrenadeHeld && p.Sim.GrenadeCount == stock && ActiveFriendlyProjectiles(p) == sampledProjectiles,
                 "Hold -> missing sample -> held -> release threw or consumed the stale grenade.");
-            Note("PASS 缺样取消：真实输入边沿与取消钩子，不把未知握把样本当松手，不扣库存。");
+            var rightField = typeof(VRPlayerController).GetField("_rightInput", BindingFlags.Instance | BindingFlags.NonPublic);
+            object rightHand = rightField.GetValue(p);
+            var rightType = rightHand.GetType();
+            rightType.GetField("Tracked").SetValue(rightHand, true);
+            void SampleRightPause(bool held)
+            {
+                rightType.GetMethod("SampleValues").Invoke(rightHand,
+                    new object[] { false, held, false, false, false, Vector2.zero, true });
+                rightField.SetValue(p, rightHand);
+            }
+            SampleRightPause(false); SampleRightPause(true);
+            InvokePlayer(p, "HandleSecondaryInput", true, 45f);
+            SampleGrip(false, false);
+            SampleRightPause(false);
+            InvokePlayer(p, "CancelInvalidLeftGripSample");
+            bool validPause = (bool)InvokePlayer(p, "HandleSecondaryInput", false, 45.1f);
+            Require(validPause && p.Sim.Phase == GamePhase.Paused,
+                "An unrelated missing left grip suppressed a valid right-hand B release.");
+            p.TogglePause();
+            Note("PASS 缺样取消：未知握把不出雷、不假放开B/Y，另一手有效暂停仍能分派，库存不变。");
             InvokePlayer(p, "UpdateLeftGrenadeFromPose", left, true, true, false);
             Require(p.LeftGrenadeHeld && p.LeftGrenadePreviewCount > 2 && !p.LeftGrenadeBlocked,
                 "Left grip did not acquire a grenade with a visible ballistic preview.");
