@@ -33,8 +33,8 @@ namespace ShanghaiVR
         private readonly List<Transform> _wheels = new List<Transform>();
         public Transform Muzzle { get; private set; }
         public bool Vehicle => _role == EnemyRole.Tank || _role == EnemyRole.ArmoredCar;
-        public Vector3 BodyScale => _encounter == EnemyEncounter.BladeOfficer ? new Vector3(1.36f, .98f, 1.24f)
-            : _encounter == EnemyEncounter.BioLeader ? new Vector3(1.14f, 1.04f, 1.12f) : Vector3.one;
+        public Vector3 BodyScale => _encounter == EnemyEncounter.BladeOfficer ? new Vector3(1.06f, 1.04f, 1.06f)
+            : _encounter == EnemyEncounter.BioLeader ? new Vector3(1.08f, 1.06f, 1.08f) : Vector3.one;
         private bool Swordsman => _role == EnemyRole.Ronin || _encounter == EnemyEncounter.SwordMaster;
         private bool Ninja => _role == EnemyRole.Ninja || _encounter == EnemyEncounter.Hattori;
         private bool Bio => _encounter == EnemyEncounter.BioSoldier || _encounter == EnemyEncounter.BioLeader;
@@ -124,7 +124,7 @@ namespace ShanghaiVR
 
         private Color CoatColor => _encounter == EnemyEncounter.Hattori ? new Color(.88f, .12f, .095f)
             : Ninja ? new Color(.17f, .28f, .44f)
-            : Swordsman ? new Color(.79f, .86f, .90f)
+            : Swordsman ? new Color(.64f, .70f, .76f)
             : _encounter == EnemyEncounter.Hasegawa ? new Color(.74f, .68f, .51f)
             : _encounter == EnemyEncounter.Kameda ? new Color(.46f, .50f, .54f)
             : _encounter == EnemyEncounter.BladeOfficer ? new Color(.73f, .65f, .42f)
@@ -171,11 +171,21 @@ namespace ShanghaiVR
                         for (int n = 0; n < triangles.Length; n += 3)
                         {
                             int a = triangles[n], b = triangles[n + 1], c = triangles[n + 2];
+                            float avgY = (vertices[a].y + vertices[b].y + vertices[c].y) / 3f;
+                            float avgZ = (vertices[a].z + vertices[b].z + vertices[c].z) / 3f;
+                            bool isUniform = sub < materials.Length && Named(materials[sub], "UniformCloth");
+                            bool isLeather = sub < materials.Length && Named(materials[sub], "LeatherGear");
+                            bool isBrass = sub < materials.Length && Named(materials[sub], "UniformBrass");
                             bool hat = sub < materials.Length && (Named(materials[sub], "HelmetMetal") ||
                                 vertices[a].y > 1.60f && vertices[b].y > 1.60f && vertices[c].y > 1.60f &&
-                                (Named(materials[sub], "UniformCloth") || Named(materials[sub], "LeatherGear") || Named(materials[sub], "UniformBrass")));
-                            if (hat || Bio && sub < materials.Length && Named(materials[sub], "UniformBrass")) continue;
-                            bool lower = sub == uniform && (vertices[a].y + vertices[b].y + vertices[c].y) / 3f < .96f;
+                                (isUniform || isLeather || isBrass));
+                            // Strip military Y-straps, ammo pouches, waist belt, canteen (keep boots y < 0.36m),
+                            // military haversack backpack & rolled blanket (z < -0.1135m, y > 1.05m), and belt buckle.
+                            bool militaryRig = (isLeather && avgY > .36f)
+                                || (isUniform && avgY > 1.05f && avgZ < -.1135f)
+                                || isBrass;
+                            if (hat || militaryRig) continue;
+                            bool lower = sub == uniform && avgY < .96f;
                             var target = lower ? trousers : retained;
                             target.Add(a); target.Add(b); target.Add(c);
                         }
@@ -240,24 +250,34 @@ namespace ShanghaiVR
             foreach (var renderer in _root.GetComponentsInChildren<Renderer>(true)) renderer.enabled = false;
             var body = Anchor("VehicleChassis", _root, Vector3.zero);
             bool tank = _role == EnemyRole.Tank;
+            // Authentic 1937-1940 IJA weathered 3-tone khaki-olive / earth-brown / ochre disruptive armor palette
             var armor = Scanned(metalSource, tank ? "ChiHaScannedArmor" : "ArmoredCarScannedArmor",
-                tank ? new Color(.55f, .59f, .39f) : new Color(.48f, .54f, .46f), .48f, .70f);
-            var steel = Scanned(gunSource, "VehicleMachinedSteel", new Color(.65f, .69f, .66f), .82f, .43f);
-            var trackSteel = Scanned(metalSource, "VehicleTrackSteel", new Color(.29f, .32f, .29f), .72f, .78f);
-            var mud = Scanned(leatherSource, "VehicleCakedMud", new Color(.31f, .25f, .17f), 0f, .96f);
-            var wood = Scanned(woodSource, "VehicleToolWood", new Color(.48f, .34f, .19f), 0f, .76f);
+                tank ? new Color(.31f, .33f, .22f) : new Color(.29f, .31f, .28f), .28f, .82f);
+            var camoBrown = Scanned(metalSource, "VehicleCamoBrown", new Color(.29f, .21f, .14f), .20f, .86f);
+            var camoOchre = Scanned(metalSource, "VehicleCamoOchre", new Color(.44f, .37f, .22f), .18f, .84f);
+            var steel = Scanned(gunSource, "VehicleMachinedSteel", new Color(.42f, .44f, .43f), .78f, .48f);
+            var trackSteel = Scanned(metalSource, "VehicleTrackSteel", new Color(.21f, .23f, .21f), .68f, .80f);
+            var mud = Scanned(leatherSource, "VehicleCakedMud", new Color(.27f, .22f, .15f), 0f, .96f);
+            var wood = Scanned(woodSource, "VehicleToolWood", new Color(.42f, .29f, .16f), 0f, .78f);
             var hull = Anchor("SlopedHullDetails", body, Vector3.zero);
             MeshPart("ArmoredHull", hull, Vector3.zero, Vector3.one, armor, VehicleHullMesh(tank));
 
-            // Layered front armor: the sloped plate, driver's hatch and periscope remain separate silhouettes.
+            // Layered front armor: sloped glacis, disruptive camo plates, bow ball-mount MG, driver hatch & periscope
             var glacis = Anchor("SlopedGlacisAssembly", hull, new Vector3(0f, 1.03f, 1.47f));
             glacis.localRotation = Quaternion.Euler(-25f, 0f, 0f);
             Part("SlopedFrontPlate", glacis, Vector3.zero, new Vector3(1.98f, .12f, .95f), armor);
+            Part("GlacisCamoPatch", glacis, new Vector3(.44f, .062f, -.04f), new Vector3(.88f, .018f, .72f), camoBrown);
             Part("DriverHatch", glacis, new Vector3(-.40f, .079f, .015f), new Vector3(.56f, .045f, .43f), trackSteel);
             Part("DriverHatchRim", glacis, new Vector3(-.40f, .105f, .015f), new Vector3(.49f, .018f, .36f), steel);
             Part("DriverPeriscope", glacis, new Vector3(-.40f, .17f, .07f), new Vector3(.22f, .11f, .10f), trackSteel);
             Part("PeriscopeGlass", glacis, new Vector3(-.40f, .17f, .124f), new Vector3(.15f, .052f, .012f),
-                Surface("OpticsGlass", new Color(.12f, .22f, .22f), .45f));
+                Surface("OpticsGlass", new Color(.10f, .18f, .20f), .45f));
+            if (tank)
+            {
+                // Iconic Type 97 Chi-Ha right-glacis 7.7mm hull machine-gun ball mount
+                Part("BowMgMount", glacis, new Vector3(.48f, .10f, .12f), new Vector3(.26f, .20f, .22f), trackSteel, PrimitiveType.Sphere);
+                TubeZ(glacis, "BowMgBarrel", new Vector3(.48f, .10f, .42f), .055f, .46f, steel, 10);
+            }
             for (int bolt = 0; bolt < 6; bolt++)
                 CylinderPart("GlacisBolt", glacis, new Vector3(-.82f + bolt * .328f, .073f, -.34f),
                     new Vector3(.042f, .010f, .042f), steel, 6);
@@ -272,16 +292,22 @@ namespace ShanghaiVR
             }
             for (int side = -1; side <= 1; side += 2)
             {
-                // Overlapping side plates and seams read as bolted armor rather than a single box.
+                // Overlapping bolted side armor plates with authentic disruptive IJA camouflage breakup
                 for (int panel = 0; panel < 4; panel++)
                 {
                     float z = -1.28f + panel * .84f;
+                    var panelMat = (panel + (side > 0 ? 1 : 0)) % 3 == 0 ? camoBrown :
+                        (panel + (side > 0 ? 1 : 0)) % 3 == 1 ? armor : camoOchre;
                     Part("SideArmorPanel", hull, new Vector3(side * 1.035f, .83f, z),
-                        new Vector3(.045f, .43f, .78f), armor);
+                        new Vector3(.045f, .43f, .78f), panelMat);
                     Part("PanelSeam", hull, new Vector3(side * 1.061f, .83f, z + .385f),
                         new Vector3(.012f, .39f, .018f), trackSteel);
                 }
                 Part("Fender", hull, new Vector3(side * 1.13f, 1.02f, 0f), new Vector3(.52f, .1f, 3.95f), armor);
+                Part("FenderStowageBox", hull, new Vector3(side * 1.16f, 1.19f, -.55f),
+                    new Vector3(.34f, .26f, .88f), side > 0 ? camoBrown : trackSteel);
+                Part("FenderStowageLatch", hull, new Vector3(side * 1.34f, 1.20f, -.55f),
+                    new Vector3(.02f, .10f, .08f), steel);
                 Part("FenderRolledEdge", hull, new Vector3(side * 1.37f, .985f, 0f),
                     new Vector3(.035f, .10f, 3.91f), trackSteel);
                 for (int bolt = 0; bolt < 8; bolt++)
@@ -399,27 +425,49 @@ namespace ShanghaiVR
             for (int side = -1; side <= 1; side += 2)
             {
                 Part("TurretCheekPlate", turretDetail, new Vector3(side * (tank ? .72f : .61f), -.05f, .17f),
-                    new Vector3(.055f, .36f, .50f), armor).localRotation = Quaternion.Euler(0f, side * 8f, 0f);
+                    new Vector3(.055f, .36f, .50f), side > 0 ? camoBrown : camoOchre).localRotation = Quaternion.Euler(0f, side * 8f, 0f);
                 for (int rivet = 0; rivet < 4; rivet++)
                     CylinderPart("TurretRivet", turretDetail, new Vector3(side * (tank ? .77f : .65f), -.19f + rivet * .12f, -.22f),
                         new Vector3(.042f, .010f, .042f), steel, 6).localRotation = Quaternion.Euler(0f, 0f, 90f);
                 RodBetween(turretDetail, "TurretLiftingEye", new Vector3(side * .48f, .20f, -.54f),
                     new Vector3(side * .48f, .30f, -.54f), .025f, trackSteel);
             }
+            if (tank)
+            {
+                // Iconic Type 97 Chi-Ha horseshoe radio handrail antenna wrapping the turret crown
+                const int railSegs = 10;
+                Vector3 prevRail = Vector3.zero;
+                for (int r = 0; r <= railSegs; r++)
+                {
+                    float a = Mathf.Lerp(-Mathf.PI * 0.72f, Mathf.PI * 0.72f, r / (float)railSegs);
+                    Vector3 pt = new Vector3(Mathf.Sin(a) * .92f, .38f, -Mathf.Cos(a) * .88f - .04f);
+                    if (r > 0) RodBetween(turretDetail, "ChiHaRadioRail", prevRail, pt, .028f, trackSteel);
+                    if (r % 2 == 0)
+                    {
+                        Vector3 basePt = new Vector3(Mathf.Sin(a) * .72f, .22f, -Mathf.Cos(a) * .68f - .04f);
+                        RodBetween(turretDetail, "RadioRailBracket", basePt, pt, .024f, steel);
+                    }
+                    prevRail = pt;
+                }
+            }
             CollapseVisuals(turretDetail, tank ? "Chi-Ha faceted turret" : "Armored car octagonal turret");
 
             _barrel = Anchor("RecoilAssembly", _turret, new Vector3(0f, -.04f, .67f));
             _barrelRest = _barrel.localPosition;
             var barrelDetail = Anchor("GunStaticDetails", _barrel, Vector3.zero);
-            TubeZ(barrelDetail, "GunMantlet", new Vector3(0f, 0f, .055f), tank ? .25f : .16f, tank ? .30f : .20f, trackSteel, 16);
+            Part("ArmoredMantletShield", barrelDetail, new Vector3(0f, 0f, .04f),
+                new Vector3(tank ? .64f : .36f, tank ? .34f : .22f, .16f), camoBrown);
+            TubeZ(barrelDetail, "GunMantlet", new Vector3(0f, 0f, .08f), tank ? .26f : .16f, tank ? .32f : .20f, trackSteel, 16);
             TubeZ(barrelDetail, tank ? "TankCannon" : "VehicleMachineGun",
-                new Vector3(0f, 0f, tank ? 1.02f : .65f), tank ? .20f : .10f, tank ? 2.04f : 1.30f, steel, 16);
-            TubeZ(barrelDetail, "BarrelReinforcement", new Vector3(0f, 0f, tank ? .34f : .20f),
-                tank ? .27f : .15f, tank ? .55f : .24f, trackSteel, 16);
+                new Vector3(0f, 0f, tank ? 1.02f : .65f), tank ? .18f : .10f, tank ? 2.04f : 1.30f, steel, 16);
+            TubeZ(barrelDetail, "BarrelReinforcement", new Vector3(0f, 0f, tank ? .36f : .20f),
+                tank ? .26f : .15f, tank ? .58f : .24f, trackSteel, 16);
             if (tank)
             {
-                TubeZ(barrelDetail, "CannonMuzzleCollar", new Vector3(0f, 0f, 1.94f), .225f, .18f, trackSteel, 16);
-                Part("CannonSight", barrelDetail, new Vector3(.14f, .14f, .26f), new Vector3(.045f, .16f, .12f), steel);
+                // Under-barrel hydraulic recoil recuperator + soot-darkened muzzle ring
+                TubeZ(barrelDetail, "RecoilRecuperator", new Vector3(0f, -.14f, .44f), .12f, .72f, trackSteel, 12);
+                TubeZ(barrelDetail, "CannonMuzzleCollar", new Vector3(0f, 0f, 1.96f), .225f, .18f, trackSteel, 16);
+                Part("CannonSight", barrelDetail, new Vector3(.15f, .14f, .26f), new Vector3(.045f, .16f, .12f), steel);
             }
             else
             {
@@ -799,86 +847,45 @@ namespace ShanghaiVR
             var weapon = Find(_root, "WeaponMount");
             Muzzle = Find(_root, "MuzzlePoint");
             DressImportedBody(out var cloth, out var skin);
-            var coat = BladeUser ? CastSurface(cloth, Ninja ? "NinjaCoat" + _encounter :
-                Swordsman ? "SwordsmanCoat" : "OfficerCoat" + _encounter, CoatColor) : Cloth;
+            bool dedicatedSculpt = cloth == null;
             var eliteSteel = Scanned(FindImportedMaterial("EnemyGunSteel") ?? FindImportedMaterial("HelmetMetal"),
                 "EliteMachinedSteel", new Color(.62f, .66f, .65f), .84f, .40f);
             var eliteBrass = Scanned(FindImportedMaterial("UniformBrass"), "EliteAgedBrass", new Color(.68f, .49f, .19f), .76f, .46f);
-            var eliteLeather = Scanned(FindImportedMaterial("LeatherGear"), "EliteLeatherGear", new Color(.52f, .40f, .29f), 0f, .72f);
-            var polishedBlade = Scanned(FindImportedMaterial("EnemyGunSteel"), "PolishedBlade", new Color(.82f, .87f, .90f), .94f, .20f);
-            // Standard infantry collar, belt, pouches & face features are now sculpted into soldier.glb/officer.glb.
-            // Original footage: pale crossed jackets / dark hakama for traditional swordsmen.
-            if (Swordsman)
+            var eliteLeather = Scanned(FindImportedMaterial("LeatherGear"), "EliteLeatherGear", new Color(.30f, .21f, .14f), 0f, .72f);
+            var polishedBlade = Scanned(FindImportedMaterial("EnemyGunSteel"), "PolishedBlade", new Color(.84f, .88f, .92f), .94f, .18f);
+
+            if (!dedicatedSculpt)
             {
-                for (int side = -1; side <= 1; side += 2)
-                {
-                    Part("CrossedJacket", chest, new Vector3(side * .09f, -.19f, .14f), new Vector3(.18f, .45f, .045f), coat)
-                        .localRotation = Quaternion.Euler(0f, 0f, side * 18f);
-                    Part("HakamaFold", _hips ?? chest, new Vector3(side * .105f, -.22f, .02f),
-                        new Vector3(.23f, .45f, .28f), CastSurface(cloth, "Hakama", new Color(.16f, .20f, .23f)));
-                }
-                Part("Obi", _hips ?? chest, new Vector3(0f, .04f, 0f), new Vector3(.40f, .075f, .29f), Rubber);
-                Part("HairCrown", head, new Vector3(0f, .14f, .01f), new Vector3(.235f, .11f, .23f), Rubber, PrimitiveType.Sphere);
-                Part("Topknot", head, new Vector3(0f, .215f, -.025f), new Vector3(.07f, .11f, .10f), Rubber, PrimitiveType.Capsule);
-                if (_encounter == EnemyEncounter.SwordMaster) BuildSwordMasterLayers(chest, head, coat, cloth, eliteBrass);
+                var coat = BladeUser ? CastSurface(cloth, Ninja ? "NinjaCoat" + _encounter :
+                    Swordsman ? "SwordsmanCoat" : "OfficerCoat" + _encounter, CoatColor) : Cloth;
+                if (Swordsman && _encounter == EnemyEncounter.SwordMaster)
+                    BuildSwordMasterLayers(chest, head, coat, cloth, eliteBrass);
+                if (Bio) BuildBioEquipment(chest, head, cloth, skin, eliteSteel, eliteBrass);
+                if (!BladeUser && !Bio && (_role == EnemyRole.Officer || _role == EnemyRole.Boss))
+                    BuildOfficerDetails(chest, head, cloth, eliteBrass, eliteLeather);
+                if (Ninja) BuildNinjaLayers(chest, head, coat, cloth, eliteSteel, eliteBrass);
             }
-            if (_encounter == EnemyEncounter.BladeOfficer)
-            {
-                // Authentic officer brass epaulettes & sash instead of primitive belly sphere.
-                Part("OfficerShoulder_L", chest, new Vector3(-.25f, .09f, 0f), new Vector3(.12f, .035f, .21f), Brass);
-                Part("OfficerShoulder_R", chest, new Vector3(.25f, .09f, 0f), new Vector3(.12f, .035f, .21f), Brass);
-                Part("OfficerSash", _hips ?? chest, new Vector3(0f, .045f, 0f), new Vector3(.41f, .07f, .30f), Leather);
-            }
-            if (Bio) BuildBioEquipment(chest, head, cloth, skin, eliteSteel, eliteBrass);
-            if (_role == EnemyRole.Grenadier || _role == EnemyRole.Suicide)
-                for (int i = -1; i <= 1; i++)
-                {
-                    Part("GrenadeBody", chest, new Vector3(i * .13f, -.11f, .23f), new Vector3(.075f, .115f, .075f), Steel, PrimitiveType.Cylinder);
-                    Part("GrenadeHandle", chest, new Vector3(i * .13f, .02f, .23f), new Vector3(.035f, .11f, .035f), Leather);
-                }
-            if (!BladeUser && !Bio && (_role == EnemyRole.Officer || _role == EnemyRole.Boss))
-            {
-                Part("OfficerShoulder_L", chest, new Vector3(-.25f, .08f, 0f), new Vector3(.13f, .045f, .23f), eliteBrass);
-                Part("OfficerShoulder_R", chest, new Vector3(.25f, .08f, 0f), new Vector3(.13f, .045f, .23f), eliteBrass);
-                Part("Medals", chest, new Vector3(.13f, -.09f, .2f), new Vector3(.09f, .065f, .02f), eliteBrass);
-                BuildOfficerDetails(chest, head, cloth, eliteBrass, eliteLeather);
-            }
+
+            // Sleek receiver-mounted optical scope for Snipers (seated directly on top of Arisaka receiver).
             if (_role == EnemyRole.Sniper && weapon != null)
             {
-                Part("RifleExtension", weapon, new Vector3(0f, 0f, .56f), new Vector3(.045f, .045f, .5f), Steel);
-                Part("OpticalScope", weapon, new Vector3(0f, .13f, .18f), new Vector3(.065f, .075f, .28f), Steel);
-                Part("ScopeLens", weapon, new Vector3(0f, .13f, .325f), new Vector3(.05f, .055f, .012f),
-                    Surface("ScopeGlass", new Color(.13f, .23f, .27f), .65f));
+                CylinderPart("OpticalScope", weapon, new Vector3(0f, .058f, .14f),
+                    new Vector3(.026f, .11f, .026f), eliteSteel, 12).localRotation = Quaternion.Euler(90f, 0f, 0f);
+                Part("ScopeMountFront", weapon, new Vector3(0f, .042f, .20f), new Vector3(.018f, .024f, .014f), eliteSteel);
+                Part("ScopeMountRear", weapon, new Vector3(0f, .042f, .08f), new Vector3(.018f, .024f, .014f), eliteSteel);
+                CylinderPart("ScopeLens", weapon, new Vector3(0f, .058f, .252f),
+                    new Vector3(.022f, .005f, .022f), Surface("ScopeGlass", new Color(.14f, .26f, .30f), .65f), 12)
+                    .localRotation = Quaternion.Euler(90f, 0f, 0f);
             }
-            if (_role == EnemyRole.MachineGunner && weapon != null)
-            {
-                Part("BoxMagazine", weapon, new Vector3(.08f, -.13f, .12f), new Vector3(.20f, .23f, .16f), Steel);
-                for (int i = 0; i < 6; i++)
-                    Part("CartridgeBelt", chest, new Vector3(.12f + i * .014f, -.22f + i * .05f, .23f),
-                        new Vector3(.08f, .028f, .025f), Brass);
-            }
+
             if (BladeUser || Bio || _role == EnemyRole.Suicide)
             {
                 if (weapon != null) foreach (var renderer in weapon.GetComponentsInChildren<Renderer>(true)) renderer.enabled = false;
-                if (Ninja) BuildNinjaLayers(chest, head, coat, cloth, eliteSteel, eliteBrass);
                 if (BladeUser)
                 {
-                    // Curved 1930s Gunto / Katana held naturally upward along forearm, NEVER pointed forward like a gun!
                     BuildBladeWeapon(hand, false, polishedBlade, eliteLeather, eliteBrass);
                     if (_encounter == EnemyEncounter.SwordMaster)
                         BuildBladeWeapon(Find(_root, "Hand_L") ?? chest, true, polishedBlade, eliteLeather, eliteBrass);
-                    if (Swordsman)
-                    {
-                        var sayaRoot = Anchor("LacqueredScabbards", _hips ?? chest, Vector3.zero);
-                        Part("Saya", sayaRoot, new Vector3(-.235f, -.25f, -.035f), new Vector3(.052f, .68f, .058f), Rubber)
-                            .localRotation = Quaternion.Euler(0f, 0f, -12f);
-                        Part("SayaMouth", sayaRoot, new Vector3(-.305f, .075f, -.035f), new Vector3(.067f, .035f, .072f), eliteBrass)
-                            .localRotation = Quaternion.Euler(0f, 0f, -12f);
-                        if (_encounter == EnemyEncounter.SwordMaster)
-                            Part("ShortSaya", sayaRoot, new Vector3(.235f, -.18f, -.055f), new Vector3(.045f, .50f, .052f), Rubber)
-                                .localRotation = Quaternion.Euler(0f, 0f, 12f);
-                        CollapseVisuals(sayaRoot, "Layered sword scabbards");
-                    }
                 }
                 Muzzle = Anchor("RoleAttackOrigin", hand, new Vector3(0f, 0f, .18f));
             }
@@ -1065,25 +1072,27 @@ namespace ShanghaiVR
 
         private void BuildBladeWeapon(Transform hand, bool secondary, Material blade, Material leather, Material brass)
         {
-            var assembly = Anchor(secondary ? "WakizashiAssembly" : "KatanaAssembly", hand, new Vector3(0f, -.02f, .02f));
-            assembly.localRotation = Quaternion.Euler(secondary ? -55f : -58f, 0f, 0f);
-            float gripLength = secondary ? .18f : .24f, guardZ = secondary ? .10f : .145f;
-            Part(secondary ? "ShortSwordPommel" : "SwordPommel", assembly, new Vector3(0f, 0f, secondary ? -.10f : -.11f),
-                secondary ? new Vector3(.03f, .032f, .03f) : new Vector3(.036f, .036f, .035f), brass);
+            // Mount hilt cleanly in palm center (works across ronin.glb, boss-samurai.glb, and ninja.glb)
+            var assembly = Anchor(secondary ? "WakizashiAssembly" : "KatanaAssembly", hand,
+                new Vector3(secondary ? -.03f : .03f, -.02f, .02f));
+            assembly.localRotation = Quaternion.Euler(secondary ? -14f : -16f, secondary ? 10f : -10f, 0f);
+            float gripLength = secondary ? .18f : .26f, guardZ = secondary ? .10f : .15f;
+            Part(secondary ? "ShortSwordPommel" : "SwordPommel", assembly, new Vector3(0f, 0f, secondary ? -.10f : -.12f),
+                secondary ? new Vector3(.03f, .032f, .03f) : new Vector3(.036f, .038f, .036f), brass);
             Part(secondary ? "ShortSwordGrip" : "SwordGrip", assembly, new Vector3(0f, 0f, .01f),
                 secondary ? new Vector3(.03f, .038f, gripLength) : new Vector3(.032f, .042f, gripLength), leather);
             int wraps = secondary ? 5 : 6;
             for (int i = 0; i < wraps; i++)
-                Part("TsukaWrap", assembly, new Vector3(0f, 0f, (secondary ? -.06f : -.08f) + i * (secondary ? .03f : .037f)),
-                    secondary ? new Vector3(.034f, .042f, .008f) : new Vector3(.036f, .046f, .008f), Rubber);
+                Part("TsukaWrap", assembly, new Vector3(0f, 0f, (secondary ? -.06f : -.085f) + i * (secondary ? .03f : .038f)),
+                    secondary ? new Vector3(.034f, .042f, .008f) : new Vector3(.036f, .046f, .009f), Rubber);
             CylinderPart("SwordGuard", assembly, new Vector3(0f, 0f, guardZ),
-                secondary ? new Vector3(.085f, .006f, .095f) : new Vector3(.10f, .007f, .12f), brass, 12)
+                secondary ? new Vector3(.085f, .006f, .095f) : new Vector3(.105f, .008f, .125f), brass, 12)
                 .localRotation = Quaternion.Euler(90f, 0f, 0f);
-            Part("BladeCollar", assembly, new Vector3(0f, 0f, guardZ + .025f), new Vector3(.025f, .045f, .035f), brass);
-            float start = secondary ? .10f : .15f, length = secondary ? .48f : .78f;
-            float curve = secondary ? .025f : Ninja ? .020f : .045f;
+            Part("BladeCollar", assembly, new Vector3(0f, 0f, guardZ + .025f), new Vector3(.026f, .046f, .036f), brass);
+            float start = secondary ? .10f : .155f, length = secondary ? .50f : .84f;
+            float curve = secondary ? .028f : Ninja ? .022f : .052f;
             MeshPart(secondary ? "ShortSwordBlade" : "CurvedKatanaBlade", assembly, Vector3.zero, Vector3.one,
-                blade, CurvedBladeMesh(secondary, start, length, secondary ? .026f : .034f, secondary ? .010f : .011f, curve));
+                blade, CurvedBladeMesh(secondary, start, length, secondary ? .030f : .040f, secondary ? .011f : .013f, curve));
             CollapseVisuals(assembly, secondary ? "Beveled wakizashi" : "Curved beveled gunto");
         }
 
@@ -1274,39 +1283,31 @@ namespace ShanghaiVR
                 }
                 else if ((i < 8 || i == 11) && BladeUser)
                 {
-                    // Full dramatic samurai/officer katana charge, overhead cleave windup, and 150-degree slash!
+                    // Bind-pose-agnostic relative samurai guard, overhead windup, and diagonal cleave on top of Mixamo clips!
                     float windup = Mathf.SmoothStep(0f, 1f, _warningLevel);
                     float slash = Mathf.Sin(_recoil * Mathf.PI);
-                    if (i == 4) // UpperArm_R: swept back when running, raised overhead on windup, slashed down on strike
+                    if (i == 4) // UpperArm_R relative raise on windup & slash cleave
                     {
-                        float pitch = _moving ? -28f + Mathf.Sin(_lifePhase * 1.4f) * 14f : Mathf.Lerp(-55f, -148f, windup);
-                        pitch = Mathf.Lerp(pitch, 32f, slash);
-                        float roll = Mathf.Lerp(-26f, 22f, slash);
-                        _poseBones[i].localRotation = _restRotations[i] * Quaternion.Euler(pitch, 0f, roll);
+                        float dPitch = Mathf.Lerp(Mathf.Lerp(-12f, -72f, windup), 42f, slash);
+                        _poseBones[i].localRotation *= Quaternion.Euler(dPitch, Mathf.Lerp(-8f, -26f, slash), 0f);
                     }
-                    else if (i == 5) // ForeArm_R
+                    else if (i == 5) // ForeArm_R subtle strike extension
                     {
-                        float bendElb = Mathf.Lerp(_moving ? -42f : -58f, -12f, slash);
-                        _poseBones[i].localRotation = _restRotations[i] * Quaternion.Euler(bendElb, 0f, 0f);
+                        _poseBones[i].localRotation *= Quaternion.Euler(Mathf.Lerp(-10f, 18f, slash), 0f, 0f);
                     }
-                    else if (i == 11) // Hand_R: override legacy rifle wrist twist so blade never aims like a gun!
+                    else if (i == 11) // Hand_R wrist follow-through
                     {
-                        _poseBones[i].localRotation = _restRotations[i] * Quaternion.Euler(Mathf.Lerp(10f, 45f, slash), 0f, -15f);
-                    }
-                    else if (i == 6 || i == 7) // Left arm counter-balance / off-hand guard
-                    {
-                        float lPitch = i == 6 ? (_moving ? -45f - Mathf.Sin(_lifePhase * 1.4f) * 16f : -65f) : -58f;
-                        _poseBones[i].localRotation = _restRotations[i] * Quaternion.Euler(lPitch, 0f, i == 6 ? 18f : 0f);
+                        _poseBones[i].localRotation *= Quaternion.Euler(Mathf.Lerp(-8f, 28f, slash), 0f, 0f);
                     }
                 }
                 else if (i < 8 && Bio)
-                    _poseBones[i].localRotation = _restRotations[i] * Quaternion.Euler(i % 2 == 0 ? 12f : -8f, 0f, i < 6 ? -12f : 12f);
+                    _poseBones[i].localRotation *= Quaternion.Euler(i % 2 == 0 ? 8f : -6f, 0f, 0f);
                 else if (i < 8 && (_falling || entryBend > 0f))
                     _poseBones[i].localRotation *= Quaternion.Euler(-35f * Mathf.Max(entryBend, _falling ? 1f : 0f), 0f, 0f);
                 else if (i == 8) // Spine: dynamic tactical forward charge lean, cover peek lean, and slash torso twist
                 {
-                    float forwardLean = Bio ? 30f : _falling ? 12f : entryBend * 20f;
-                    if (BladeUser && (_charging || _moving)) forwardLean += 20f;
+                    float forwardLean = Bio ? 12f : _falling ? 12f : entryBend * 20f;
+                    if (BladeUser && (_charging || _moving)) forwardLean += 12f;
                     float slashTwist = BladeUser ? Mathf.Lerp(-18f * _warningLevel, 34f, Mathf.Sin(_recoil * Mathf.PI)) : 0f;
                     float peekRoll = _peekDir * 7.5f;
                     _poseBones[i].localRotation *= Quaternion.Euler(forwardLean + Mathf.Sin(_lifePhase) * 2.5f, slashTwist, peekRoll);

@@ -31,7 +31,12 @@ namespace ShanghaiVR.EditorTools
                 const float top = 5.8f;
                 var pos = new Vector3(side*7.4f, top, -7f-b);
                 var hit = Wall(route, pos, Vector3.right*side, 18f);
-                if (hit.HasValue) pos = route.InverseTransformPoint(hit.Value.point);
+                if (hit.HasValue)
+                {
+                    pos = route.InverseTransformPoint(hit.Value.point);
+                    // StreetBay's WallBlocker is inset 0.30m behind the visual facade piers/shutters.
+                    if (hit.Value.collider.name == "WallBlocker") pos -= Vector3.right * (side * 0.34f);
+                }
                 else
                     Block(route,"Pavement sign post",pos-Vector3.up*(top/2),new Vector3(.11f,top,.11f),wood,batch);
                 Block(route,"Projecting timber bracket",pos-Vector3.right*side*.68f,new Vector3(1.55f,.12f,.14f),wood,batch);
@@ -44,14 +49,45 @@ namespace ShanghaiVR.EditorTools
                 var start = new Vector3(0,5.6f,-7f);
                 var hit = Wall(route,start,Vector3.back,57f);
                 Vector3 centre;
-                if (hit.HasValue && hit.Value.distance>14f) centre=route.InverseTransformPoint(hit.Value.point)+Vector3.forward*.15f;
+                float w;
+                if (hit.HasValue && hit.Value.distance>14f)
+                {
+                    string hitName = hit.Value.collider.name;
+                    string parentName = hit.Value.collider.transform.parent != null ? hit.Value.collider.transform.parent.name : "";
+                    bool isBay = hitName == "WallBlocker" || parentName.StartsWith("ShikumenBay_");
+                    bool isPlasterBay = parentName.Contains("ShikumenBay_Plaster");
+                    // Sit on a solid masonry frieze/spandrel band with zero window overlap and stand proud of facade trim.
+                    float standOff = isBay ? 0.50f : 0.28f;
+                    centre = route.InverseTransformPoint(hit.Value.point) + Vector3.forward * standOff;
+                    if (isPlasterBay)
+                    {
+                        // Solid plaster attic band above 2nd-floor windows (y=6.55..8.05)
+                        centre.y = 7.22f;
+                        w = 4.6f;
+                    }
+                    else if (isBay)
+                    {
+                        // Solid spandrel fascia between 2nd & 3rd floor windows (y=6.02..6.92)
+                        centre.y = 6.46f;
+                        w = 3.4f;
+                    }
+                    else
+                    {
+                        // Solid masonry spandrel between 2nd & 3rd floor windows on Building() facades (y=5.58..6.52)
+                        centre.y = 6.05f;
+                        w = 3.5f;
+                    }
+                    foreach (float cleatX in new[] { -w * 0.34f, w * 0.34f })
+                        Block(route, "Landmark plaque mount", centre + new Vector3(cleatX, 0f, -standOff * 0.5f),
+                            new Vector3(0.14f, 0.14f, standOff), wood, batch);
+                }
                 else
                 {
                     centre = new Vector3(-6.5f,2.75f,-7.6f);
+                    w = 3.15f;
                     foreach (float side in new[]{-1.4f,1.4f})
                         Block(route,"Enamel sign standard",centre+new Vector3(side,-1.38f,0),new Vector3(.10f,2.76f,.1f),wood,batch);
                 }
-                float w = centre.y > 5 ? 6.8f : 3.15f;
                 Block(route,"Landmark plaque frame",centre,new Vector3(w,w*.25f,.12f),wood,batch);
                 Print(route,centre+Vector3.forward*.066f,new Vector2(w-.06f,w*.25f-.04f),marker,batch);
             }

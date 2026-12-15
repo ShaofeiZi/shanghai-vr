@@ -36,3 +36,5 @@ qa-unity*/
 !.env.example
 artifacts/
 __pycache__/
+art-source/cc0_human/
+art-source/external_chars/

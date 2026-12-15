@@ -3,27 +3,42 @@ using UnityEngine.Rendering;
 
 namespace ShanghaiVR
 {
+    public enum ImpactKind
+    {
+        Masonry,
+        Metal,
+        Wood,
+        Flesh,
+        Headshot
+    }
+
     // All native renderers/materials/lights are allocated once and owned by this bounded zero-GC pool.
     // Includes Battlefield-1 style multi-stage explosions (flash light + billowing fireballs + shockwave
-    // ring + rising black smoke plumes + ballistic 3D debris chunks + persistent blast crater).
+    // ring + rising black smoke plumes + ballistic 3D debris chunks + persistent blast crater),
+    // ejecting brass shell casings, and material-aware bullet impacts.
     public sealed class ShanghaiCombatEffects : System.IDisposable
     {
         public const int ProjectileCapacity = 16;
         private const int TraceCapacity = 24;
         private const int ImpactCapacity = 24;
         private const int FlashCapacity = 12;
-        private const int ExplosionPuffCapacity = 32;
-        private const int DebrisCapacity = 30;
-        private const int ShockwaveCapacity = 6;
+        private const int ExplosionPuffCapacity = 64;
+        private const int DebrisCapacity = 40;
+        private const int SparkCapacity = 36;
+        private const int ShellCapacity = 24;
+        private const int ShockwaveCapacity = 8;
         private const int CraterCapacity = 8;
+        private static readonly int TintId = Shader.PropertyToID("_Tint");
 
         private sealed class TimedVisual
         {
             public Transform Transform;
+            public MeshRenderer Renderer;
             public LineRenderer Line;
             public float Left;
             public float Duration;
             public Vector3 Scale;
+            public bool FadeTint;
         }
 
         private sealed class AnimatedPuff
@@ -32,10 +47,18 @@ namespace ShanghaiVR
             public MeshRenderer Renderer;
             public float Left;
             public float Duration;
+            public float Delay;
             public Vector3 Velocity;
+            public float Gravity;
+            public float Drag;
             public Vector3 StartScale;
             public Vector3 EndScale;
-            public float SpinSpeed;
+            public Color StartColor;
+            public Color MidColor;
+            public Color EndColor;
+            public float Roll;
+            public float RollSpeed;
+            public bool Billboard;
         }
 
         private sealed class DebrisChunk
@@ -46,9 +69,12 @@ namespace ShanghaiVR
             public Vector3 Velocity;
             public Vector3 AngularVelocity;
             public float FloorY;
+            public Vector3 BaseScale;
+            public bool Streak;
         }
 
         private readonly GameObject _root = new GameObject("Shanghai bounded combat effects");
+        private readonly MaterialPropertyBlock _mpb = new MaterialPropertyBlock();
         private readonly TimedVisual[] _traces = new TimedVisual[TraceCapacity];
         private readonly TimedVisual[] _impacts = new TimedVisual[ImpactCapacity];
         private readonly TimedVisual[] _flashes = new TimedVisual[FlashCapacity];
@@ -56,19 +82,27 @@ namespace ShanghaiVR
         private readonly AnimatedPuff[] _shockwaves = new AnimatedPuff[ShockwaveCapacity];
         private readonly TimedVisual[] _craters = new TimedVisual[CraterCapacity];
         private readonly DebrisChunk[] _debris = new DebrisChunk[DebrisCapacity];
+        private readonly DebrisChunk[] _sparks = new DebrisChunk[SparkCapacity];
+        private readonly DebrisChunk[] _shells = new DebrisChunk[ShellCapacity];
         private readonly Transform[] _projectiles = new Transform[ProjectileCapacity];
+        private readonly Transform[] _rockets = new Transform[ProjectileCapacity];
         private readonly Transform[] _stars = new Transform[ProjectileCapacity];
         private readonly LineRenderer[] _warnings = new LineRenderer[ProjectileCapacity];
         private readonly LineRenderer[] _landingRings = new LineRenderer[ProjectileCapacity];
         private readonly Light _blastLight;
         private float _blastLightLeft;
         private float _blastLightDuration;
+        private float _blastLightPeak = 22f;
 
         private readonly Material _amber;
         private readonly Material _red;
         private readonly Material _white;
         private readonly Material _silver;
         private readonly Material _debrisMat;
+        private readonly Material _grenadeMetalMat;
+        private readonly Material _grenadeWoodMat;
+        private readonly Material _sparkMat;
+        private readonly Material _brassShellMat;
         private readonly Material _mark;
         private readonly Material _fireballMat;
         private readonly Material _fireCoreMat;
@@ -103,8 +137,11 @@ namespace ShanghaiVR
         private int _flashCursor;
         private int _puffCursor;
         private int _debrisCursor;
+        private int _sparkCursor;
+        private int _shellCursor;
         private int _shockwaveCursor;
         private int _craterCursor;
+        private float _trailClock;
 
         public ShanghaiCombatEffects()
         {
@@ -112,18 +149,25 @@ namespace ShanghaiVR
             _red = CombatGeometry.MakeMaterial("effect hostile", new Color(1f, 0.16f, 0.04f), true);
             _white = CombatGeometry.MakeMaterial("effect flash", new Color(1f, 0.80f, 0.34f), true);
             _silver = CombatGeometry.MakeMaterial("effect blade slash", new Color(0.92f, 0.96f, 1.0f), true);
-            _debrisMat = CombatGeometry.MakeMaterial("effect charred debris", new Color(0.14f, 0.12f, 0.11f), false);
+            _debrisMat = CombatGeometry.MakeMaterial("effect charred debris", new Color(0.16f, 0.14f, 0.12f), false);
+            _grenadeMetalMat = CombatGeometry.MakeMaterial("effect grenade steel", new Color(0.24f, 0.27f, 0.22f), false);
+            _grenadeWoodMat = CombatGeometry.MakeMaterial("effect grenade wood", new Color(0.46f, 0.30f, 0.16f), false);
+            _sparkMat = CombatGeometry.MakeMaterial("effect shrapnel spark", new Color(1.0f, 0.78f, 0.26f), true);
+            _brassShellMat = CombatGeometry.MakeMaterial("effect brass casing", new Color(0.86f, 0.66f, 0.24f), false);
+            if (_brassShellMat.HasProperty("_Metallic")) _brassShellMat.SetFloat("_Metallic", 0.85f);
+            if (_brassShellMat.HasProperty("_Smoothness")) _brassShellMat.SetFloat("_Smoothness", 0.68f);
             _mark = CombatGeometry.MakeMaterial("effect bullet mark", new Color(0.035f, 0.03f, 0.025f), false);
 
             var smokeTex = Resources.Load<Texture2D>("ShanghaiVR/VFX/smoke-plume");
             var emberTex = Resources.Load<Texture2D>("ShanghaiVR/VFX/ember-glow");
             var scorchTex = Resources.Load<Texture2D>("ShanghaiVR/VFX/scorch-mark");
-            _fireCoreMat = MakeAtmoMaterial("effect fire core", emberTex, new Color(1.0f, 0.82f, 0.32f, 0.96f), true, 0.05f, 3070);
-            _fireballMat = MakeAtmoMaterial("effect fireball", smokeTex, new Color(1.0f, 0.42f, 0.08f, 0.92f), true, 0.08f, 3065);
-            _blastSmokeMat = MakeAtmoMaterial("effect blast smoke", smokeTex, new Color(0.14f, 0.13f, 0.13f, 0.78f), false, 0.38f, 3055);
-            _dustPuffMat = MakeAtmoMaterial("effect dust puff", smokeTex, new Color(0.58f, 0.54f, 0.48f, 0.52f), false, 0.45f, 3050);
-            _shockwaveMat = MakeAtmoMaterial("effect shockwave", emberTex, new Color(1.0f, 0.72f, 0.38f, 0.36f), true, 0.12f, 3060);
-            _craterMat = MakeAtmoMaterial("effect blast crater", scorchTex, new Color(0.06f, 0.055f, 0.05f, 0.88f), false, 0.40f, 2970);
+            // Neutral white base colors: actual per-puff thermal colors & smooth alpha fade are driven via _Tint MPB!
+            _fireCoreMat = MakeAtmoMaterial("effect fire core", emberTex, Color.white, true, 0.04f, 3075);
+            _fireballMat = MakeAtmoMaterial("effect fireball", smokeTex, Color.white, true, 0.08f, 3068);
+            _blastSmokeMat = MakeAtmoMaterial("effect blast smoke", smokeTex, Color.white, false, 0.35f, 3055);
+            _dustPuffMat = MakeAtmoMaterial("effect dust puff", smokeTex, Color.white, false, 0.42f, 3050);
+            _shockwaveMat = MakeAtmoMaterial("effect shockwave", emberTex, Color.white, true, 0.12f, 3062);
+            _craterMat = MakeAtmoMaterial("effect blast crater", scorchTex, new Color(0.05f, 0.045f, 0.04f, 0.90f), false, 0.38f, 2970);
 
             _reticleMaterial = CombatGeometry.MakeOverlayMaterial("effect reticle white", new Color(1f, 1f, 1f));
             _reticleBlockedMaterial = CombatGeometry.MakeOverlayMaterial("effect hostile", new Color(1f, .18f, .05f));
@@ -159,21 +203,59 @@ namespace ShanghaiVR
             for (int i = 0; i < FlashCapacity; i++)
                 _flashes[i] = MakeCustom("Muzzle flash", _flashMesh, _white);
             for (int i = 0; i < ExplosionPuffCapacity; i++)
-                _puffs[i] = MakePuff("Blast plume " + i, _crossQuadMesh, _blastSmokeMat);
+                _puffs[i] = MakePuff("Blast plume " + i, _flatQuadMesh, _blastSmokeMat);
             for (int i = 0; i < ShockwaveCapacity; i++)
                 _shockwaves[i] = MakePuff("Blast shockwave " + i, _ringMesh, _shockwaveMat);
             for (int i = 0; i < CraterCapacity; i++)
+            {
                 _craters[i] = MakeCustom("Blast scorch crater " + i, _flatQuadMesh, _craterMat);
+                _craters[i].FadeTint = true;
+            }
             for (int i = 0; i < DebrisCapacity; i++)
             {
                 var t = CombatGeometry.Primitive(_root.transform, "Blast debris " + i, PrimitiveType.Cube, Vector3.zero, Vector3.one * 0.08f, _debrisMat);
                 t.gameObject.SetActive(false);
-                _debris[i] = new DebrisChunk { Transform = t };
+                _debris[i] = new DebrisChunk { Transform = t, BaseScale = Vector3.one * 0.08f };
+            }
+            for (int i = 0; i < SparkCapacity; i++)
+            {
+                var t = CombatGeometry.Primitive(_root.transform, "Blast shrapnel spark " + i, PrimitiveType.Cube, Vector3.zero, new Vector3(0.022f, 0.022f, 0.38f), _sparkMat);
+                t.gameObject.SetActive(false);
+                _sparks[i] = new DebrisChunk { Transform = t, BaseScale = new Vector3(0.022f, 0.022f, 0.38f), Streak = true };
+            }
+            for (int i = 0; i < ShellCapacity; i++)
+            {
+                var t = CombatGeometry.Primitive(_root.transform, "Spent brass shell " + i, PrimitiveType.Cylinder, Vector3.zero, new Vector3(0.009f, 0.011f, 0.009f), _brassShellMat);
+                t.gameObject.SetActive(false);
+                _shells[i] = new DebrisChunk { Transform = t, BaseScale = new Vector3(0.009f, 0.011f, 0.009f) };
             }
 
             for (int i = 0; i < ProjectileCapacity; i++)
             {
-                _projectiles[i] = MakeSolid("Interceptable projectile", PrimitiveType.Sphere, _red).Transform;
+                // Real 3D M24 Stick Grenade instead of a glowing red sphere!
+                var gren = new GameObject("Interceptable stick grenade " + i).transform;
+                gren.SetParent(_root.transform, false);
+                CombatGeometry.Primitive(gren, "Wood handle", PrimitiveType.Cylinder, new Vector3(0f, -0.095f, 0f),
+                    new Vector3(0.036f, 0.11f, 0.036f), _grenadeWoodMat);
+                CombatGeometry.Primitive(gren, "Steel canister", PrimitiveType.Cylinder, new Vector3(0f, 0.065f, 0f),
+                    new Vector3(0.072f, 0.062f, 0.072f), _grenadeMetalMat);
+                CombatGeometry.Primitive(gren, "Fuse cap", PrimitiveType.Cylinder, new Vector3(0f, -0.205f, 0f),
+                    new Vector3(0.042f, 0.015f, 0.042f), _amber);
+                gren.gameObject.SetActive(false);
+                _projectiles[i] = gren;
+
+                // Dedicated finned rocket shell for bazooka projectiles
+                var rkt = new GameObject("Interceptable rocket " + i).transform;
+                rkt.SetParent(_root.transform, false);
+                CombatGeometry.Primitive(rkt, "Rocket body", PrimitiveType.Cylinder, Vector3.zero,
+                    new Vector3(0.075f, 0.18f, 0.075f), _grenadeMetalMat).localRotation = Quaternion.Euler(90f, 0f, 0f);
+                CombatGeometry.Primitive(rkt, "Rocket warhead", PrimitiveType.Sphere, new Vector3(0f, 0f, 0.18f),
+                    new Vector3(0.080f, 0.080f, 0.12f), _grenadeMetalMat);
+                CombatGeometry.Primitive(rkt, "Rocket flare", PrimitiveType.Sphere, new Vector3(0f, 0f, -0.20f),
+                    new Vector3(0.09f, 0.09f, 0.14f), _amber);
+                rkt.gameObject.SetActive(false);
+                _rockets[i] = rkt;
+
                 var star = new GameObject("Interceptable throwing star").transform;
                 star.SetParent(_root.transform, false);
                 CombatGeometry.Primitive(star, "Star blade horizontal", PrimitiveType.Cube, Vector3.zero,
@@ -376,7 +458,7 @@ namespace ShanghaiVR
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;
             go.SetActive(false);
-            return new TimedVisual { Transform = go.transform };
+            return new TimedVisual { Transform = go.transform, Renderer = renderer };
         }
 
         private static Mesh CreateStarFlashMesh()
@@ -418,59 +500,103 @@ namespace ShanghaiVR
 
         public void Tick(float dt)
         {
+            _trailClock += dt;
             TickPool(_traces, dt, false);
             TickPool(_flashes, dt, true);
             TickPool(_impacts, dt, true);
             TickPool(_craters, dt, false);
-            TickPuffs(_puffs, dt);
-            TickPuffs(_shockwaves, dt);
-            TickDebris(dt);
+            Camera cam = Camera.main;
+            Vector3 camPos = cam != null ? cam.transform.position : Vector3.zero;
+            bool hasCam = cam != null;
+            TickPuffs(_puffs, dt, camPos, hasCam);
+            TickPuffs(_shockwaves, dt, camPos, false);
+            TickDebris(_debris, dt);
+            TickDebris(_sparks, dt);
+            TickDebris(_shells, dt);
             if (_blastLightLeft > 0f)
             {
                 _blastLightLeft = Mathf.Max(0f, _blastLightLeft - dt);
                 float t = _blastLightLeft / Mathf.Max(0.01f, _blastLightDuration);
-                _blastLight.intensity = 15f * t * t;
+                _blastLight.intensity = _blastLightPeak * t * t;
                 if (_blastLightLeft <= 0f) _blastLight.gameObject.SetActive(false);
             }
             _hitLeft = Mathf.Max(0f, _hitLeft - dt);
         }
 
-        private static void TickPuffs(AnimatedPuff[] pool, float dt)
+        private void TickPuffs(AnimatedPuff[] pool, float dt, Vector3 camPos, bool allowBillboard)
         {
             for (int i = 0; i < pool.Length; i++)
             {
                 var p = pool[i];
                 if (p.Left <= 0f) continue;
+                if (p.Delay > 0f)
+                {
+                    p.Delay -= dt;
+                    if (p.Delay <= 0f) p.Transform.gameObject.SetActive(true);
+                    continue;
+                }
                 p.Left = Mathf.Max(0f, p.Left - dt);
                 if (p.Left <= 0f) { p.Transform.gameObject.SetActive(false); continue; }
                 float progress = 1f - p.Left / Mathf.Max(0.01f, p.Duration);
-                float ease = 1f - (1f - progress) * (1f - progress);
+                float ease = 1f - Mathf.Pow(1f - progress, 2.3f);
+                p.Velocity.y -= p.Gravity * dt;
                 p.Transform.position += p.Velocity * dt;
-                p.Velocity *= Mathf.Max(0f, 1f - dt * 1.6f);
+                p.Velocity *= Mathf.Max(0f, 1f - dt * p.Drag);
                 p.Transform.localScale = Vector3.Lerp(p.StartScale, p.EndScale, ease);
-                if (Mathf.Abs(p.SpinSpeed) > 0.01f)
-                    p.Transform.Rotate(0f, p.SpinSpeed * dt, 0f, Space.Self);
+                p.Roll += p.RollSpeed * dt;
+                if (p.Billboard && allowBillboard)
+                {
+                    Vector3 toCam = camPos - p.Transform.position;
+                    if (toCam.sqrMagnitude > 0.0001f)
+                        p.Transform.rotation = Quaternion.LookRotation(toCam.normalized, Vector3.up) * Quaternion.Euler(0f, 0f, p.Roll);
+                }
+                else if (Mathf.Abs(p.RollSpeed) > 0.01f)
+                {
+                    p.Transform.Rotate(0f, 0f, p.RollSpeed * dt, Space.Self);
+                }
+
+                // Smooth 3-stop thermal color ramp + fade-in + cubic fade-out via zero-GC MaterialPropertyBlock!
+                Color c = progress < 0.35f
+                    ? Color.Lerp(p.StartColor, p.MidColor, progress / 0.35f)
+                    : Color.Lerp(p.MidColor, p.EndColor, (progress - 0.35f) / 0.65f);
+                float fadeIn = Mathf.Clamp01(progress / 0.07f);
+                float fadeOut = Mathf.Pow(1f - progress, 1.55f);
+                c.a *= fadeIn * fadeOut;
+                _mpb.SetColor(TintId, c);
+                p.Renderer.SetPropertyBlock(_mpb);
             }
         }
 
-        private void TickDebris(float dt)
+        private static void TickDebris(DebrisChunk[] pool, float dt)
         {
-            for (int i = 0; i < _debris.Length; i++)
+            for (int i = 0; i < pool.Length; i++)
             {
-                var d = _debris[i];
+                var d = pool[i];
                 if (d.Left <= 0f) continue;
                 d.Left = Mathf.Max(0f, d.Left - dt);
                 if (d.Left <= 0f) { d.Transform.gameObject.SetActive(false); continue; }
-                d.Velocity.y -= 11.8f * dt;
+                d.Velocity.y -= (d.Streak ? 13.5f : 11.8f) * dt;
                 Vector3 next = d.Transform.position + d.Velocity * dt;
                 if (next.y < d.FloorY)
                 {
                     next.y = d.FloorY;
-                    d.Velocity.y = -d.Velocity.y * 0.32f;
-                    d.Velocity.x *= 0.62f; d.Velocity.z *= 0.62f;
+                    d.Velocity.y = -d.Velocity.y * (d.Streak ? 0.42f : 0.32f);
+                    d.Velocity.x *= 0.68f; d.Velocity.z *= 0.68f;
                 }
                 d.Transform.position = next;
-                d.Transform.Rotate(d.AngularVelocity * dt, Space.Self);
+                float t = d.Left / Mathf.Max(0.01f, d.Duration);
+                if (d.Streak)
+                {
+                    if (d.Velocity.sqrMagnitude > 0.05f)
+                        d.Transform.rotation = Quaternion.LookRotation(d.Velocity.normalized);
+                    float speedStretch = Mathf.Clamp(d.Velocity.magnitude * 0.055f, 0.08f, 0.72f);
+                    d.Transform.localScale = new Vector3(d.BaseScale.x * t, d.BaseScale.y * t, speedStretch * Mathf.Sqrt(t));
+                }
+                else
+                {
+                    d.Transform.Rotate(d.AngularVelocity * dt, Space.Self);
+                    if (t < 0.25f) d.Transform.localScale = d.BaseScale * (t / 0.25f);
+                }
             }
         }
 
@@ -489,6 +615,12 @@ namespace ShanghaiVR
                 item.Left = Mathf.Max(0f, item.Left - dt);
                 if (item.Left <= 0f) item.Transform.gameObject.SetActive(false);
                 else if (shrink) item.Transform.localScale = item.Scale * Mathf.Lerp(0.35f, 1f, item.Left / item.Duration);
+                else if (item.FadeTint && item.Renderer != null)
+                {
+                    float alpha = item.Left < 2.2f ? Mathf.Clamp01(item.Left / 2.2f) : 1f;
+                    _mpb.SetColor(TintId, new Color(1f, 1f, 1f, alpha));
+                    item.Renderer.SetPropertyBlock(_mpb);
+                }
             }
         }
 
@@ -523,101 +655,247 @@ namespace ShanghaiVR
         }
 
         private void SpawnPuff(Vector3 pos, Quaternion rot, Vector3 vel, Vector3 startScale, Vector3 endScale,
-            float duration, Material mat, float spin = 35f)
+            float duration, Material mat, Color startColor, Color midColor, Color endColor,
+            float rollSpeed = 35f, float gravity = 0f, float drag = 1.6f, bool billboard = true, float delay = 0f)
         {
             var p = _puffs[_puffCursor++ % ExplosionPuffCapacity];
             p.Renderer.sharedMaterial = mat;
             p.Transform.SetPositionAndRotation(pos, rot);
             p.Transform.localScale = startScale;
             p.Velocity = vel;
+            p.Gravity = gravity;
+            p.Drag = drag;
             p.StartScale = startScale;
             p.EndScale = endScale;
+            p.StartColor = startColor;
+            p.MidColor = midColor;
+            p.EndColor = endColor;
             p.Left = p.Duration = duration;
-            p.SpinSpeed = spin;
-            p.Transform.gameObject.SetActive(true);
+            p.Delay = delay;
+            p.Roll = (_puffCursor * 53f) % 360f;
+            p.RollSpeed = rollSpeed;
+            p.Billboard = billboard;
+            _mpb.SetColor(TintId, startColor);
+            p.Renderer.SetPropertyBlock(_mpb);
+            p.Transform.gameObject.SetActive(delay <= 0f);
         }
 
-        public void Impact(Vector3 point, Vector3 normal, bool explosion = false)
+        public void EjectShell(Vector3 origin, Vector3 right, Vector3 up, Vector3 forward, bool rifle = false)
+        {
+            var sh = _shells[_shellCursor++ % ShellCapacity];
+            float jitter = ((_shellCursor * 37) % 11 - 5) * 0.06f;
+            sh.Transform.position = origin + right * 0.028f + up * 0.024f - forward * 0.06f;
+            sh.Transform.rotation = Quaternion.LookRotation(forward.sqrMagnitude > 0.001f ? forward : Vector3.forward, up);
+            sh.BaseScale = rifle ? new Vector3(0.011f, 0.018f, 0.011f) : new Vector3(0.0085f, 0.011f, 0.0085f);
+            sh.Transform.localScale = sh.BaseScale;
+            sh.Velocity = right * (1.55f + jitter) + up * (1.25f + Mathf.Abs(jitter) * 0.8f) - forward * (0.28f - jitter * 0.4f);
+            sh.AngularVelocity = new Vector3(540f + (_shellCursor % 4) * 110f, 380f, 720f);
+            sh.FloorY = Mathf.Max(0.015f, origin.y - 1.32f);
+            sh.Left = sh.Duration = 1.65f;
+            sh.Transform.gameObject.SetActive(true);
+        }
+
+        public void Impact(Vector3 point, Vector3 normal, bool explosion = false, ImpactKind kind = ImpactKind.Masonry)
         {
             if (normal.sqrMagnitude < 0.001f) normal = Vector3.up;
             normal.Normalize();
             if (explosion)
             {
-                // 1. Dynamic orange flash Point Light lighting up surrounding walls & wet cobblestones!
-                _blastLight.transform.position = point + normal * 0.65f;
-                _blastLight.intensity = 15f;
-                _blastLightLeft = _blastLightDuration = 0.42f;
+                // Stage 1: Blinding warm dynamic blast flash light illuminating wet cobbles & brick facades
+                _blastLight.transform.position = point + normal * 0.75f;
+                _blastLightPeak = 24f;
+                _blastLight.intensity = _blastLightPeak;
+                _blastLightLeft = _blastLightDuration = 0.44f;
                 _blastLight.gameObject.SetActive(true);
 
-                // 2. Blinding white-yellow core + 3 expanding fiery orange billowing fireball lobes
+                // Stage 2: Incandescent white-gold core flash + 7 large volumetric billowing fireball lobes
                 SpawnPuff(point + normal * 0.35f, Quaternion.identity, Vector3.up * 1.4f,
-                    Vector3.one * 0.55f, Vector3.one * 2.15f, 0.28f, _fireCoreMat, 80f);
-                for (int i = 0; i < 3; i++)
+                    Vector3.one * 0.95f, Vector3.one * 3.45f, 0.28f, _fireCoreMat,
+                    new Color(1.0f, 0.99f, 0.88f, 1.0f), new Color(1.0f, 0.78f, 0.28f, 0.98f), new Color(0.98f, 0.34f, 0.05f, 0.0f),
+                    90f, 0f, 1.6f, true);
+                for (int i = 0; i < 7; i++)
                 {
-                    float ang = i * 2.094f + (_puffCursor * 0.7f);
-                    Vector3 off = new Vector3(Mathf.Cos(ang) * 0.42f, 0.35f + i * 0.25f, Mathf.Sin(ang) * 0.42f);
-                    SpawnPuff(point + off, Quaternion.Euler(0f, ang * Mathf.Rad2Deg, 0f),
-                        new Vector3(Mathf.Cos(ang) * 1.1f, 2.5f + i * 0.75f, Mathf.Sin(ang) * 1.1f),
-                        Vector3.one * 0.85f, Vector3.one * (3.25f + i * 0.55f), 0.56f + i * 0.12f, _fireballMat, 55f);
+                    float ang = i * 0.8976f + (_puffCursor * 0.43f);
+                    float rOff = 0.28f + (i % 3) * 0.26f;
+                    Vector3 off = new Vector3(Mathf.Cos(ang) * rOff, 0.30f + (i % 3) * 0.35f, Mathf.Sin(ang) * rOff);
+                    SpawnPuff(point + off, Quaternion.identity,
+                        new Vector3(Mathf.Cos(ang) * (1.4f + (i % 2) * 1.1f), 2.8f + (i % 3) * 1.4f, Mathf.Sin(ang) * (1.4f + (i % 2) * 1.1f)),
+                        Vector3.one * (0.95f + (i % 2) * 0.30f), Vector3.one * (3.65f + (i % 3) * 0.78f),
+                        0.56f + (i % 3) * 0.15f, _fireballMat,
+                        new Color(1.0f, 0.92f, 0.52f, 0.98f), new Color(1.0f, 0.46f, 0.08f, 0.92f), new Color(0.50f, 0.12f, 0.03f, 0.0f),
+                        (i % 2 == 0 ? 55f : -55f), -0.4f, 2.0f, true);
                 }
 
-                // 3. Expanding ground shockwave ring
+                // Stage 3: Tall Battlefield-1 vertical dirt & masonry blast fountain shooting 6-8m straight up
+                for (int f = 0; f < 5; f++)
+                {
+                    float ang = f * 1.2566f + 0.35f;
+                    SpawnPuff(point + new Vector3(Mathf.Cos(ang) * 0.25f, 0.25f, Mathf.Sin(ang) * 0.25f),
+                        Quaternion.identity,
+                        new Vector3(Mathf.Cos(ang) * 1.45f, 7.2f + f * 1.35f, Mathf.Sin(ang) * 1.45f),
+                        Vector3.one * 0.78f, Vector3.one * (3.2f + f * 0.42f), 1.15f + f * 0.20f, _dustPuffMat,
+                        new Color(0.40f, 0.35f, 0.28f, 0.90f), new Color(0.28f, 0.25f, 0.22f, 0.75f), new Color(0.22f, 0.21f, 0.20f, 0.0f),
+                        (f % 2 == 0 ? 40f : -40f), 8.2f, 0.80f, true);
+                }
+
+                // Stage 4: Soft ground concussion pressure ring fading smoothly to zero
                 var ring = _shockwaves[_shockwaveCursor++ % ShockwaveCapacity];
                 ring.Renderer.sharedMaterial = _shockwaveMat;
-                ring.Transform.SetPositionAndRotation(point + normal * 0.06f, Quaternion.LookRotation(normal));
-                ring.StartScale = Vector3.one * 0.6f;
-                ring.EndScale = Vector3.one * 4.8f;
+                ring.Transform.SetPositionAndRotation(point + normal * 0.05f, Quaternion.LookRotation(normal));
+                ring.StartScale = Vector3.one * 0.55f;
+                ring.EndScale = Vector3.one * 5.2f;
                 ring.Velocity = Vector3.zero;
-                ring.Left = ring.Duration = 0.34f;
-                ring.SpinSpeed = 0f;
+                ring.Gravity = 0f;
+                ring.Drag = 0f;
+                ring.StartColor = new Color(1.0f, 0.80f, 0.45f, 0.48f);
+                ring.MidColor = new Color(0.85f, 0.58f, 0.32f, 0.24f);
+                ring.EndColor = new Color(0.55f, 0.45f, 0.35f, 0.0f);
+                ring.Left = ring.Duration = 0.36f;
+                ring.Delay = 0f;
+                ring.Roll = 0f;
+                ring.RollSpeed = 0f;
+                ring.Billboard = false;
                 ring.Transform.localScale = ring.StartScale;
+                _mpb.SetColor(TintId, ring.StartColor);
+                ring.Renderer.SetPropertyBlock(_mpb);
                 ring.Transform.gameObject.SetActive(true);
 
-                // 4. Rising thick black wartime smoke column billowing upward over 2.4s
-                for (int s = 0; s < 3; s++)
+                // Stage 5: 6 layered thick dark wartime mushroom smoke plumes billowing & dissolving smoothly over 3.2s
+                for (int s = 0; s < 6; s++)
                 {
-                    float ang = s * 2.1f + 0.5f;
-                    Vector3 off = new Vector3(Mathf.Cos(ang) * 0.32f, 0.5f + s * 0.45f, Mathf.Sin(ang) * 0.32f);
-                    SpawnPuff(point + off, Quaternion.Euler(0f, s * 42f, 0f),
-                        new Vector3(Mathf.Cos(ang) * 0.42f, 1.85f + s * 0.65f, Mathf.Sin(ang) * 0.42f),
-                        Vector3.one * 1.45f, Vector3.one * (4.1f + s * 0.75f), 2.1f + s * 0.45f, _blastSmokeMat, 18f);
+                    float ang = s * 1.0472f + 0.5f;
+                    Vector3 off = new Vector3(Mathf.Cos(ang) * (0.28f + s * 0.08f), 0.40f + s * 0.38f, Mathf.Sin(ang) * (0.28f + s * 0.08f));
+                    SpawnPuff(point + off, Quaternion.identity,
+                        new Vector3(Mathf.Cos(ang) * 0.55f + 0.18f, 1.85f + s * 0.55f, Mathf.Sin(ang) * 0.55f),
+                        Vector3.one * (1.15f + s * 0.18f), Vector3.one * (4.2f + s * 0.65f), 2.2f + s * 0.32f, _blastSmokeMat,
+                        new Color(0.34f, 0.25f, 0.19f, 0.86f), new Color(0.14f, 0.14f, 0.15f, 0.72f), new Color(0.22f, 0.23f, 0.24f, 0.0f),
+                        (s % 2 == 0 ? 22f : -22f), -0.15f, 1.15f, true, s * 0.03f);
                 }
 
-                // 5. 10 flying ballistic 3D charred debris & masonry chunks
-                for (int d = 0; d < 10; d++)
+                // Stage 6: 16 high-speed incandescent fragmentation spark streaks + 16 ballistic 3D charred debris chunks
+                for (int k = 0; k < 16; k++)
+                {
+                    var sp = _sparks[_sparkCursor++ % SparkCapacity];
+                    float az = k * 0.3927f + (_sparkCursor % 5) * 0.17f;
+                    float spd = 6.5f + (k % 5) * 2.4f;
+                    sp.Transform.position = point + Vector3.up * 0.28f;
+                    sp.Velocity = new Vector3(Mathf.Cos(az) * spd, 3.8f + (k % 4) * 2.2f, Mathf.Sin(az) * spd);
+                    sp.Transform.rotation = Quaternion.LookRotation(sp.Velocity.normalized);
+                    sp.FloorY = Mathf.Max(0.03f, point.y);
+                    sp.Left = sp.Duration = 0.42f + (k % 4) * 0.14f;
+                    sp.Transform.gameObject.SetActive(true);
+                }
+                for (int d = 0; d < 16; d++)
                 {
                     var chunk = _debris[_debrisCursor++ % DebrisCapacity];
-                    float az = d * 0.6283f + (_debrisCursor % 7) * 0.19f;
-                    float spd = 2.8f + (d % 4) * 1.45f;
+                    float az = d * 0.3927f + (_debrisCursor % 7) * 0.19f;
+                    float spd = 2.6f + (d % 5) * 1.45f;
                     chunk.Transform.position = point + Vector3.up * 0.25f;
-                    chunk.Transform.localScale = new Vector3(0.07f + (d % 3) * 0.04f, 0.05f + (d % 2) * 0.04f, 0.08f + (d % 3) * 0.03f);
-                    chunk.Velocity = new Vector3(Mathf.Cos(az) * spd, 4.2f + (d % 4) * 1.35f, Mathf.Sin(az) * spd);
-                    chunk.AngularVelocity = new Vector3(240f + d * 45f, 180f + d * 35f, 210f);
+                    chunk.BaseScale = new Vector3(0.06f + (d % 3) * 0.045f, 0.04f + (d % 2) * 0.035f, 0.08f + (d % 4) * 0.03f);
+                    chunk.Transform.localScale = chunk.BaseScale;
+                    chunk.Velocity = new Vector3(Mathf.Cos(az) * spd, 4.4f + (d % 4) * 1.55f, Mathf.Sin(az) * spd);
+                    chunk.AngularVelocity = new Vector3(260f + d * 42f, 190f + d * 35f, 220f);
                     chunk.FloorY = Mathf.Max(0.03f, point.y);
-                    chunk.Left = chunk.Duration = 1.6f + (d % 3) * 0.35f;
+                    chunk.Left = chunk.Duration = 1.65f + (d % 3) * 0.42f;
                     chunk.Transform.gameObject.SetActive(true);
                 }
 
-                // 6. Persistent scorched blast crater decal on ground/wall
+                // Stage 7: Persistent scorched blast crater decal fading smoothly over final 2.2s
                 var crater = _craters[_craterCursor++ % CraterCapacity];
                 crater.Transform.SetPositionAndRotation(point + normal * 0.015f, Quaternion.LookRotation(normal));
-                Show(crater, new Vector3(2.6f, 2.6f, 1f), 9.0f);
+                if (crater.Renderer != null)
+                {
+                    _mpb.SetColor(TintId, Color.white);
+                    crater.Renderer.SetPropertyBlock(_mpb);
+                }
+                Show(crater, new Vector3(2.8f, 2.8f, 1f), 9.5f);
                 return;
             }
 
-            // Bullet hit: crisp bright spark + brick/dust puff + dark bullet pock mark
-            var item = _impacts[_impactCursor++ % ImpactCapacity];
-            item.Transform.GetComponent<Renderer>().sharedMaterial = _white;
-            item.Transform.SetPositionAndRotation(point + normal * 0.012f, Quaternion.LookRotation(normal));
-            Show(item, new Vector3(0.085f, 0.085f, 0.05f), 0.08f);
+            // Material-aware bullet hit: sparks on steel/helmets, stone chips on masonry, wood splinters, or flesh mist
+            if (kind == ImpactKind.Headshot || kind == ImpactKind.Metal)
+            {
+                bool head = kind == ImpactKind.Headshot;
+                var item = _impacts[_impactCursor++ % ImpactCapacity];
+                item.Transform.GetComponent<Renderer>().sharedMaterial = head ? _amber : _white;
+                item.Transform.SetPositionAndRotation(point + normal * 0.012f, Quaternion.LookRotation(normal));
+                Show(item, head ? new Vector3(0.14f, 0.14f, 0.09f) : new Vector3(0.095f, 0.095f, 0.06f), head ? 0.12f : 0.08f);
+
+                int sparkCount = head ? 5 : 4;
+                for (int k = 0; k < sparkCount; k++)
+                {
+                    var sp = _sparks[_sparkCursor++ % SparkCapacity];
+                    float az = k * 1.25f + (_sparkCursor % 5) * 0.41f;
+                    Vector3 tangent = Vector3.Cross(normal, Mathf.Abs(normal.y) > 0.9f ? Vector3.right : Vector3.up).normalized;
+                    Vector3 bitangent = Vector3.Cross(normal, tangent).normalized;
+                    Vector3 dir = (normal * 0.85f + tangent * Mathf.Cos(az) * 0.72f + bitangent * Mathf.Sin(az) * 0.72f).normalized;
+                    sp.Transform.position = point + normal * 0.02f;
+                    sp.Velocity = dir * (4.2f + (k % 3) * 1.4f) + Vector3.up * 1.2f;
+                    sp.Transform.rotation = Quaternion.LookRotation(sp.Velocity.normalized);
+                    sp.FloorY = Mathf.Max(0.02f, point.y - 1.4f);
+                    sp.Left = sp.Duration = head ? 0.30f : 0.22f;
+                    sp.Transform.gameObject.SetActive(true);
+                }
+                if (head)
+                {
+                    SpawnPuff(point + normal * 0.06f, Quaternion.identity, normal * 0.5f + Vector3.up * 0.45f,
+                        Vector3.one * 0.16f, Vector3.one * 0.48f, 0.32f, _dustPuffMat,
+                        new Color(0.55f, 0.14f, 0.10f, 0.62f), new Color(0.38f, 0.12f, 0.10f, 0.32f), new Color(0.25f, 0.10f, 0.09f, 0.0f),
+                        45f, 0.6f, 2.2f, true);
+                }
+                else
+                {
+                    var mark = _impacts[_impactCursor++ % ImpactCapacity];
+                    mark.Transform.GetComponent<Renderer>().sharedMaterial = _mark;
+                    mark.Transform.SetPositionAndRotation(point + normal * 0.003f, Quaternion.LookRotation(normal));
+                    Show(mark, new Vector3(0.036f, 0.036f, 0.004f), 3.4f);
+                }
+                return;
+            }
+
+            if (kind == ImpactKind.Flesh)
+            {
+                SpawnPuff(point + normal * 0.05f, Quaternion.identity, normal * 0.65f + Vector3.up * 0.25f,
+                    Vector3.one * 0.14f, Vector3.one * 0.44f, 0.34f, _dustPuffMat,
+                    new Color(0.46f, 0.14f, 0.11f, 0.56f), new Color(0.36f, 0.16f, 0.13f, 0.28f), new Color(0.26f, 0.18f, 0.16f, 0.0f),
+                    40f, 0.8f, 2.4f, true);
+                return;
+            }
+
+            bool wood = kind == ImpactKind.Wood;
+            var hitFlash = _impacts[_impactCursor++ % ImpactCapacity];
+            hitFlash.Transform.GetComponent<Renderer>().sharedMaterial = _white;
+            hitFlash.Transform.SetPositionAndRotation(point + normal * 0.012f, Quaternion.LookRotation(normal));
+            Show(hitFlash, new Vector3(0.085f, 0.085f, 0.05f), 0.075f);
 
             SpawnPuff(point + normal * 0.08f, Quaternion.identity, normal * 0.85f + Vector3.up * 0.5f,
-                Vector3.one * 0.12f, Vector3.one * 0.44f, 0.36f, _dustPuffMat, 30f);
+                Vector3.one * 0.14f, Vector3.one * 0.52f, 0.42f, _dustPuffMat,
+                wood ? new Color(0.56f, 0.42f, 0.26f, 0.56f) : new Color(0.68f, 0.64f, 0.56f, 0.58f),
+                wood ? new Color(0.44f, 0.33f, 0.22f, 0.32f) : new Color(0.55f, 0.52f, 0.47f, 0.35f),
+                new Color(0.45f, 0.42f, 0.38f, 0.0f),
+                35f, 0.4f, 2.0f, true);
 
-            var mark = _impacts[_impactCursor++ % ImpactCapacity];
-            mark.Transform.GetComponent<Renderer>().sharedMaterial = _mark;
-            mark.Transform.SetPositionAndRotation(point + normal * 0.003f, Quaternion.LookRotation(normal));
-            Show(mark, new Vector3(0.036f, 0.036f, 0.004f), 3.4f);
+            // 3 tiny ballistic chips/splinters flying outward from brick or crate impact
+            for (int c = 0; c < 3; c++)
+            {
+                var chip = _debris[_debrisCursor++ % DebrisCapacity];
+                float az = c * 2.1f + (_debrisCursor % 7) * 0.35f;
+                Vector3 tangent = Vector3.Cross(normal, Mathf.Abs(normal.y) > 0.9f ? Vector3.right : Vector3.up).normalized;
+                Vector3 bitangent = Vector3.Cross(normal, tangent).normalized;
+                chip.Transform.position = point + normal * 0.03f;
+                chip.BaseScale = wood ? new Vector3(0.018f, 0.012f, 0.072f) : new Vector3(0.028f, 0.022f, 0.032f);
+                chip.Transform.localScale = chip.BaseScale;
+                chip.Velocity = (normal * 0.9f + tangent * Mathf.Cos(az) * 0.55f + bitangent * Mathf.Sin(az) * 0.55f) * (2.6f + c * 0.7f) + Vector3.up * 1.4f;
+                chip.AngularVelocity = new Vector3(420f + c * 90f, 310f, 280f);
+                chip.FloorY = Mathf.Max(0.02f, point.y - 1.5f);
+                chip.Left = chip.Duration = 0.75f + c * 0.18f;
+                chip.Transform.gameObject.SetActive(true);
+            }
+
+            var pock = _impacts[_impactCursor++ % ImpactCapacity];
+            pock.Transform.GetComponent<Renderer>().sharedMaterial = _mark;
+            pock.Transform.SetPositionAndRotation(point + normal * 0.003f, Quaternion.LookRotation(normal));
+            Show(pock, new Vector3(0.036f, 0.036f, 0.004f), 3.4f);
         }
 
         private static void Show(TimedVisual item, Vector3 scale, float duration)
@@ -698,9 +976,11 @@ namespace ShanghaiVR
 
         public void Projectile(int index, Vector3 point, Vector3 velocity, bool rocket, bool hostile, bool shuriken = false)
         {
-            var t = _projectiles[index];
-            t.gameObject.SetActive(!shuriken);
+            var gren = _projectiles[index];
+            var rkt = _rockets[index];
             var star = _stars[index];
+            gren.gameObject.SetActive(!shuriken && !rocket);
+            rkt.gameObject.SetActive(!shuriken && rocket);
             star.gameObject.SetActive(shuriken);
             if (shuriken)
             {
@@ -709,10 +989,27 @@ namespace ShanghaiVR
                     star.rotation = Quaternion.LookRotation(velocity) * Quaternion.Euler(0f, 0f, Time.time * 720f);
                 return;
             }
-            t.position = point;
-            if (velocity.sqrMagnitude > 0.001f) t.rotation = Quaternion.LookRotation(velocity);
-            t.localScale = rocket ? new Vector3(0.095f, 0.095f, 0.36f) : Vector3.one * 0.13f;
-            t.GetComponent<Renderer>().sharedMaterial = hostile ? _red : _amber;
+            if (rocket)
+            {
+                rkt.position = point;
+                if (velocity.sqrMagnitude > 0.001f) rkt.rotation = Quaternion.LookRotation(velocity);
+                if (Mathf.FloorToInt((_trailClock + index * 0.17f) * 28f) != Mathf.FloorToInt((_trailClock - 0.016f + index * 0.17f) * 28f))
+                    SpawnPuff(point - velocity.normalized * 0.22f, Quaternion.identity, Vector3.up * 0.4f,
+                        Vector3.one * 0.16f, Vector3.one * 0.72f, 0.48f, _dustPuffMat,
+                        new Color(0.85f, 0.78f, 0.68f, 0.55f), new Color(0.55f, 0.54f, 0.52f, 0.30f), new Color(0.4f, 0.4f, 0.4f, 0.0f),
+                        40f, 0f, 1.5f, true);
+                return;
+            }
+            gren.position = point;
+            // Realistic end-over-end stick grenade tumble in flight + subtle burning fuse smoke wisp
+            Vector3 fwd = velocity.sqrMagnitude > 0.001f ? velocity.normalized : Vector3.forward;
+            gren.rotation = Quaternion.LookRotation(fwd) * Quaternion.Euler(Time.time * 540f + index * 97f, 0f, 22f);
+            if (Mathf.FloorToInt((_trailClock + index * 0.13f) * 18f) != Mathf.FloorToInt((_trailClock - 0.016f + index * 0.13f) * 18f))
+                SpawnPuff(point, Quaternion.identity, Vector3.up * 0.35f,
+                    Vector3.one * 0.09f, Vector3.one * 0.36f, 0.35f, _dustPuffMat,
+                    hostile ? new Color(1.0f, 0.45f, 0.20f, 0.50f) : new Color(0.75f, 0.72f, 0.66f, 0.42f),
+                    new Color(0.45f, 0.44f, 0.42f, 0.22f), new Color(0.35f, 0.35f, 0.35f, 0.0f),
+                    30f, 0f, 1.8f, true);
         }
 
         public void Warning(int index, Vector3[] path, int count, Vector3 landing, Vector3 normal, float radius)
@@ -739,6 +1036,7 @@ namespace ShanghaiVR
         public void HideProjectile(int index)
         {
             _projectiles[index].gameObject.SetActive(false);
+            _rockets[index].gameObject.SetActive(false);
             _stars[index].gameObject.SetActive(false);
             _warnings[index].gameObject.SetActive(false);
             _landingRings[index].gameObject.SetActive(false);
@@ -751,9 +1049,11 @@ namespace ShanghaiVR
             ClearPool(_flashes);
             ClearPool(_impacts);
             ClearPool(_craters);
-            foreach (var p in _puffs) { p.Left = 0f; p.Transform.gameObject.SetActive(false); }
-            foreach (var s in _shockwaves) { s.Left = 0f; s.Transform.gameObject.SetActive(false); }
+            foreach (var p in _puffs) { p.Left = 0f; p.Delay = 0f; p.Transform.gameObject.SetActive(false); }
+            foreach (var s in _shockwaves) { s.Left = 0f; s.Delay = 0f; s.Transform.gameObject.SetActive(false); }
             foreach (var d in _debris) { d.Left = 0f; d.Transform.gameObject.SetActive(false); }
+            foreach (var sp in _sparks) { sp.Left = 0f; sp.Transform.gameObject.SetActive(false); }
+            foreach (var sh in _shells) { sh.Left = 0f; sh.Transform.gameObject.SetActive(false); }
             _blastLightLeft = 0f;
             if (_blastLight != null) _blastLight.gameObject.SetActive(false);
             _reticle.gameObject.SetActive(false);
@@ -785,6 +1085,10 @@ namespace ShanghaiVR
             Object.Destroy(_white);
             Object.Destroy(_silver);
             Object.Destroy(_debrisMat);
+            Object.Destroy(_grenadeMetalMat);
+            Object.Destroy(_grenadeWoodMat);
+            Object.Destroy(_sparkMat);
+            Object.Destroy(_brassShellMat);
             Object.Destroy(_mark);
             Object.Destroy(_fireballMat);
             Object.Destroy(_fireCoreMat);

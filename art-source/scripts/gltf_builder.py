@@ -367,13 +367,22 @@ class GLBBuilder:
             return self._img_cache[path]
         with open(path, "rb") as f:
             raw = f.read()
-        bv = self._add_buffer_view(raw)
-        img_idx = len(self.images)
-        self.images.append({"bufferView": bv, "mimeType": "image/png"})
-        tex_idx = len(self.textures)
-        self.textures.append({"sampler": 0, "source": img_idx})
+        tex_idx = self.add_image_bytes(raw, "image/png")
         self._img_cache[path] = tex_idx
         return tex_idx
+
+    def add_image_bytes(self, raw_bytes, mime_type="image/png"):
+        bv = self._add_buffer_view(raw_bytes)
+        img_idx = len(self.images)
+        self.images.append({"bufferView": bv, "mimeType": mime_type})
+        tex_idx = len(self.textures)
+        self.textures.append({"sampler": 0, "source": img_idx})
+        return tex_idx
+
+    def add_material_dict(self, mat_dict):
+        idx = len(self.materials)
+        self.materials.append(mat_dict)
+        return idx
 
     def add_pbr_material(self, name, basecolor_path=None, normal_path=None, orm_path=None,
                          base_factor=(1.0, 1.0, 1.0, 1.0), metallic=1.0, roughness=1.0,

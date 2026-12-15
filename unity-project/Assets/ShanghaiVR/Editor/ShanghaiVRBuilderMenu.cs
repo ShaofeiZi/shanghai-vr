@@ -271,8 +271,8 @@ namespace ShanghaiVR.EditorTools
             ConfigureOpenXR();
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             var models = Directory.GetFiles(ModelsFolder, "*.glb", SearchOption.AllDirectories);
-            if (models.Length != 15)
-                throw new InvalidOperationException($"Expected all 15 GLB assets, found {models.Length}.");
+            if (models.Length != 21)
+                throw new InvalidOperationException($"Expected all 21 GLB assets, found {models.Length}.");
             Array.Sort(models, StringComparer.Ordinal);
             foreach (var file in models)
             {
@@ -389,6 +389,12 @@ namespace ShanghaiVR.EditorTools
             player.PlayerMuzzlePoint = muzzle;
             player.SoldierPrefab = PrepareEnemyPrefab("soldier");
             player.OfficerPrefab = PrepareEnemyPrefab("officer");
+            player.MachineGunnerPrefab = PrepareEnemyPrefab("ija-mg");
+            player.RoninPrefab = PrepareEnemyPrefab("ronin");
+            player.BossSamuraiPrefab = PrepareEnemyPrefab("boss-samurai");
+            player.NinjaPrefab = PrepareEnemyPrefab("ninja");
+            player.BioSoldierPrefab = PrepareEnemyPrefab("bio-soldier");
+            player.CivilianPrefab = PrepareEnemyPrefab("civilian");
             campaign.Player = player;
             campaign.ActivateStage(0);
             rigGo.AddComponent<ShanghaiVRHud>();
@@ -585,6 +591,21 @@ namespace ShanghaiVR.EditorTools
                 SetSourceTexture(shared, "metallicRoughnessTexture", prefix + "_orm.png");
                 SetSourceTexture(shared, "occlusionTexture", prefix + "_orm.png");
             }
+            else if (source.name.StartsWith("Ext", StringComparison.Ordinal))
+            {
+                // External Sketchfab character textures exported as ASTC-compressed PNG assets
+                // so Unity -nographics batchmode binds crisp, GPU-valid PBR maps.
+                string extBase = "characters/ext/" + source.name;
+                if (File.Exists("Assets/ShanghaiVR/Textures/" + extBase + "_basecolor.png"))
+                    SetSourceTexture(shared, "baseColorTexture", extBase + "_basecolor.png");
+                if (File.Exists("Assets/ShanghaiVR/Textures/" + extBase + "_normal.png"))
+                    SetSourceTexture(shared, "normalTexture", extBase + "_normal.png");
+                if (File.Exists("Assets/ShanghaiVR/Textures/" + extBase + "_orm.png"))
+                {
+                    SetSourceTexture(shared, "metallicRoughnessTexture", extBase + "_orm.png");
+                    SetSourceTexture(shared, "occlusionTexture", extBase + "_orm.png");
+                }
+            }
             if (source.name == "CrateWood" || source.name == "WoodShutter" || source.name == "WalnutWood" ||
                 source.name == "EnemyGunWood" || source.name == "ClutterWood" || source.name == "PoleWood" ||
                 source.name == "LanternWood" || source.name == "SignFrameWood")
@@ -625,6 +646,13 @@ namespace ShanghaiVR.EditorTools
                 shared.SetColor("baseColorFactor", new Color(0.88f, 0.85f, 0.82f, 1f));
                 if (shared.HasProperty("roughnessFactor")) shared.SetFloat("roughnessFactor", 0.68f);
             }
+            if (source.name == "CarPaint" && shared.HasProperty("baseColorFactor"))
+            {
+                // Avoid pitch-black 1930s sedan bodies under linear URP lighting.
+                shared.SetColor("baseColorFactor", new Color(0.95f, 1.0f, 0.98f, 1f));
+                if (shared.HasProperty("metallicFactor")) shared.SetFloat("metallicFactor", 0.35f);
+                if (shared.HasProperty("roughnessFactor")) shared.SetFloat("roughnessFactor", 0.42f);
+            }
             if (source.name == "CoatCuff" && shared.HasProperty("baseColorFactor"))
             {
                 shared.SetColor("baseColorFactor", new Color(0.82f, 0.84f, 0.86f, 1f));
@@ -648,11 +676,13 @@ namespace ShanghaiVR.EditorTools
         private static Material WorldMaterial(string name)
         {
             if (WorldMaterials.TryGetValue(name, out var material)) return material;
+            string lookup = name == "LeatherGear" ? "CameraLeather" : name;
             string[] models = { "environment/street-kit", "environment/street-surface", "props/street-clutter",
-                "props/wood-crate", "props/car-1930", "props/awning", "items/smg", "characters/soldier" };
+                "props/wood-crate", "props/car-1930", "props/awning", "items/smg", "items/folding-camera",
+                "characters/player-hands", "characters/soldier" };
             foreach (string model in models)
                 foreach (var asset in AssetDatabase.LoadAllAssetsAtPath(ModelsFolder + "/" + model + ".glb"))
-                    if (asset is Material source && source.name == name)
+                    if (asset is Material source && (source.name == name || source.name == lookup))
                     {
                         material = GetSharedMaterial(source);
                         WorldMaterials.Add(name, material);
@@ -828,6 +858,7 @@ namespace ShanghaiVR.EditorTools
                 out var sunsetCube);
             world.SunsetReflection = sunsetCube;
             PrepareCampaignMaterials();
+            world.CarPrefab = PreparePropPrefab("props/car-1930");
             world.StageRoots = new GameObject[16];
             world.RouteRoots = new GameObject[16 * CampaignRoute.Count];
             world.Targets = new CampaignTarget[16];
@@ -984,8 +1015,16 @@ namespace ShanghaiVR.EditorTools
                 {
                     Box(platform, "RoofEave", new Vector3(side * 0.35f, 3.45f, 1.38f),
                         new Vector3(2.4f, 0.16f, 0.24f), surface);
+                    var darkGlass = WorldTint("OutbuildingDarkGlass", "WindowGlass", new Color(.19f, .24f, .28f), .24f);
+                    var frameIron = WorldMaterial("WroughtIron");
                     Box(platform, "OutbuildingWindow", new Vector3(side * 0.35f, 2.1f, -1.22f),
-                        new Vector3(0.85f, 1.1f, 0.04f), WorldMaterial("WindowGlass"));
+                        new Vector3(0.85f, 1.1f, 0.04f), darkGlass);
+                    Box(platform, "OutbuildingWindowMullionV", new Vector3(side * 0.35f, 2.1f, -1.20f),
+                        new Vector3(0.05f, 1.12f, 0.06f), frameIron);
+                    Box(platform, "OutbuildingWindowMullionH", new Vector3(side * 0.35f, 2.1f, -1.20f),
+                        new Vector3(0.88f, 0.05f, 0.06f), frameIron);
+                    Box(platform, "OutbuildingWindowSill", new Vector3(side * 0.35f, 1.53f, -1.18f),
+                        new Vector3(0.98f, 0.09f, 0.14f), WorldMaterial("StoneTrim"));
                 }
             }
         }
@@ -1290,14 +1329,30 @@ namespace ShanghaiVR.EditorTools
             var root = Group(stage, name, new Vector3(x, 0f, z));
             var brick = WorldMaterial("RedBrick");
             var iron = WorldMaterial("WroughtIron");
+            var stone = WorldMaterial("StoneTrim");
+            var factoryGlass = WorldTint("FactoryClerestoryGlass", "WindowGlass", new Color(0.18f, 0.23f, 0.27f), 0.24f);
             foreach (int side in new[] { -1, 1 })
             {
                 Box(root, "WarehouseWall", new Vector3(side * width * 0.5f, 3.2f, 0f),
                     new Vector3(0.4f, 6.4f, length), brick, true);
                 for (float bay = -length * 0.5f + 2f; bay < length * 0.5f; bay += 4f)
                 {
-                    Box(root, "FactoryWindow", new Vector3(side * (width * 0.5f + 0.23f), 4.6f, bay),
-                        new Vector3(0.06f, 1.6f, 2.3f), WorldMaterial("WindowGlass"));
+                    // Framed 8-pane industrial steel-sash clerestory window with concrete lintel & sill
+                    float wx = side * (width * 0.5f + 0.21f);
+                    Box(root, "FactoryWindow", new Vector3(wx, 4.6f, bay),
+                        new Vector3(0.05f, 1.54f, 2.24f), factoryGlass);
+                    float fx = side * (width * 0.5f + 0.24f);
+                    // Outer steel frame + horizontal transom + 3 vertical mullions
+                    Box(root, "FactoryFrameTop", new Vector3(fx, 5.40f, bay), new Vector3(0.09f, 0.08f, 2.38f), iron);
+                    Box(root, "FactoryFrameBot", new Vector3(fx, 3.80f, bay), new Vector3(0.09f, 0.08f, 2.38f), iron);
+                    Box(root, "FactoryTransom", new Vector3(fx, 4.60f, bay), new Vector3(0.07f, 0.06f, 2.30f), iron);
+                    for (int m = -2; m <= 2; m++)
+                        Box(root, "FactoryMullion", new Vector3(fx, 4.60f, bay + m * 0.57f),
+                            new Vector3(m == -2 || m == 2 ? 0.09f : 0.06f, 1.62f, m == -2 || m == 2 ? 0.08f : 0.05f), iron);
+                    Box(root, "FactoryStoneSill", new Vector3(side * (width * 0.5f + 0.27f), 3.72f, bay),
+                        new Vector3(0.18f, 0.12f, 2.52f), stone);
+                    Box(root, "FactoryStoneLintel", new Vector3(side * (width * 0.5f + 0.25f), 5.49f, bay),
+                        new Vector3(0.14f, 0.14f, 2.54f), stone);
                     Box(root, "SteelUpright", new Vector3(side * (width * 0.5f - 0.3f), 3.6f, bay),
                         new Vector3(0.22f, 7.2f, 0.22f), iron);
                     if (!damaged || bay < 0f)
@@ -1391,10 +1446,21 @@ namespace ShanghaiVR.EditorTools
 
         private static void Sandbags(Transform stage, float x, float z, int sections, float yaw = 0f)
         {
-            var root = Group(stage, "SandbagEmplacement", new Vector3(x, 0.12f, z), yaw);
+            // Embed slightly into the 0.12m sidewalk with a dark timber footing beam & contact shadow
+            // so sandbag walls sit heavily planted and never appear to hover over bright stone.
+            var root = Group(stage, "SandbagEmplacement", new Vector3(x, 0.095f, z), yaw);
+            float totalWidth = Mathf.Max(1.1f, (sections - 1) * 1.03f + 1.12f);
+            float midX = (sections - 1) * 0.515f;
+            var timber = WorldTint("SandbagFootingTimber", "InteriorWood", new Color(0.24f, 0.20f, 0.16f), 0.94f);
+            Box(root, "SandbagTimberFooting", new Vector3(midX, 0.025f, 0f),
+                new Vector3(totalWidth, 0.07f, 0.62f), timber);
+            var contact = AtmosphereMaterial("ContactAO", "decals/contact-ao.png",
+                new Color(.02f, .025f, .03f, .78f), false, .5f, 2950);
+            AtmoQuad(root, "SandbagContactAO", new Vector3(midX, 0.036f, 0f),
+                Quaternion.Euler(90f, 0f, 0f), new Vector3(totalWidth + 0.65f, 1.38f, 1f), contact);
             for (int i = 0; i < sections; i++)
             {
-                ModernSandbagCover(root, "StitchedSandbagSection", new Vector3(i * 1.03f, 0f, 0f),
+                ModernSandbagCover(root, "StitchedSandbagSection", new Vector3(i * 1.03f, 0.01f, 0f),
                     new Vector3(1.05f, .92f, .5f));
                 AddCoverCollider(root, "SandbagBlocker", new Vector3(i * 1.03f, 0.46f, 0f),
                     new Vector3(1.05f, 0.92f, 0.5f), 0f);
@@ -2734,14 +2800,51 @@ namespace ShanghaiVR.EditorTools
 
         private static void GardenBed(Transform stage, float x, float z, float width, float length)
         {
+            var stone = WorldMaterial("StoneTrim");
+            var iron = WorldMaterial("WroughtIron");
             Box(stage, "RaisedGardenBed", new Vector3(x, 0.22f, z), new Vector3(width, 0.44f, length),
-                WorldMaterial("StoneTrim"), true);
-            Box(stage, "Scanned grass and exposed soil", new Vector3(x, .447f, z),
-                new Vector3(width - .18f, .014f, length - .18f), WorldMaterial("CourtyardGrass"));
-            var foliage = PbrVariant("GardenFoliage", "AgedPlaster", "environment/courtyard-grass",
-                new Color(0.40f, 0.50f, 0.30f), .94f);
-            for (float row = -length * 0.5f + 0.8f; row < length * 0.5f; row += 1.2f)
-                Round(stage, "ClippedShrub", new Vector3(x, 0.85f, z + row), new Vector3(width - 0.3f, 1.1f, 1.5f), foliage);
+                stone, true);
+            Box(stage, "GardenBedCoping", new Vector3(x, 0.455f, z), new Vector3(width + 0.12f, 0.07f, length + 0.12f),
+                stone);
+            Box(stage, "Scanned grass and exposed soil", new Vector3(x, .475f, z),
+                new Vector3(width - .18f, .024f, length - .18f), WorldMaterial("CourtyardGrass"));
+            // Multi-tone irregular organic boxwood hedge + low concession wrought-iron border rail
+            var deepFoliage = PbrVariant("GardenFoliageDeep", "AgedPlaster", "environment/courtyard-grass",
+                new Color(0.24f, 0.34f, 0.19f), .96f);
+            var midFoliage = PbrVariant("GardenFoliage", "AgedPlaster", "environment/courtyard-grass",
+                new Color(0.34f, 0.44f, 0.25f), .94f);
+            var dryFoliage = PbrVariant("GardenFoliageDry", "AgedPlaster", "environment/courtyard-grass",
+                new Color(0.42f, 0.43f, 0.26f), .95f);
+            float innerW = Mathf.Max(0.8f, width - 0.65f);
+            Box(stage, "HedgeCoreShadow", new Vector3(x, 0.82f, z),
+                new Vector3(innerW * 0.72f, 0.64f, Mathf.Max(1.0f, length - 0.8f)), deepFoliage);
+            int idx = 0;
+            for (float row = -length * 0.5f + 0.75f; row < length * 0.5f - 0.35f; row += 0.92f)
+            {
+                idx++;
+                float n1 = Noise(idx, Mathf.RoundToInt(x * 10f), 11);
+                float n2 = Noise(idx, Mathf.RoundToInt(z * 10f), 23);
+                float n3 = Noise(idx, 7, 37);
+                var mat = idx % 5 == 0 ? dryFoliage : idx % 2 == 0 ? midFoliage : deepFoliage;
+                float mainH = 0.78f + n1 * 0.44f;
+                float mainW = innerW * (0.68f + n2 * 0.34f);
+                float mainL = 0.95f + n3 * 0.55f;
+                float offX = (n2 - 0.5f) * innerW * 0.28f;
+                var tuft = Round(stage, "OrganicShrubLobe", new Vector3(x + offX, 0.46f + mainH * 0.42f, z + row),
+                    new Vector3(mainW, mainH, mainL), mat);
+                tuft.transform.localRotation = Quaternion.Euler((n1 - 0.5f) * 14f, n3 * 160f, (n2 - 0.5f) * 12f);
+                // Secondary offset crown cluster breaks any repetitive ball silhouette
+                float subH = 0.52f + n3 * 0.38f;
+                var crown = Round(stage, "OrganicShrubCrown",
+                    new Vector3(x - offX * 0.85f, 0.50f + subH * 0.45f, z + row + (n1 - 0.5f) * 0.38f),
+                    new Vector3(mainW * 0.62f, subH, mainL * 0.64f), idx % 3 == 0 ? deepFoliage : midFoliage);
+                crown.transform.localRotation = Quaternion.Euler((n3 - 0.5f) * 18f, n1 * 180f, (n2 - 0.5f) * 15f);
+            }
+            // Low wrought-iron garden edging along road-facing side
+            float railX = x - Mathf.Sign(x == 0f ? 1f : x) * (width * 0.5f - 0.04f);
+            Box(stage, "GardenRailTop", new Vector3(railX, 0.78f, z), new Vector3(0.04f, 0.04f, length - 0.1f), iron);
+            for (float p = -length * 0.5f + 0.3f; p <= length * 0.5f - 0.2f; p += 2.2f)
+                Box(stage, "GardenRailPost", new Vector3(railX, 0.64f, z + p), new Vector3(0.05f, 0.34f, 0.05f), iron);
         }
 
         private static void Pool(Transform stage, float x, float z, float width, float length)
@@ -2920,6 +3023,26 @@ namespace ShanghaiVR.EditorTools
                         new Vector3(0.3f + i % 3 * 0.13f, 0.25f, 0.4f), WorldMaterial(i % 3 == 0 ? "RedBrick" : "StoneTrim"));
                     rubble.transform.localRotation = Quaternion.Euler(8f, i * 37f, 12f);
                 }
+            }
+        }
+
+        private static GameObject PreparePropPrefab(string id)
+        {
+            var source = LoadModel(ModelsFolder + "/" + id + ".glb");
+            var go = UnityEngine.Object.Instantiate(source);
+            go.name = Path.GetFileName(id);
+            try
+            {
+                PrepareMaterials(go);
+                SetStatic(go, false);
+                var folder = SettingsFolder + "/Prefabs";
+                var prefab = PrefabUtility.SaveAsPrefabAsset(go, folder + "/" + go.name + ".prefab");
+                if (prefab == null) throw new InvalidOperationException("Could not prepare runtime prop prefab: " + id);
+                return prefab;
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(go);
             }
         }
 

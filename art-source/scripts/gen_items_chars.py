@@ -11,6 +11,17 @@ import os
 import shutil
 import numpy as np
 from gltf_builder import GLBBuilder, MeshData, quat_from_euler_xyz
+from cc0_human_builder import (
+    CC0,
+    CC0HumanContext,
+    MixamoMocapClip,
+    export_cc0_asian_skin_textures,
+    q_conj,
+    q_from_axis_angle,
+    q_mul,
+    q_norm,
+    q_slerp,
+)
 
 BASE = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 TEX = os.path.join(BASE, "assets", "textures")
@@ -301,14 +312,39 @@ def build_player_hands():
     return save_both(b, "characters", "player-hands.glb")
 
 
+_CC0_CTX = None
+_MOCAP_CACHE = None
+
+
+def _get_cc0_and_mocap():
+    global _CC0_CTX, _MOCAP_CACHE
+    if _CC0_CTX is None:
+        export_cc0_asian_skin_textures()
+        _CC0_CTX = CC0HumanContext()
+        dive = os.path.join(CC0, "mocap_dive_soldier.glb")
+        three = os.path.join(CC0, "mocap_three_soldier.glb")
+        _MOCAP_CACHE = {
+            "idle": MixamoMocapClip(dive, "soldier_idle", "soldier_tpose").retarget(
+                _CC0_CTX, num_samples=16, duration_override=2.0, loop=True
+            ),
+            "walk": MixamoMocapClip(dive, "soldier_forward", "soldier_tpose").retarget(
+                _CC0_CTX, num_samples=16, duration_override=0.72, loop=True
+            ),
+            "civilian_walk": MixamoMocapClip(three, "Walk", "TPose").retarget(
+                _CC0_CTX, num_samples=16, duration_override=0.96, loop=True
+            ),
+            "death": MixamoMocapClip(dive, "soldier_death1", "soldier_tpose").retarget(
+                _CC0_CTX, num_samples=16, duration_override=0.92, loop=False, keep_root_xz=True, max_time=1.35
+            ),
+        }
+    return _CC0_CTX, _MOCAP_CACHE
+
+
 def build_character(is_officer=False):
-    """Build a detailed 1.75m WW2 1937 infantry soldier / officer with:
-    - Sculpted anatomical tunic, folds, haversack backpack, rolled blanket, canteen, pouches, leg puttees
-    - Type 90 steel helmet (soldier) or peaked visor cap + Sam Browne belt + scabbard (officer)
-    - Textured sculpted face (no crude C# box overlays)
-    - Detailed Arisaka Type 38 bolt-action rifle with fixed bayonet
-    - 19-bone skeleton & 7 expressive Battlefield-1 style combat animations
-    """
+    """Realistic CC0 MakeHuman sculpted 1937 WW2 soldier / officer with true 4-bone smooth
+    anatomical skinning, real Asian face/skin PBR texture, tailored suit & boots, and real
+    Mixamo motion-captured combat animations."""
+    ctx, mocap = _get_cc0_and_mocap()
     b = GLBBuilder()
     uniform_name = "officer-uniform" if is_officer else "soldier-uniform"
     m_cloth = b.add_pbr_material("UniformCloth", *pbr_paths("characters", uniform_name))
@@ -319,28 +355,7 @@ def build_character(is_officer=False):
     m_gun = b.add_pbr_material("EnemyGunSteel", *pbr_paths("items", "gun-steel"))
     m_wood = b.add_pbr_material("EnemyGunWood", *pbr_paths("items", "walnut-wood"))
 
-    bone_defs = [
-        ("Hips", -1, (0.0, 0.94, 0.0)),           # 0
-        ("Spine", 0, (0.0, 1.10, 0.0)),           # 1
-        ("Chest", 1, (0.0, 1.32, 0.0)),           # 2
-        ("Neck", 2, (0.0, 1.47, 0.01)),           # 3
-        ("Head", 3, (0.0, 1.56, 0.015)),          # 4
-        ("Shoulder_L", 2, (0.14, 1.42, 0.0)),     # 5
-        ("UpperArm_L", 5, (0.22, 1.40, 0.0)),     # 6
-        ("ForeArm_L", 6, (0.24, 1.13, 0.03)),     # 7
-        ("Hand_L", 7, (0.22, 0.88, 0.07)),        # 8
-        ("Shoulder_R", 2, (-0.14, 1.42, 0.0)),    # 9
-        ("UpperArm_R", 9, (-0.22, 1.40, 0.0)),    # 10
-        ("ForeArm_R", 10, (-0.24, 1.13, 0.03)),   # 11
-        ("Hand_R", 11, (-0.22, 0.88, 0.07)),      # 12
-        ("Thigh_L", 0, (0.105, 0.90, 0.0)),       # 13
-        ("Shin_L", 13, (0.105, 0.48, 0.01)),      # 14
-        ("Foot_L", 14, (0.105, 0.09, 0.0)),       # 15
-        ("Thigh_R", 0, (-0.105, 0.90, 0.0)),      # 16
-        ("Shin_R", 16, (-0.105, 0.48, 0.01)),     # 17
-        ("Foot_R", 17, (-0.105, 0.09, 0.0)),      # 18
-    ]
-
+    bone_defs = ctx.bone_defs
     children_map = {i: [] for i in range(len(bone_defs))}
     for i, (_, p, _) in enumerate(bone_defs):
         if p >= 0:
@@ -352,163 +367,111 @@ def build_character(is_officer=False):
     skin_md = MeshData(skinned=True)
     brass_md = MeshData(skinned=True)
 
-    # 10-ring sculpted anatomical field tunic with cloth pleats & waist cinch
-    torso_specs = [
-        (0.65 if is_officer else 0.75, 0.225 if is_officer else 0.205, 0.155, -0.005, 0, 0, 1.0, 0.0),
-        (0.82, 0.195, 0.135, 0.0, 0, 0, 1.0, 0.0),
-        (0.95, 0.168, 0.118, 0.004, 0, 1, 0.65, 0.35),   # belt cinch
-        (1.04, 0.172, 0.120, 0.006, 1, 1, 1.0, 0.0),
-        (1.16, 0.186, 0.128, 0.010, 1, 2, 0.45, 0.55),
-        (1.28, 0.212, 0.138, 0.012, 2, 2, 1.0, 0.0),     # broad chest
-        (1.39, 0.226, 0.130, 0.006, 2, 2, 1.0, 0.0),     # shoulders
-        (1.45, 0.178, 0.102, 0.006, 2, 3, 0.78, 0.22),
-        (1.485, 0.082, 0.076, 0.009, 3, 3, 1.0, 0.0),
-    ]
-    torso_rings, torso_j = [], []
-    for idx, (y, rx, rz, zo, j0, j1, w0, w1) in enumerate(torso_specs):
-        ring = []
-        for s in range(22):
-            a = 2.0 * math.pi * s / 22
-            # Natural cloth pleating on tunic skirt & muscular chest contour
-            pleat = 0.025 * math.sin(a * 6.0) if idx <= 1 else 0.0
-            chest_shape = 1.0 + 0.07 * math.cos(2 * a) + pleat
-            ring.append((math.cos(a) * rx * chest_shape, y, zo + math.sin(a) * rz * (1.0 + pleat)))
-        torso_rings.append(ring)
-        torso_j.append((j0, j1, w0, w1))
-    cloth_md.add_loft(torso_rings, uv_scale=2.4, joint_indices=torso_j)
+    # 1. Real CC0 MakeHuman sculpted Asian male head, neck, ears & 5-finger hands (exact MakeHuman UVs!)
+    def keep_head_and_hands(c, v0, v1, v2):
+        if c[1] > 1.43:
+            return True
+        if abs(c[0]) > 0.405 and c[1] > 0.90:
+            return True
+        return False
 
-    # Stand-up military collar + folded collar tabs + 4 tunic pockets + front placket + brass buttons
-    cloth_md.add_cylinder(0, 1.48, 0.01, 0.078, 0.074, 0.058, segs=18, joint_idx=3)
-    cloth_md.add_box(0, 1.22, 0.136, 0.032, 0.46, 0.014, joint_idx=2)
-    for sx in (-0.095, 0.095):
-        cloth_md.add_box(sx, 1.30, 0.136, 0.095, 0.108, 0.024, joint_idx=2)      # breast pocket
-        cloth_md.add_box(sx, 1.35, 0.146, 0.100, 0.030, 0.012, joint_idx=2)      # pocket flap
-        cloth_md.add_box(sx * 1.15, 0.87, 0.135, 0.105, 0.115, 0.024, joint_idx=0)  # hip pocket
-        brass_md.add_sphere(sx, 1.335, 0.152, 0.008, 0.008, 0.005, segs=8, rings=6, joint_idx=2)
-        brass_md.add_box(sx * 0.52, 1.475, 0.076, 0.034, 0.016, 0.008, joint_idx=3)  # collar rank tab
-    for by in (1.39, 1.30, 1.21, 1.12, 1.03):
-        brass_md.add_sphere(0.0, by, 0.144, 0.0085, 0.0085, 0.005, segs=8, rings=6, joint_idx=2 if by > 1.15 else 1)
+    ctx.add_cc0_asset(
+        skin_md,
+        "proxymeshes/male1591/male1591.obj",
+        "proxymeshes/male1591/male1591.proxy",
+        face_filter=keep_head_and_hands,
+        uv_mode="native",
+        curl_hands=True,
+    )
 
-    # WW2 Field Belt + Triple Leather Cartridge Boxes + Shoulder Y-Straps + Backpack + Rolled Greatcoat + Canteen!
-    leather_md.add_cylinder(0, 0.985, 0.005, 0.184, 0.182, 0.056, segs=22, joint_idx=0)
-    brass_md.add_box(0, 0.985, 0.138, 0.054, 0.050, 0.018, joint_idx=0)
-    for sx in (-0.115, 0.115):
-        leather_md.add_box(sx, 0.975, 0.142, 0.082, 0.092, 0.048, joint_idx=0)
-        leather_md.add_box(sx, 1.015, 0.158, 0.086, 0.032, 0.022, joint_idx=0)
-        # Shoulder harness straps
-        leather_md.add_box(sx * 1.05, 1.24, 0.134, 0.028, 0.42, 0.014, joint_idx=2)
-        leather_md.add_box(sx * 1.05, 1.24, -0.132, 0.028, 0.42, 0.014, joint_idx=2)
-    # Field haversack backpack & rolled horseshoe wool overcoat on back (iconic WW2 infantry silhouette)
+    # 2. Real CC0 MakeHuman tailored jacket + trousers (smooth-skinned across shoulders/elbows/hips/knees!)
+    suit_name = "male_casualsuit05" if is_officer else "male_casualsuit03"
+    ctx.add_cc0_asset(
+        cloth_md,
+        f"clothes/{suit_name}/{suit_name}.obj",
+        f"clothes/{suit_name}/{suit_name}.mhclo",
+        uv_mode="cloth",
+        uv_scale=2.2,
+    )
+
+    # 3. Real CC0 MakeHuman sculpted leather boots (shoes05)
+    ctx.add_cc0_asset(
+        leather_md,
+        "clothes/shoes05/shoes05.obj",
+        "clothes/shoes05/shoes05.mhclo",
+        uv_mode="cloth",
+        uv_scale=2.8,
+    )
+
+    # 4. Authentic 1937 WW2 field gear (belt, buckle, pouches, harness, pack) strictly below y=1.55m
+    hx, hy, hz = bone_defs[4][2]
+    cx, cy, cz = bone_defs[2][2]
+    sx0, sy0, sz0 = bone_defs[1][2]
+
+    leather_md.add_cylinder(0.0, sy0 + 0.04, sz0 + 0.005, 0.168, 0.166, 0.052, segs=22, joint_idx=1)
+    brass_md.add_box(0.0, sy0 + 0.04, sz0 + 0.138, 0.052, 0.048, 0.018, joint_idx=1)
+    for sx in (-0.11, 0.11):
+        leather_md.add_box(sx, sy0 + 0.03, sz0 + 0.142, 0.078, 0.088, 0.045, joint_idx=1)
+        leather_md.add_box(sx * 1.02, cy + 0.09, cz + 0.132, 0.026, 0.36, 0.014, joint_idx=2)
+        leather_md.add_box(sx * 1.02, cy + 0.09, cz - 0.128, 0.026, 0.36, 0.014, joint_idx=2)
+
     if not is_officer:
-        cloth_md.add_box(0.0, 1.21, -0.185, 0.28, 0.30, 0.115, joint_idx=2)
-        leather_md.add_box(-0.08, 1.21, -0.244, 0.026, 0.28, 0.014, joint_idx=2)
-        leather_md.add_box(0.08, 1.21, -0.244, 0.026, 0.28, 0.014, joint_idx=2)
-        # Rolled blanket arch over top & sides of pack
-        cloth_md.add_cylinder(0.0, 1.385, -0.185, 0.052, 0.052, 0.33, segs=14, rz=math.pi / 2, joint_idx=2)
-        # Hip canteen & bayonet scabbard
-        helmet_md.add_sphere(-0.185, 0.91, -0.05, 0.048, 0.072, 0.036, segs=12, rings=8, joint_idx=0)
-        leather_md.add_cylinder(0.185, 0.78, -0.03, 0.018, 0.014, 0.38, segs=10, rx=0.28, joint_idx=0)
+        cloth_md.add_box(0.0, cy + 0.07, cz - 0.178, 0.25, 0.27, 0.105, joint_idx=2)
+        leather_md.add_box(-0.075, cy + 0.07, cz - 0.232, 0.024, 0.25, 0.012, joint_idx=2)
+        leather_md.add_box(0.075, cy + 0.07, cz - 0.232, 0.024, 0.25, 0.012, joint_idx=2)
+        cloth_md.add_cylinder(0.0, cy + 0.225, cz - 0.178, 0.048, 0.048, 0.29, segs=12, rz=math.pi / 2, joint_idx=2)
+        leather_md.add_sphere(-0.175, sy0 - 0.02, sz0 - 0.04, 0.046, 0.068, 0.034, segs=10, rings=8, joint_idx=0)
     else:
-        # Officer Sam Browne diagonal cross-strap + shoulder boards + map case + Guntō scabbard
-        leather_md.add_box(0.0, 1.21, 0.140, 0.042, 0.46, 0.016, rz=0.58, joint_idx=2)
-        leather_md.add_box(0.18, 0.92, -0.04, 0.055, 0.18, 0.15, joint_idx=0)  # leather map case
-        for sx in (-0.165, 0.165):
-            brass_md.add_box(sx, 1.448, 0.005, 0.098, 0.018, 0.048, rz=sx * -0.5, joint_idx=2)
-        helmet_md.add_cylinder(0.19, 0.68, -0.10, 0.018, 0.015, 0.76, segs=12, rx=0.45, joint_idx=0)  # officer scabbard
+        leather_md.add_box(0.0, cy + 0.07, cz + 0.136, 0.040, 0.42, 0.016, rz=0.56, joint_idx=2)
+        leather_md.add_box(0.175, sy0 - 0.02, sz0 - 0.03, 0.052, 0.17, 0.14, joint_idx=0)
+        for sx in (-0.155, 0.155):
+            brass_md.add_box(sx, cy + 0.275, cz + 0.005, 0.092, 0.016, 0.044, rz=sx * -0.45, joint_idx=2)
 
-    # Anatomical neck & sculpted head (chin, jaw, cheekbones, brow ridge, nose, ears)
-    skin_md.add_cylinder(0, 1.515, 0.012, 0.055, 0.052, 0.092, segs=16, joint_idx=3)
-    head_specs = [
-        (1.495, 0.050, 0.064, 0.028),  # chin
-        (1.535, 0.068, 0.084, 0.025),  # jaw/mouth
-        (1.585, 0.080, 0.096, 0.022),  # cheekbones
-        (1.630, 0.082, 0.100, 0.018),  # brow ridge
-        (1.685, 0.078, 0.096, 0.012),  # forehead
-        (1.730, 0.054, 0.068, 0.010),  # crown
-        (1.750, 0.010, 0.012, 0.010),  # top
-    ]
-    head_rings, head_j = [], []
-    for y, rx, rz, zo in head_specs:
-        ring = [(math.cos(2 * math.pi * s / 20) * rx, y, zo + math.sin(2 * math.pi * s / 20) * rz) for s in range(20)]
-        head_rings.append(ring)
-        head_j.append((4, 4, 1.0, 0.0))
-    skin_md.add_loft(head_rings, uv_scale=1.6, joint_indices=head_j)
-    # Sculpted nose, eyes, brow shadow, mouth & ears directly in the head mesh
-    skin_md.add_box(0, 1.592, 0.118, 0.020, 0.036, 0.024, rx=-0.20, joint_idx=4)
-    leather_md.add_box(0, 1.630, 0.112, 0.112, 0.011, 0.015, joint_idx=4)   # stern brow ridge
-    for sx in (-0.031, 0.031):
-        leather_md.add_sphere(sx, 1.613, 0.106, 0.014, 0.009, 0.010, segs=8, rings=6, joint_idx=4)  # eye socket shadow
-    leather_md.add_box(0, 1.552, 0.102, 0.044, 0.008, 0.010, joint_idx=4)   # mouth crease
-    for sx in (-0.083, 0.083):
-        skin_md.add_sphere(sx, 1.60, 0.015, 0.015, 0.028, 0.018, segs=10, rings=6, joint_idx=4)
-
-    # Authentic Type 90 Steel Helmet (soldier) or Officer Peaked Cap
+    # 5. Authentic Type 90 Steel Helmet (soldier) or Officer Peaked Cap (seated cleanly at brow line above eyes!)
     if not is_officer:
         h_prof = [
-            (0.126, 1.615),
-            (0.122, 1.635),
-            (0.112, 1.665),
-            (0.106, 1.710),
-            (0.088, 1.752),
-            (0.056, 1.778),
-            (0.005, 1.788),
+            (0.124, hy + 0.056),
+            (0.120, hy + 0.076),
+            (0.111, hy + 0.104),
+            (0.103, hy + 0.144),
+            (0.084, hy + 0.180),
+            (0.052, hy + 0.203),
+            (0.005, hy + 0.213),
         ]
-        helmet_md.add_lathe(h_prof, 0.0, 0.0, 0.006, segs=26, scale_xyz=(1.02, 1.0, 1.15), uv_scale=2.2, joint_idx=4)
-        brass_md.add_sphere(0.0, 1.685, 0.124, 0.016, 0.016, 0.007, segs=10, rings=6, joint_idx=4)  # front helmet star
-        leather_md.add_box(0, 1.515, 0.072, 0.140, 0.013, 0.013, joint_idx=4)  # chin strap
+        helmet_md.add_lathe(h_prof, 0.0, 0.0, hz + 0.006, segs=24, scale_xyz=(1.02, 1.0, 1.15), uv_scale=2.2, joint_idx=4)
+        brass_md.add_sphere(0.0, hy + 0.120, hz + 0.123, 0.016, 0.016, 0.007, segs=10, rings=6, joint_idx=4)
     else:
-        cloth_md.add_cylinder(0, 1.69, 0.015, 0.094, 0.108, 0.068, segs=24, joint_idx=4)
-        cloth_md.add_cylinder(0, 1.735, 0.015, 0.108, 0.116, 0.032, segs=24, joint_idx=4)
-        leather_md.add_cylinder(0, 1.662, 0.018, 0.097, 0.097, 0.024, segs=24, joint_idx=4)
-        leather_md.add_box(0, 1.652, 0.112, 0.150, 0.012, 0.078, rx=0.28, joint_idx=4)
-        brass_md.add_sphere(0, 1.708, 0.115, 0.017, 0.017, 0.008, segs=12, rings=8, joint_idx=4)
-
-    # Sculpted sleeves with deltoid shoulders, elbow folds & articulated cuffs/hands
-    for side, j_sh, j_up, j_fa, j_hd in [(1, 5, 6, 7, 8), (-1, 9, 10, 11, 12)]:
-        cloth_md.add_sphere(side * 0.22, 1.39, 0.0, 0.072, 0.072, 0.070, segs=14, rings=10, joint_idx=j_up)
-        cloth_md.add_cylinder(side * 0.23, 1.265, 0.015, 0.056, 0.064, 0.27, segs=16, rx=-0.10, joint_idx=j_up)
-        cloth_md.add_sphere(side * 0.235, 1.13, 0.030, 0.052, 0.052, 0.052, segs=12, rings=8, joint_idx=j_fa)  # elbow crease
-        cloth_md.add_cylinder(side * 0.23, 1.005, 0.050, 0.045, 0.054, 0.25, segs=16, rx=-0.15, joint_idx=j_fa)
-        skin_md.add_sphere(side * 0.22, 0.865, 0.072, 0.034, 0.046, 0.028, segs=12, rings=8, joint_idx=j_hd)
-
-    # Bloused military trousers + wrapped canvas leg puttees (绑腿) + hobnail leather boots
-    for side, j_th, j_sh, j_ft in [(1, 13, 14, 15), (-1, 16, 17, 18)]:
-        cloth_md.add_cylinder(side * 0.105, 0.69, 0.005, 0.078, 0.096, 0.43, segs=16, joint_idx=j_th)
-        cloth_md.add_sphere(side * 0.105, 0.49, 0.015, 0.068, 0.066, 0.068, segs=12, rings=8, joint_idx=j_sh)  # bloused knee
-        # Wrapped puttee ridges along calf
-        for wrap in range(4):
-            wy = 0.24 + wrap * 0.056
-            wr = 0.055 + wrap * 0.003
-            cloth_md.add_cylinder(side * 0.105, wy, 0.008, wr, wr + 0.003, 0.054, segs=16, joint_idx=j_sh)
-        leather_md.add_cylinder(side * 0.105, 0.145, 0.008, 0.056, 0.060, 0.19, segs=16, joint_idx=j_sh)
-        leather_md.add_box(side * 0.105, 0.048, 0.054, 0.104, 0.076, 0.240, joint_idx=j_ft)
-        leather_md.add_box(side * 0.105, 0.012, 0.056, 0.110, 0.024, 0.250, joint_idx=j_ft)
+        cloth_md.add_cylinder(0.0, hy + 0.127, hz + 0.012, 0.094, 0.108, 0.066, segs=22, joint_idx=4)
+        cloth_md.add_cylinder(0.0, hy + 0.172, hz + 0.012, 0.108, 0.116, 0.032, segs=22, joint_idx=4)
+        leather_md.add_cylinder(0.0, hy + 0.098, hz + 0.015, 0.097, 0.097, 0.024, segs=22, joint_idx=4)
+        leather_md.add_box(0.0, hy + 0.088, hz + 0.112, 0.148, 0.012, 0.078, rx=0.28, joint_idx=4)
+        brass_md.add_sphere(0.0, hy + 0.144, hz + 0.115, 0.017, 0.017, 0.008, segs=10, rings=8, joint_idx=4)
 
     m_char = b.add_mesh(
         "OfficerMesh" if is_officer else "SoldierMesh",
         [(cloth_md, m_cloth), (leather_md, m_leather), (helmet_md, m_helmet), (skin_md, m_skin), (brass_md, m_brass)],
     )
 
-    # Authentic WW2 Arisaka Type 38 Bolt-Action Rifle with fixed bayonet (replaces stubby boxy toy SMG!)
+    # 6. Authentic WW2 Arisaka Type 38 Bolt-Action Rifle with fixed Type 30 bayonet
     g_steel, g_wood, g_brass = MeshData(), MeshData(), MeshData()
-    # Full-length sculpted walnut rifle stock & shoulder butt
-    add_curved_tube(g_wood, [(0, -0.045, -0.34), (0, -0.022, -0.18), (0, 0.0, 0.04), (0, 0.008, 0.36), (0, 0.012, 0.62)],
-                    [(0.020, 0.058), (0.019, 0.042), (0.022, 0.032), (0.020, 0.024), (0.017, 0.019)], segs=12)
-    g_steel.add_box(0, -0.045, -0.344, 0.042, 0.116, 0.009)  # steel buttplate
-    # Receiver, bolt cylinder, bolt lever + ball knob, tangent rear sight
+    add_curved_tube(
+        g_wood,
+        [(0, -0.045, -0.34), (0, -0.022, -0.18), (0, 0.0, 0.04), (0, 0.008, 0.36), (0, 0.012, 0.62)],
+        [(0.020, 0.058), (0.019, 0.042), (0.022, 0.032), (0.020, 0.024), (0.017, 0.019)],
+        segs=12,
+    )
+    g_steel.add_box(0, -0.045, -0.344, 0.042, 0.116, 0.009)
     g_steel.add_cylinder(0, 0.028, 0.06, 0.016, 0.016, 0.22, segs=14, rx=math.pi / 2)
     g_steel.add_box(0.026, 0.026, -0.01, 0.046, 0.009, 0.010)
-    g_steel.add_sphere(0.052, 0.026, -0.01, 0.013, 0.013, 0.013, segs=10, rings=8)  # bolt knob
-    g_steel.add_box(0, 0.048, 0.22, 0.018, 0.016, 0.055)  # rear sight ladder
-    # Long steel barrel + barrel bands + cleaning rod + fixed Type 30 bayonet!
+    g_steel.add_sphere(0.052, 0.026, -0.01, 0.013, 0.013, 0.013, segs=10, rings=8)
+    g_steel.add_box(0, 0.048, 0.22, 0.018, 0.016, 0.055)
     g_steel.add_cylinder(0, 0.028, 0.48, 0.011, 0.009, 0.66, segs=14, rx=math.pi / 2)
-    g_steel.add_cylinder(0, 0.006, 0.56, 0.004, 0.004, 0.38, segs=8, rx=math.pi / 2)  # cleaning rod
+    g_steel.add_cylinder(0, 0.006, 0.56, 0.004, 0.004, 0.38, segs=8, rx=math.pi / 2)
     for bz in (0.36, 0.60):
         g_steel.add_box(0, 0.018, bz, 0.038, 0.048, 0.018)
-    g_steel.add_box(0, 0.044, 0.78, 0.006, 0.020, 0.012)  # front sight
-    # Fixed Type 30 bayonet (gleaming tapered blade below muzzle)
-    g_brass.add_box(0, -0.006, 0.72, 0.022, 0.046, 0.014)  # bayonet crossguard
-    g_steel.add_box(0, -0.012, 0.90, 0.008, 0.024, 0.34)   # bayonet blade
+    g_steel.add_box(0, 0.044, 0.78, 0.006, 0.020, 0.012)
+    g_brass.add_box(0, -0.006, 0.72, 0.022, 0.046, 0.014)
+    g_steel.add_box(0, -0.012, 0.90, 0.008, 0.024, 0.34)
     m_egun = b.add_mesh("EnemySMG", [(g_steel, m_gun), (g_wood, m_wood), (g_brass, m_brass)])
 
     bone_node_indices, ibms = [], []
@@ -519,11 +482,38 @@ def build_character(is_officer=False):
         ibm[0, 3], ibm[1, 3], ibm[2, 3] = -wpos[0], -wpos[1], -wpos[2]
         ibms.append(ibm)
 
-    n_head_anchor = b.add_node("HeadHitAnchor", translation=[0.0, 0.07, 0.01], is_root=False)
-    n_torso_anchor = b.add_node("TorsoHitAnchor", translation=[0.0, -0.06, 0.0], is_root=False)
+    ts_i, hts_i, lrots_i = mocap["idle"]
+    aim_rots_raw = {}
+    for bi in range(19):
+        qs = []
+        for qv in lrots_i[bi]:
+            q_cur = np.array(qv, dtype=np.float64)
+            if bi == 2:
+                # Raise chest & both shoulders together slightly for a crisp sight-line aim stance
+                q_cur = q_norm(q_mul(q_cur, q_from_axis_angle([1.0, 0.0, 0.0], -0.06)))
+            elif bi == 10:
+                q_cur = q_norm(q_mul(q_from_axis_angle([1.0, 0.0, 0.0], -0.09), q_cur))
+            elif bi == 6:
+                q_cur = q_norm(q_mul(q_from_axis_angle([1.0, 0.0, 0.0], -0.09), q_cur))
+            qs.append([float(x) for x in q_cur])
+        aim_rots_raw[bi] = qs
+
+    weapon_local_pos, weapon_local_rot, aligned_clips = MixamoMocapClip.align_weapon_mount(
+        ctx,
+        {"idle": mocap["idle"], "walk": mocap["walk"], "aim": (ts_i, hts_i, aim_rots_raw)},
+    )
+
+    n_head_anchor = b.add_node("HeadHitAnchor", translation=[0.0, 0.055, 0.015], is_root=False)
+    n_torso_anchor = b.add_node("TorsoHitAnchor", translation=[0.0, 0.08, 0.0], is_root=False)
     n_muzzle = b.add_node("MuzzlePoint", translation=[0.0, 0.028, 0.82], is_root=False)
-    n_weapon = b.add_node("WeaponMount", mesh=m_egun, translation=[0.04, 0.02, 0.04],
-                          rotation=quat_from_euler_xyz(0.0, 0.0, 0.0), children=[n_muzzle], is_root=False)
+    n_weapon = b.add_node(
+        "WeaponMount",
+        mesh=m_egun,
+        translation=weapon_local_pos,
+        rotation=weapon_local_rot,
+        children=[n_muzzle],
+        is_root=False,
+    )
 
     for i in range(len(bone_defs)):
         ch = [bone_node_indices[c] for c in children_map[i]]
@@ -541,101 +531,46 @@ def build_character(is_officer=False):
     b.add_node("Officer_Root" if is_officer else "Soldier_Root", children=[bone_node_indices[0], n_mesh], is_root=True)
 
     bn = bone_node_indices
-    def q(rx=0.0, ry=0.0, rz=0.0): return quat_from_euler_xyz(rx, ry, rz)
 
-    # 1. idle (2.0s lively combat-ready breathing & scanning; keeps hips near 0.94m for accurate crouch headshot clearance)
-    ti = [0.0, 0.5, 1.0, 1.5, 2.0]
-    b.add_animation("idle", [
-        (bn[0], "translation", ti, [[0, 0.94, 0], [0, 0.955, 0], [0, 0.94, 0], [0, 0.952, 0], [0, 0.94, 0]]),
-        (bn[1], "rotation", ti, [q(0.05, -0.08), q(0.02, 0.0), q(0.05, 0.08), q(0.03, 0.0), q(0.05, -0.08)]),
-        (bn[4], "rotation", ti, [q(-0.02, 0.14), q(0.0, 0.02), q(-0.02, -0.14), q(0.0, -0.02), q(-0.02, 0.14)]),
-        (bn[6], "rotation", ti, [q(-0.62, 0.0, -0.24), q(-0.56, 0.0, -0.22), q(-0.62, 0.0, -0.24), q(-0.56, 0.0, -0.22), q(-0.62, 0.0, -0.24)]),
-        (bn[7], "rotation", [0.0, 2.0], [q(-0.78, -0.48, 0.0), q(-0.78, -0.48, 0.0)]),
-        (bn[10], "rotation", ti, [q(-0.56, 0.0, 0.14), q(-0.50, 0.0, 0.12), q(-0.56, 0.0, 0.14), q(-0.50, 0.0, 0.12), q(-0.56, 0.0, 0.14)]),
-        (bn[11], "rotation", [0.0, 2.0], [q(-0.82, 0.18, 0.0), q(-0.82, 0.18, 0.0)]),
-        (bn[12], "rotation", [0.0, 2.0], [q(1.28, 0.0, 0.0), q(1.28, 0.0, 0.0)]),
-        (bn[13], "rotation", [0.0, 2.0], [q(-0.14), q(-0.14)]),
-        (bn[14], "rotation", [0.0, 2.0], [q(0.24), q(0.24)]),
-        (bn[16], "rotation", [0.0, 2.0], [q(0.12), q(0.12)]),
-        (bn[17], "rotation", [0.0, 2.0], [q(0.18), q(0.18)]),
-    ])
+    def add_mocap_clip(clip_name, data):
+        ts, hts, lrots = data
+        channels = [(bn[0], "translation", ts, hts)]
+        for bi in range(19):
+            channels.append((bn[bi], "rotation", ts, lrots[bi]))
+        b.add_animation(clip_name, channels)
 
-    # 2. walk (0.68s aggressive Battlefield-1 combat jog with strong stride, hip twist & arm pump)
-    tw = [0.0, 0.17, 0.34, 0.51, 0.68]
-    b.add_animation("walk", [
-        (bn[0], "translation", tw, [[0, 0.94, 0], [0, 0.975, 0], [0, 0.94, 0], [0, 0.975, 0], [0, 0.94, 0]]),
-        (bn[0], "rotation", tw, [q(0.06, -0.14, 0.04), q(0.08, 0.0, 0.0), q(0.06, 0.14, -0.04), q(0.08, 0.0, 0.0), q(0.06, -0.14, 0.04)]),
-        (bn[1], "rotation", tw, [q(0.05, 0.12), q(0.03, 0.0), q(0.05, -0.12), q(0.03, 0.0), q(0.05, 0.12)]),
-        (bn[4], "rotation", tw, [q(-0.08, -0.06), q(-0.06, 0.0), q(-0.08, 0.06), q(-0.06, 0.0), q(-0.08, -0.06)]),
-        # Vigorous knee drive & leg push-off
-        (bn[13], "rotation", tw, [q(-0.72), q(-0.06), q(0.55), q(-0.22), q(-0.72)]),
-        (bn[14], "rotation", tw, [q(0.22), q(0.12), q(0.84), q(0.98), q(0.22)]),
-        (bn[16], "rotation", tw, [q(0.55), q(-0.22), q(-0.72), q(-0.06), q(0.55)]),
-        (bn[17], "rotation", tw, [q(0.84), q(0.98), q(0.22), q(0.12), q(0.84)]),
-        # Rifle pumped dynamically across chest while sprinting!
-        (bn[6], "rotation", tw, [q(-0.62, 0.10, -0.26), q(-0.46, 0.0, -0.24), q(-0.34, -0.10, -0.22), q(-0.48, 0.0, -0.24), q(-0.62, 0.10, -0.26)]),
-        (bn[7], "rotation", tw, [q(-0.92, -0.58, 0.0), q(-0.82, -0.52, 0.0), q(-0.75, -0.46, 0.0), q(-0.84, -0.52, 0.0), q(-0.92, -0.58, 0.0)]),
-        (bn[10], "rotation", tw, [q(-0.32, -0.08, 0.16), q(-0.48, 0.0, 0.14), q(-0.64, 0.08, 0.12), q(-0.48, 0.0, 0.14), q(-0.32, -0.08, 0.16)]),
-        (bn[11], "rotation", tw, [q(-0.86, 0.22, 0.0), q(-0.82, 0.18, 0.0), q(-0.90, 0.14, 0.0), q(-0.82, 0.18, 0.0), q(-0.86, 0.22, 0.0)]),
-        (bn[12], "rotation", tw, [q(1.22, 0.0, 0.0), q(1.18, 0.0, 0.0), q(1.25, 0.0, 0.0), q(1.18, 0.0, 0.0), q(1.22, 0.0, 0.0)]),
-    ])
+    add_mocap_clip("idle", aligned_clips["idle"])
+    add_mocap_clip("walk", aligned_clips["walk"])
+    add_mocap_clip("aim", aligned_clips["aim"])
+    aim_rots = aligned_clips["aim"][2]
 
-    # 3. aim (1.3s shouldered combat stance with live breathing & sight sway)
-    ta = [0.0, 0.35, 0.70, 1.00, 1.30]
-    b.add_animation("aim", [
-        (bn[0], "translation", ta, [[0, 0.94, 0], [0, 0.952, 0], [0, 0.94, 0], [0, 0.950, 0], [0, 0.94, 0]]),
-        (bn[1], "rotation", ta, [q(0.06, -0.18), q(0.04, -0.14), q(0.06, -0.20), q(0.05, -0.15), q(0.06, -0.18)]),
-        (bn[4], "rotation", ta, [q(-0.02, 0.18, 0.05), q(0.0, 0.15, 0.04), q(-0.02, 0.20, 0.05), q(-0.01, 0.16, 0.04), q(-0.02, 0.18, 0.05)]),
-        (bn[6], "rotation", ta, [q(-1.08, 0.0, -0.36), q(-1.03, 0.03, -0.35), q(-1.09, -0.02, -0.36), q(-1.04, 0.02, -0.35), q(-1.08, 0.0, -0.36)]),
-        (bn[7], "rotation", ta, [q(-0.54, -0.64, 0.0), q(-0.52, -0.62, 0.0), q(-0.55, -0.65, 0.0), q(-0.52, -0.62, 0.0), q(-0.54, -0.64, 0.0)]),
-        (bn[10], "rotation", ta, [q(-1.14, 0.0, 0.08), q(-1.10, 0.02, 0.08), q(-1.16, -0.02, 0.08), q(-1.11, 0.02, 0.08), q(-1.14, 0.0, 0.08)]),
-        (bn[11], "rotation", ta, [q(-0.46, 0.12, 0.0), q(-0.44, 0.12, 0.0), q(-0.47, 0.12, 0.0), q(-0.45, 0.12, 0.0), q(-0.46, 0.12, 0.0)]),
-        (bn[12], "rotation", ta, [q(1.52, 0.0, 0.0), q(1.50, 0.0, 0.0), q(1.53, 0.0, 0.0), q(1.50, 0.0, 0.0), q(1.52, 0.0, 0.0)]),
-        (bn[13], "rotation", [0.0, 1.3], [q(-0.18), q(-0.18)]),
-        (bn[14], "rotation", [0.0, 1.3], [q(0.28), q(0.28)]),
-        (bn[16], "rotation", [0.0, 1.3], [q(0.16), q(0.16)]),
-        (bn[17], "rotation", [0.0, 1.3], [q(0.22), q(0.22)]),
-    ])
+    def q_mul_base(bi, rx, ry, rz):
+        base_q = np.array(aim_rots[bi][0], dtype=np.float64)
+        dq = np.array(quat_from_euler_xyz(rx, ry, rz), dtype=np.float64)
+        return [float(x) for x in q_norm(q_mul(base_q, dq))]
 
-    # 4. fire (0.30s sharp shoulder recoil impulse)
-    tf = [0.0, 0.06, 0.14, 0.30]
+    tf = [0.0, 0.06, 0.14, 0.28]
     b.add_animation("fire", [
-        (bn[2], "rotation", tf, [q(0.10, -0.20), q(-0.18, -0.22), q(-0.04, -0.20), q(0.10, -0.20)]),
-        (bn[4], "rotation", tf, [q(-0.04, 0.20), q(-0.14, 0.20), q(-0.06, 0.20), q(-0.04, 0.20)]),
-        (bn[10], "rotation", tf, [q(-1.14, 0.0, 0.08), q(-1.42, 0.0, 0.10), q(-1.22, 0.0, 0.08), q(-1.14, 0.0, 0.08)]),
-        (bn[12], "rotation", tf, [q(1.52, 0.0, 0.0), q(1.36, 0.0, 0.0), q(1.48, 0.0, 0.0), q(1.52, 0.0, 0.0)]),
+        (bn[2], "rotation", tf, [q_mul_base(2, 0.0, 0.0, 0.0), q_mul_base(2, -0.16, 0.0, 0.0), q_mul_base(2, -0.05, 0.0, 0.0), q_mul_base(2, 0.0, 0.0, 0.0)]),
+        (bn[4], "rotation", tf, [q_mul_base(4, 0.0, 0.0, 0.0), q_mul_base(4, -0.08, 0.0, 0.0), q_mul_base(4, -0.02, 0.0, 0.0), q_mul_base(4, 0.0, 0.0, 0.0)]),
+        (bn[10], "rotation", tf, [q_mul_base(10, 0.0, 0.0, 0.0), q_mul_base(10, -0.22, 0.0, 0.0), q_mul_base(10, -0.08, 0.0, 0.0), q_mul_base(10, 0.0, 0.0, 0.0)]),
     ])
 
-    # 5. hit (0.36s visceral bullet-impact stagger)
     th = [0.0, 0.09, 0.20, 0.36]
     b.add_animation("hit", [
-        (bn[1], "rotation", th, [q(0.06), q(-0.44, 0.28, -0.14), q(-0.22, 0.12, -0.06), q(0.06)]),
-        (bn[4], "rotation", th, [q(0.0), q(-0.42, -0.22), q(-0.18, -0.08), q(0.0)]),
-        (bn[6], "rotation", th, [q(-0.60), q(-1.15, 0.0, -0.62), q(-0.85, 0.0, -0.38), q(-0.60)]),
-        (bn[10], "rotation", th, [q(-0.60), q(-1.05, 0.0, 0.58), q(-0.78, 0.0, 0.32), q(-0.60)]),
+        (bn[1], "rotation", th, [q_mul_base(1, 0.0, 0.0, 0.0), q_mul_base(1, -0.34, 0.24, -0.12), q_mul_base(1, -0.16, 0.10, -0.05), q_mul_base(1, 0.0, 0.0, 0.0)]),
+        (bn[4], "rotation", th, [q_mul_base(4, 0.0, 0.0, 0.0), q_mul_base(4, -0.30, -0.20, 0.0), q_mul_base(4, -0.12, -0.08, 0.0), q_mul_base(4, 0.0, 0.0, 0.0)]),
     ])
 
-    # 6. death (0.76s dramatic knee-buckle & twisted ragdoll fall)
-    td = [0.0, 0.18, 0.44, 0.76]
-    b.add_animation("death", [
-        (bn[0], "translation", td, [[0, 0.92, 0], [0, 0.64, -0.14], [0, 0.22, -0.44], [0, 0.12, -0.62]]),
-        (bn[0], "rotation", td, [q(0.0), q(-0.55, 0.22, 0.12), q(-1.32, 0.35, 0.18), q(-1.55, 0.42, 0.16)]),
-        (bn[1], "rotation", td, [q(0.0), q(-0.38, -0.16), q(-0.14, -0.10), q(0.06, 0.0)]),
-        (bn[4], "rotation", td, [q(0.0), q(-0.35, 0.22), q(0.18, 0.30), q(0.22, 0.35)]),
-        (bn[6], "rotation", td, [q(-0.55), q(-1.35, 0.0, -0.65), q(-0.35, 0.0, -1.05), q(-0.12, 0.0, -1.25)]),
-        (bn[10], "rotation", td, [q(-0.55), q(-1.20, 0.0, 0.60), q(-0.28, 0.0, 0.95), q(-0.10, 0.0, 1.12)]),
-        (bn[13], "rotation", td, [q(0.0), q(-0.42), q(0.26, 0.0, -0.14), q(0.12, 0.0, -0.18)]),
-        (bn[14], "rotation", td, [q(0.0), q(0.95), q(0.42), q(0.18)]),
-        (bn[16], "rotation", td, [q(0.0), q(0.28), q(0.18, 0.0, 0.16), q(0.08, 0.0, 0.22)]),
-        (bn[17], "rotation", td, [q(0.0), q(0.55), q(0.28), q(0.12)]),
-    ])
+    add_mocap_clip("death", mocap["death"])
 
-    # 7. capture (0.55s brief flinch/pull-in)
     tc = [0.0, 0.25, 0.55]
     b.add_animation("capture", [
-        (bn[1], "rotation", tc, [q(0.0), q(-0.18, 0.12), q(-0.26, 0.16)]),
-        (bn[4], "rotation", tc, [q(0.0), q(-0.14, -0.12), q(-0.18, -0.14)]),
+        (bn[1], "rotation", tc, [q_mul_base(1, 0.0, 0.0, 0.0), q_mul_base(1, -0.18, 0.12, 0.0), q_mul_base(1, -0.24, 0.15, 0.0)]),
+        (bn[4], "rotation", tc, [q_mul_base(4, 0.0, 0.0, 0.0), q_mul_base(4, -0.12, -0.10, 0.0), q_mul_base(4, -0.16, -0.12, 0.0)]),
     ])
+
+    add_mocap_clip("civilian_walk", mocap["civilian_walk"])
 
     fname = "officer.glb" if is_officer else "soldier.glb"
     return save_both(b, "characters", fname)

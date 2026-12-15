@@ -17,7 +17,9 @@ namespace ShanghaiVR
         private readonly List<GameObject> _owned = new List<GameObject>();
         private readonly List<Mesh> _meshes = new List<Mesh>();
         private readonly Material _steel;
+        private readonly Material _bluedSteel;
         private readonly Material _wood;
+        private readonly Material _beechWood;
         private readonly Material _black;
         private readonly Material _brass;
         private readonly Material _olive;
@@ -28,6 +30,9 @@ namespace ShanghaiVR
         private readonly Mesh _rounded;
         private Transform _tripod;
         private Transform _leftGrenade;
+        private Transform _leftIdleHand;
+        private bool _weaponsVisible;
+        private bool _leftGrenadeVisible;
         private Vector3 _mountPosition;
         private EquipmentType _equipment;
 
@@ -42,10 +47,12 @@ namespace ShanghaiVR
             _parent = parent;
             _rounded = RoundedBlock();
             _steel = SourceMaterial(smg, "GunSteel") ?? Material("Blued steel", new Color(0.11f, 0.14f, 0.16f), 0.8f);
+            _bluedSteel = Material("Deep blued ordnance steel", new Color(0.13f, 0.15f, 0.18f), 0.84f, .52f);
             _wood = SourceMaterial(smg, "WalnutWood") ?? Material("Oiled walnut", new Color(0.26f, 0.105f, 0.045f), 0.05f);
+            _beechWood = Material("Turned beechwood", new Color(0.46f, 0.31f, 0.17f), 0.02f, .26f);
             _black = Material("Bore and rubber", new Color(0.025f, 0.03f, 0.035f), 0.15f, .22f);
             _brass = SourceMaterial(smg, "AgedBrass") ?? Material("Cartridge brass", new Color(0.67f, 0.44f, 0.13f), 0.7f, .48f);
-            _olive = Material("Grenade enamel", new Color(0.19f, 0.23f, 0.12f), 0.25f, .30f);
+            _olive = Material("Grenade enamel", new Color(0.20f, 0.24f, 0.14f), 0.30f, .34f);
             _sight = Material("Sight ivory", new Color(0.84f, 0.82f, 0.6f), 0f);
             // Opaque coated glass avoids an extra transparent pass in stereo while retaining sharp PBR reflections.
             _lens = Material("Coated optical glass", new Color(0.035f, 0.12f, 0.15f), 0.42f, .94f);
@@ -408,69 +415,102 @@ namespace ShanghaiVR
 
         private void IronSights(Transform root, float height, float rear, float front)
         {
-            // Two separated rear ears leave a genuinely open notch, not a solid plate.
-            Box(root, "Rear sight left", new Vector3(-0.012f, height, rear), new Vector3(0.009f, 0.024f, 0.018f), _steel);
-            Box(root, "Rear sight right", new Vector3(0.012f, height, rear), new Vector3(0.009f, 0.024f, 0.018f), _steel);
-            Box(root, "Front sight post", new Vector3(0f, height, front), new Vector3(0.007f, 0.024f, 0.013f), _steel);
-            Box(root, "Front sight bead", new Vector3(0f, height + 0.006f, front - 0.007f),
-                new Vector3(0.004f, 0.005f, 0.002f), _sight);
+            // Slim machined rear notch ears + tapered front post and fine ivory bead.
+            Box(root, "Rear sight left", new Vector3(-0.0095f, height, rear), new Vector3(0.0055f, 0.015f, 0.013f), _bluedSteel);
+            Box(root, "Rear sight right", new Vector3(0.0095f, height, rear), new Vector3(0.0055f, 0.015f, 0.013f), _bluedSteel);
+            Box(root, "Front sight post", new Vector3(0f, height - 0.001f, front), new Vector3(0.0045f, 0.016f, 0.011f), _bluedSteel);
+            Box(root, "Front sight bead", new Vector3(0f, height + 0.0055f, front - 0.005f),
+                new Vector3(0.0032f, 0.0038f, 0.002f), _sight);
         }
 
         private void TriggerGuard(Transform root, float z)
         {
-            Box(root, "Trigger", new Vector3(0f, -0.025f, z), new Vector3(0.007f, 0.035f, 0.012f), _steel, -15f);
-            Box(root, "Guard front", new Vector3(0f, -0.034f, z + 0.033f), new Vector3(0.012f, 0.058f, 0.009f), _steel);
-            Box(root, "Guard base", new Vector3(0f, -0.06f, z + 0.009f), new Vector3(0.012f, 0.009f, 0.055f), _steel);
+            Box(root, "Trigger", new Vector3(0f, -0.024f, z), new Vector3(0.0055f, 0.032f, 0.010f), _steel, -18f);
+            Box(root, "Guard front", new Vector3(0f, -0.033f, z + 0.030f), new Vector3(0.0095f, 0.052f, 0.0075f), _bluedSteel);
+            Box(root, "Guard base", new Vector3(0f, -0.056f, z + 0.008f), new Vector3(0.0095f, 0.0075f, 0.050f), _bluedSteel);
         }
 
         private void BuildPistol()
         {
-            // High-detail sculpted Mauser C96 Broomhandle pistol (0.31m) for close-up VR inspection.
+            // Authentic sculpted Mauser C96 Broomhandle pistol (0.31m) with smooth lofted barrel,
+            // deep gun-blued receiver, brushed bolt, hollow ring hammer, and low-profile tangent sights.
             var p = Begin(EquipmentType.Pistol, "Mauser C96 pistol - 0.31m", new Vector3(0f, 0.052f, 0.275f));
-            // Stepped machined receiver + recessed frame side reliefs
-            Box(p, "Receiver", new Vector3(0f, 0.022f, 0.036f), new Vector3(0.033f, 0.054f, 0.146f), _steel);
-            Box(p, "Receiver upper shroud", new Vector3(0f, 0.052f, 0.068f), new Vector3(0.036f, 0.028f, 0.156f), _steel);
+
+            // Slim machined lower frame + deep blued upper barrel-extension receiver + chamfered side lightening cuts
+            Box(p, "Lower lock frame", new Vector3(0f, 0.016f, 0.028f), new Vector3(0.026f, 0.044f, 0.132f), _bluedSteel);
+            Box(p, "Upper barrel extension", new Vector3(0f, 0.048f, 0.052f), new Vector3(0.029f, 0.025f, 0.168f), _bluedSteel);
+            Box(p, "Receiver top bevel", new Vector3(0f, 0.061f, 0.048f), new Vector3(0.023f, 0.006f, 0.158f), _bluedSteel);
             foreach (int side in new[] { -1, 1 })
-                Box(p, "Milled frame recess", new Vector3(side * 0.017f, 0.022f, 0.030f), new Vector3(0.002f, 0.030f, 0.092f), _black);
-            // Tapered octagonal breech + stepped cylindrical Mauser C96 barrel + crown bushing
-            Tube(p, "Breech chamber", new Vector3(0f, 0.052f, 0.155f), 0.0155f, 0.048f, _steel);
-            Tube(p, "Long pistol barrel", new Vector3(0f, 0.052f, 0.222f), 0.0112f, 0.106f, _steel);
-            Tube(p, "Barrel bushing", new Vector3(0f, 0.052f, 0.264f), 0.0132f, 0.020f, _steel);
-            // Beveled 10-round integral box magazine ahead of trigger guard
-            Box(p, "Integral magazine", new Vector3(0f, -0.022f, 0.104f), new Vector3(0.031f, 0.078f, 0.054f), _steel);
-            Box(p, "Magazine floorplate", new Vector3(0f, -0.062f, 0.104f), new Vector3(0.034f, 0.009f, 0.058f), _black);
+            {
+                Box(p, "Milled frame panel", new Vector3(side * 0.0138f, 0.017f, 0.024f), new Vector3(0.0022f, 0.024f, 0.088f), _black);
+                Box(p, "Upper guide rib", new Vector3(side * 0.0152f, 0.048f, 0.042f), new Vector3(0.0025f, 0.008f, 0.132f), _steel);
+            }
+
+            // Smooth continuous lofted Mauser C96 barrel: octagonal-feel breech stepping cleanly into tapered round barrel
+            Loft(p, "Tapered Mauser C96 barrel", new[]
+            {
+                new Vector3(0f, 0.052f, 0.128f),
+                new Vector3(0f, 0.052f, 0.158f),
+                new Vector3(0f, 0.052f, 0.170f),
+                new Vector3(0f, 0.052f, 0.238f),
+                new Vector3(0f, 0.052f, 0.268f),
+                new Vector3(0f, 0.052f, 0.275f),
+            }, new[]
+            {
+                new Vector2(0.0145f, 0.0145f),
+                new Vector2(0.0142f, 0.0142f),
+                new Vector2(0.0112f, 0.0112f),
+                new Vector2(0.0094f, 0.0094f),
+                new Vector2(0.0090f, 0.0090f),
+                new Vector2(0.0085f, 0.0085f),
+            }, _bluedSteel, 16);
+            Ring(p, "Muzzle crown", new Vector3(0f, 0.052f, 0.273f), 0.0094f, 0.0055f, 0.006f, _steel, 16);
+            // Sculpted front sight ramp + crisp triangular blade + tiny ivory bead
+            Box(p, "Front sight ramp", new Vector3(0f, 0.062f, 0.256f), new Vector3(0.0065f, 0.008f, 0.022f), _bluedSteel, 18f);
+            Box(p, "Front sight blade", new Vector3(0f, 0.069f, 0.260f), new Vector3(0.0028f, 0.0095f, 0.008f), _bluedSteel);
+            Box(p, "Front sight ivory bead", new Vector3(0f, 0.073f, 0.256f), new Vector3(0.0024f, 0.0026f, 0.002f), _sight);
+
+            // Distinctive beveled 10-round integral box magazine ahead of trigger guard
+            Box(p, "Integral box magazine", new Vector3(0f, -0.020f, 0.098f), new Vector3(0.026f, 0.072f, 0.048f), _bluedSteel);
+            Box(p, "Magazine front bevel", new Vector3(0f, -0.018f, 0.123f), new Vector3(0.021f, 0.064f, 0.008f), _bluedSteel, 6f);
+            Box(p, "Magazine floorplate", new Vector3(0f, -0.058f, 0.098f), new Vector3(0.029f, 0.0075f, 0.052f), _steel);
             foreach (int side in new[] { -1, 1 })
-                Box(p, "Magazine flute", new Vector3(side * 0.016f, -0.022f, 0.104f), new Vector3(0.002f, 0.054f, 0.030f), _black);
-            // Contoured sculpted walnut Broomhandle grip + carved horizontal grooves + lanyard ring
-            var grip = new GameObject("Broomhandle walnut grip");
-            grip.transform.SetParent(p, false);
-            grip.AddComponent<MeshFilter>().sharedMesh = BuildBroomhandleMesh();
-            grip.AddComponent<MeshRenderer>().sharedMaterial = _wood;
-            for (int i = 0; i < 8; i++)
-                Box(p, "Grip rib", new Vector3(0f, -0.030f - i * 0.012f, -0.012f - i * 0.004f),
-                    new Vector3(0.033f, 0.003f, 0.039f), _black, -22f);
+                Box(p, "Magazine lightening flute", new Vector3(side * 0.0135f, -0.020f, 0.098f), new Vector3(0.0018f, 0.048f, 0.026f), _black);
+
+            // Contoured sculpted walnut Broomhandle grip + horizontal grooves + steel backstrap + open lanyard ring
+            MeshPart(p, "Broomhandle walnut grip", BuildBroomhandleMesh(), _wood);
+            Box(p, "Grip steel backstrap", new Vector3(0f, -0.066f, -0.042f), new Vector3(0.014f, 0.118f, 0.008f), _bluedSteel, -20f);
+            for (int i = 0; i < 9; i++)
+                Box(p, "Grip rib", new Vector3(0f, -0.026f - i * 0.0112f, -0.010f - i * 0.0038f),
+                    new Vector3(0.032f, 0.0024f, 0.036f), _black, -22f);
             foreach (int side in new[] { -1, 1 })
-                CombatGeometry.Primitive(p, "Slotted grip screw", PrimitiveType.Sphere,
-                    new Vector3(side * 0.0185f, -0.054f, -0.016f), new Vector3(0.0035f, 0.0085f, 0.0085f), _brass);
-            Box(p, "Pommel steel cap", new Vector3(0f, -0.130f, -0.044f), new Vector3(0.030f, 0.012f, 0.036f), _steel, -22f);
-            CombatGeometry.Primitive(p, "Lanyard ring", PrimitiveType.Cylinder,
-                new Vector3(0f, -0.144f, -0.049f), new Vector3(0.018f, 0.0035f, 0.018f), _steel).localRotation = Quaternion.Euler(0f, 0f, 90f);
-            // Bolt assembly, stripper clip guide, dual cocking ears, ring hammer & safety lever
-            Box(p, "Recessed bolt", new Vector3(0f, 0.056f, 0.034f), new Vector3(0.022f, 0.018f, 0.104f), _black);
-            Box(p, "Ejection port shadow", new Vector3(0f, 0.066f, 0.072f), new Vector3(0.018f, 0.004f, 0.048f), _black);
-            Box(p, "Extractor", new Vector3(0.015f, 0.063f, 0.058f), new Vector3(0.004f, 0.006f, 0.056f), _steel);
+                CombatGeometry.Primitive(p, "Slotted grip escutcheon", PrimitiveType.Sphere,
+                    new Vector3(side * 0.0175f, -0.054f, -0.016f), new Vector3(0.0032f, 0.0080f, 0.0080f), _brass);
+            Box(p, "Pommel steel cap", new Vector3(0f, -0.128f, -0.044f), new Vector3(0.027f, 0.011f, 0.034f), _bluedSteel, -22f);
+            var lanyard = Ring(p, "Open lanyard ring", Vector3.zero, 0.0085f, 0.0055f, 0.0032f, _steel, 14);
+            lanyard.localPosition = new Vector3(0f, -0.136f, -0.047f);
+            lanyard.localRotation = Quaternion.Euler(0f, 90f, 0f);
+
+            // Exposed brushed cylindrical bolt, recessed ejection port, extractor, compact cocking ears & hollow ring hammer
+            Box(p, "Ejection port opening", new Vector3(0f, 0.062f, 0.068f), new Vector3(0.016f, 0.0045f, 0.052f), _black);
+            Tube(p, "Brushed steel bolt body", new Vector3(0f, 0.052f, 0.038f), 0.0088f, 0.106f, _steel);
+            Box(p, "Top extractor bar", new Vector3(0.0105f, 0.060f, 0.056f), new Vector3(0.0035f, 0.0045f, 0.054f), _steel);
             foreach (int side in new[] { -1, 1 })
-                Box(p, "Bolt cocking ear", new Vector3(side * 0.019f, 0.055f, -0.022f), new Vector3(0.009f, 0.018f, 0.020f), _steel);
-            // Ring-hammer + serrated spur
-            CombatGeometry.Primitive(p, "Ring hammer", PrimitiveType.Cylinder,
-                new Vector3(0f, 0.052f, -0.048f), new Vector3(0.022f, 0.007f, 0.022f), _steel).localRotation = Quaternion.Euler(0f, 0f, 90f);
-            Box(p, "Safety lever", new Vector3(-0.021f, 0.040f, -0.034f), new Vector3(0.018f, 0.007f, 0.014f), _steel);
-            // Graduated Mauser tangent rear sight ramp + clean open sight notch + blade front sight
-            Box(p, "Tangent sight ramp", new Vector3(0f, 0.070f, 0.095f), new Vector3(0.018f, 0.014f, 0.048f), _steel, -10f);
-            Box(p, "Tangent slider", new Vector3(0f, 0.076f, 0.088f), new Vector3(0.022f, 0.008f, 0.012f), _brass);
+                Box(p, "Serrated bolt ear", new Vector3(side * 0.0155f, 0.052f, -0.022f), new Vector3(0.0055f, 0.012f, 0.014f), _steel);
+            var hammer = Ring(p, "Hollow ring hammer", Vector3.zero, 0.0095f, 0.0050f, 0.0055f, _steel, 16);
+            hammer.localPosition = new Vector3(0f, 0.047f, -0.043f);
+            hammer.localRotation = Quaternion.Euler(0f, 90f, 0f);
+            Box(p, "Hammer neck", new Vector3(0f, 0.038f, -0.038f), new Vector3(0.006f, 0.014f, 0.012f), _bluedSteel, 24f);
+            Box(p, "Thumb safety lever", new Vector3(-0.017f, 0.036f, -0.034f), new Vector3(0.012f, 0.0055f, 0.012f), _steel);
+
+            // Authentic low-profile Mauser C96 graduated tangent rear sight (sleek, never bulky!)
+            Box(p, "Tangent sight base", new Vector3(0f, 0.066f, 0.106f), new Vector3(0.015f, 0.007f, 0.044f), _bluedSteel, -7f);
+            Box(p, "Tangent brass slider", new Vector3(0f, 0.070f, 0.098f), new Vector3(0.0185f, 0.0055f, 0.009f), _brass);
+            Box(p, "Rear tangent notch left", new Vector3(-0.0055f, 0.0725f, 0.088f), new Vector3(0.0042f, 0.0075f, 0.006f), _bluedSteel);
+            Box(p, "Rear tangent notch right", new Vector3(0.0055f, 0.0725f, 0.088f), new Vector3(0.0042f, 0.0075f, 0.006f), _bluedSteel);
+
             TriggerGuard(p, 0.038f);
-            IronSights(p, 0.074f, 0.068f, 0.258f);
-            Bore(p, new Vector3(0f, 0.052f, 0.275f), 0.0075f);
+            Bore(p, new Vector3(0f, 0.052f, 0.275f), 0.0065f);
         }
 
         private static Mesh BuildBroomhandleMesh()
@@ -633,7 +673,7 @@ namespace ShanghaiVR
                 new Vector2(.024f, .034f), new Vector2(.025f, .033f)
             }, _wood);
             Box(p, "ZB steel butt plate", new Vector3(0f, -.029f, -.329f), new Vector3(.055f, .112f, .009f), _steel, -4f);
-            Box(p, "ZB machined receiver", new Vector3(0f, .026f, .120f), new Vector3(.074f, .093f, .390f), _steel);
+            Box(p, "ZB machined receiver", new Vector3(0f, .026f, .120f), new Vector3(.074f, .093f, .390f), _bluedSteel);
             Box(p, "Stepped receiver top cover", new Vector3(0f, .078f, .120f), new Vector3(.066f, .022f, .370f), _steel);
             Box(p, "Lower receiver rail", new Vector3(0f, -.025f, .090f), new Vector3(.060f, .022f, .280f), _black);
             Box(p, "ZB ejection port", new Vector3(.038f, .042f, .115f), new Vector3(.003f, .026f, .083f), _black);
@@ -656,7 +696,7 @@ namespace ShanghaiVR
 
             // Distinctive vertical 20-round top magazine with folded lips and stamped reinforcing ribs.
             Box(p, "ZB magazine feed socket", new Vector3(0f, .093f, .130f), new Vector3(.051f, .026f, .103f), _black);
-            Box(p, "Bevelled straight top magazine", new Vector3(0f, .187f, .130f), new Vector3(.032f, .230f, .085f), _steel);
+            Box(p, "Bevelled straight top magazine", new Vector3(0f, .187f, .130f), new Vector3(.032f, .230f, .085f), _bluedSteel);
             Box(p, "Magazine top feed lips", new Vector3(0f, .304f, .130f), new Vector3(.037f, .008f, .091f), _black);
             Box(p, "Magazine floor seam", new Vector3(0f, .074f, .130f), new Vector3(.036f, .007f, .089f), _steel);
             foreach (int side in new[] { -1, 1 })
@@ -741,13 +781,85 @@ namespace ShanghaiVR
 
         private void GrenadeGeometry(Transform p)
         {
-            Tube(p, "Wood handle", new Vector3(0f, 0.03f, 0.025f), 0.021f, 0.26f, _wood);
-            Tube(p, "Explosive head", new Vector3(0f, 0.03f, 0.207f), 0.043f, 0.105f, _olive);
-            Tube(p, "Screw cap", new Vector3(0f, 0.03f, -0.105f), 0.024f, 0.021f, _steel);
-            Tube(p, "Head rim", new Vector3(0f, 0.03f, 0.256f), 0.046f, 0.013f, _steel);
-            Box(p, "Safety clip", new Vector3(0.04f, 0.03f, 0.19f), new Vector3(0.008f, 0.035f, 0.08f), _steel);
-            for (int i = 0; i < 3; i++)
-                Tube(p, "Pressed head band", new Vector3(0f, .03f, .172f + i * .033f), .044f, .0035f, _steel);
+            // Authentic M24 Stielhandgranate / 民国木柄手榴弹: contoured lathed beechwood handle,
+            // knurled steel screw-off base cap with porcelain pull bead, threaded steel collar,
+            // rolled-seam pressed olive warhead can, stencil band, and bent steel belt clip.
+            Loft(p, "Lathed beechwood handle", new[]
+            {
+                new Vector3(0f, 0.03f, -0.096f),
+                new Vector3(0f, 0.03f, -0.072f),
+                new Vector3(0f, 0.03f, -0.020f),
+                new Vector3(0f, 0.03f, 0.045f),
+                new Vector3(0f, 0.03f, 0.108f),
+                new Vector3(0f, 0.03f, 0.148f),
+            }, new[]
+            {
+                new Vector2(0.0195f, 0.0195f),
+                new Vector2(0.0205f, 0.0205f),
+                new Vector2(0.0185f, 0.0185f),
+                new Vector2(0.0155f, 0.0155f),
+                new Vector2(0.0165f, 0.0165f),
+                new Vector2(0.0190f, 0.0190f),
+            }, _beechWood, 18);
+
+            // Knurled steel screw-off bottom cap + exposed braided pull cord & white porcelain bead
+            Loft(p, "Knurled steel base cap", new[]
+            {
+                new Vector3(0f, 0.03f, -0.118f),
+                new Vector3(0f, 0.03f, -0.114f),
+                new Vector3(0f, 0.03f, -0.095f),
+                new Vector3(0f, 0.03f, -0.092f),
+            }, new[]
+            {
+                new Vector2(0.0185f, 0.0185f),
+                new Vector2(0.0225f, 0.0225f),
+                new Vector2(0.0225f, 0.0225f),
+                new Vector2(0.0205f, 0.0205f),
+            }, _bluedSteel, 18);
+            Ring(p, "Base cap knurl ring", new Vector3(0f, 0.03f, -0.105f), 0.0235f, 0.0218f, 0.010f, _steel, 18);
+            Rod(p, "Igniter pull cord", new Vector3(0f, 0.03f, -0.117f), new Vector3(0f, 0.012f, -0.136f), 0.0022f, _canvas);
+            CombatGeometry.Primitive(p, "Porcelain pull bead", PrimitiveType.Sphere,
+                new Vector3(0f, 0.008f, -0.141f), Vector3.one * 0.015f, _sight);
+
+            // Threaded fuse collar joining handle to charge can
+            Loft(p, "Threaded fuse collar", new[]
+            {
+                new Vector3(0f, 0.03f, 0.142f),
+                new Vector3(0f, 0.03f, 0.154f),
+                new Vector3(0f, 0.03f, 0.162f),
+            }, new[]
+            {
+                new Vector2(0.021f, 0.021f),
+                new Vector2(0.025f, 0.025f),
+                new Vector2(0.036f, 0.036f),
+            }, _bluedSteel, 18);
+
+            // Rolled-seam pressed sheet-steel olive warhead canister
+            Loft(p, "Pressed olive charge can", new[]
+            {
+                new Vector3(0f, 0.03f, 0.158f),
+                new Vector3(0f, 0.03f, 0.163f),
+                new Vector3(0f, 0.03f, 0.168f),
+                new Vector3(0f, 0.03f, 0.252f),
+                new Vector3(0f, 0.03f, 0.257f),
+                new Vector3(0f, 0.03f, 0.262f),
+            }, new[]
+            {
+                new Vector2(0.039f, 0.039f),
+                new Vector2(0.0445f, 0.0445f),
+                new Vector2(0.0422f, 0.0422f),
+                new Vector2(0.0422f, 0.0422f),
+                new Vector2(0.0448f, 0.0448f),
+                new Vector2(0.039f, 0.039f),
+            }, _olive, 20);
+            Ring(p, "Ordnance stencil band", new Vector3(0f, 0.03f, 0.214f), 0.0432f, 0.0418f, 0.011f, _brass, 20);
+            Ring(p, "Top lid recess lip", new Vector3(0f, 0.03f, 0.261f), 0.039f, 0.026f, 0.004f, _bluedSteel, 20);
+            Tube(p, "Top primer plug", new Vector3(0f, 0.03f, 0.262f), 0.012f, 0.005f, _steel);
+
+            // Stamped steel belt carrying clip along canister side
+            Box(p, "Belt clip spine", new Vector3(0.045f, 0.03f, 0.205f), new Vector3(0.004f, 0.014f, 0.074f), _bluedSteel);
+            Box(p, "Belt clip mount", new Vector3(0.041f, 0.03f, 0.236f), new Vector3(0.009f, 0.014f, 0.012f), _bluedSteel);
+            Box(p, "Belt clip flare", new Vector3(0.048f, 0.03f, 0.168f), new Vector3(0.004f, 0.014f, 0.012f), _bluedSteel, -18f);
         }
 
         private void BuildLeftGrenade(Transform leftParent, GameObject handSource)
@@ -767,6 +879,17 @@ namespace ShanghaiVR
                 leftHand.name = "Hua Chenglong - left grenade hand";
                 leftHand.localRotation = Quaternion.Euler(0f, 180f, 0f);
                 leftHand.localPosition = new Vector3(0f, -.025f, -.01f);
+
+                // Persistent tactical left hand: always visible on LeftController when not armed with a grenade,
+                // eliminating the disembodied floating grenade HUD plaque and giving true dual-hand VR presence.
+                _leftIdleHand = NewRoot("Left hand tactical idle", leftParent);
+                var idleMirror = NewRoot("Left idle hand mirrored mesh", _leftIdleHand);
+                idleMirror.localScale = new Vector3(-1f, 1f, 1f);
+                var idleHand = Object.Instantiate(hand.gameObject, idleMirror, false).transform;
+                idleHand.name = "Hua Chenglong - left hand";
+                idleHand.localRotation = Quaternion.Euler(22f, 158f, -38f);
+                idleHand.localPosition = new Vector3(0.005f, -0.038f, 0.005f);
+                _leftIdleHand.gameObject.SetActive(false);
             }
             _leftGrenade.gameObject.SetActive(false);
         }
@@ -963,12 +1086,18 @@ namespace ShanghaiVR
         public void SetEquipment(EquipmentType equipment, bool visible)
         {
             _equipment = equipment;
+            _weaponsVisible = visible;
             foreach (var pair in _weapons)
             {
                 bool active = visible && pair.Key == equipment;
                 if (pair.Value.Root.gameObject.activeSelf != active) pair.Value.Root.gameObject.SetActive(active);
             }
             _tripod.gameObject.SetActive(visible && equipment == EquipmentType.HeavyGun);
+            if (_leftIdleHand != null)
+            {
+                bool showIdle = visible && !_leftGrenadeVisible;
+                if (_leftIdleHand.gameObject.activeSelf != showIdle) _leftIdleHand.gameObject.SetActive(showIdle);
+            }
         }
 
         public void ApplyPose(Pose aim)
@@ -980,9 +1109,17 @@ namespace ShanghaiVR
 
         public void ApplyLeftGrenadePose(Pose pose, bool visible)
         {
-            if (_leftGrenade == null) return;
-            if (visible) _leftGrenade.SetPositionAndRotation(pose.position, pose.rotation);
-            if (_leftGrenade.gameObject.activeSelf != visible) _leftGrenade.gameObject.SetActive(visible);
+            _leftGrenadeVisible = visible;
+            if (_leftGrenade != null)
+            {
+                if (visible) _leftGrenade.SetPositionAndRotation(pose.position, pose.rotation);
+                if (_leftGrenade.gameObject.activeSelf != visible) _leftGrenade.gameObject.SetActive(visible);
+            }
+            if (_leftIdleHand != null)
+            {
+                bool showIdle = _weaponsVisible && !visible;
+                if (_leftIdleHand.gameObject.activeSelf != showIdle) _leftIdleHand.gameObject.SetActive(showIdle);
+            }
         }
 
         public void Dispose()

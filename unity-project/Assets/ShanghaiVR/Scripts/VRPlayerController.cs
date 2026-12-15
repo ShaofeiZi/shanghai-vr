@@ -27,9 +27,15 @@ namespace ShanghaiVR
         public GameObject FoldingCameraModel;
         public Transform PlayerMuzzlePoint;
 
-        [Header("Enemy Prefabs (Imported from soldier.glb / officer.glb)")]
+        [Header("Enemy & Civilian Prefabs (Imported Character GLBs)")]
         public GameObject SoldierPrefab;
         public GameObject OfficerPrefab;
+        public GameObject MachineGunnerPrefab;
+        public GameObject RoninPrefab;
+        public GameObject BossSamuraiPrefab;
+        public GameObject NinjaPrefab;
+        public GameObject BioSoldierPrefab;
+        public GameObject CivilianPrefab;
 
         [Header("Layer Masks")]
         public LayerMask ObstacleMask = ~0;
@@ -1204,9 +1210,16 @@ namespace ShanghaiVR
                 if (Sim.TryShoot(explosive ? null : hitEnemyId, headshot, out bool didHit, out bool killed, out _))
                 {
                     SendHaptics(rightDev, Sim.Equipment == EquipmentType.Rifle ? 0.6f : 0.35f, 0.045f);
-                    ShowShotEffects(shot);
+                    var hitKind = ResolveImpactKind(shot, hitEnemyId, headshot);
+                    ShowShotEffectsWithKind(shot, hitKind);
                     if (shot.Blocked) return;
-                    if (didHit) _effects?.ConfirmHit(shot.Point, shot.Normal);
+                    if (didHit)
+                    {
+                        _effects?.ConfirmHit(shot.Point, shot.Normal);
+                        var hud = GetComponent<ShanghaiVRHud>();
+                        if (headshot) hud?.PlayHeadshot();
+                        else hud?.PlayHit();
+                    }
                     if (explosive)
                     {
                         bool rocket = Sim.Equipment == EquipmentType.Rocket;
@@ -1391,13 +1404,43 @@ namespace ShanghaiVR
             return !overflow && (!hit || ownEnemyVolume || Vector3.Distance(contact.point, point) <= .001f);
         }
 
+        private ImpactKind ResolveImpactKind(ShotSolution shot, string hitEnemyId, bool headshot)
+        {
+            if (!string.IsNullOrEmpty(hitEnemyId))
+            {
+                if (_enemyControllers.TryGetValue(hitEnemyId, out var ec) && ec.State != null && ec.State.IsVehicle)
+                    return ImpactKind.Metal;
+                return headshot ? ImpactKind.Headshot : ImpactKind.Flesh;
+            }
+            if (shot.HasHit && shot.Hit.collider != null)
+            {
+                string n = shot.Hit.collider.gameObject.name;
+                if (n.IndexOf("Metal", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("Iron", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("Car", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("Tank", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("Gate", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("Steel", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                    return ImpactKind.Metal;
+                if (n.IndexOf("Wood", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("Crate", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("Pew", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("Shutter", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("Barricade", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                    return ImpactKind.Wood;
+            }
+            return ImpactKind.Masonry;
+        }
+
         // Presentation-only QA entry. It neither samples/forges tracking nor changes simulation state.
-        private void ShowShotEffects(ShotSolution shot)
+        private void ShowShotEffects(ShotSolution shot) => ShowShotEffectsWithKind(shot, ImpactKind.Masonry);
+
+        private void ShowShotEffectsWithKind(ShotSolution shot, ImpactKind kind)
         {
             if (_effects == null) return;
             if (shot.Blocked)
             {
-                if (shot.HasHit) _effects.Impact(shot.Point, shot.Normal);
+                if (shot.HasHit) _effects.Impact(shot.Point, shot.Normal, false, kind);
                 return;
             }
             bool explosive = Sim.CurrentWeapon.BlastRadius > 0f;
@@ -1405,8 +1448,16 @@ namespace ShanghaiVR
                 _effects.Flash(shot.Ray.origin, shot.Ray.direction,
                     Sim.Equipment == EquipmentType.Rocket || Sim.Equipment == EquipmentType.HeavyGun);
             if (explosive) return;
+            if (Sim.Equipment != EquipmentType.Camera && ActiveWeaponTransform != null)
+            {
+                Transform basis = RightController != null ? RightController : ActiveWeaponTransform;
+                bool rifleCase = Sim.Equipment == EquipmentType.Rifle ||
+                    Sim.Equipment == EquipmentType.MachineGun || Sim.Equipment == EquipmentType.HeavyGun;
+                _effects.EjectShell(ActiveWeaponTransform.position + basis.forward * 0.05f, basis.right, basis.up, basis.forward, rifleCase);
+                GetComponent<ShanghaiVRHud>()?.PlayShell();
+            }
             _effects.Tracer(shot.Ray.origin, shot.Point);
-            if (shot.HasHit || shot.ProjectileIndex >= 0) _effects.Impact(shot.Point, shot.Normal);
+            if (shot.HasHit || shot.ProjectileIndex >= 0) _effects.Impact(shot.Point, shot.Normal, false, kind);
         }
 
         private void NotifyShotNearMiss(ShotSolution shot)
@@ -1503,7 +1554,11 @@ namespace ShanghaiVR
             if ((from - chest).sqrMagnitude > reach * reach ||
                 !ClearLine(from, chest, ctrl.transform, ev.EnemyId)) return;
             ctrl.TriggerFire();
-            if (ctrl.State.Role == EnemyRole.Suicide) _effects?.Impact(from, Vector3.up, true);
+            if (ctrl.State.Role == EnemyRole.Suicide)
+            {
+                _effects?.Impact(from, Vector3.up, true);
+                GetComponent<ShanghaiVRHud>()?.PlayExplosion();
+            }
             else _effects?.Slash(from, (chest - from).normalized);
             HurtPlayer(ev.Damage);
         }
@@ -1664,6 +1719,7 @@ namespace ShanghaiVR
             _effects?.HideProjectile(index);
             // Interception neutralizes hostile damage; the visible air burst cannot hit through cover.
             _effects?.Impact(p.Position, Vector3.up, !p.Shuriken);
+            if (!p.Shuriken) GetComponent<ShanghaiVRHud>()?.PlayExplosion();
         }
 
         private bool EnemyVisibleFrom(Vector3 from, EnemyState enemy)
@@ -1687,6 +1743,7 @@ namespace ShanghaiVR
             if (Sim == null || SafetyPaused || Sim.Phase != GamePhase.Playing ||
                 RouteEncounter != null && RouteEncounter.Transitioning) return;
             _effects?.Impact(center, Vector3.up, true);
+            GetComponent<ShanghaiVRHud>()?.PlayExplosion();
             if (hostile)
             {
                 if (HeadCamera == null) return;
@@ -1831,12 +1888,31 @@ namespace ShanghaiVR
 
         }
 
+        public GameObject ResolveEnemyPrefab(EnemyState enemy)
+        {
+            if (enemy == null) return SoldierPrefab;
+            if (enemy.Encounter == EnemyEncounter.BioSoldier || enemy.Encounter == EnemyEncounter.BioLeader)
+                return BioSoldierPrefab != null ? BioSoldierPrefab : SoldierPrefab;
+            if (enemy.Encounter == EnemyEncounter.Hattori || enemy.Encounter == EnemyEncounter.SwordMaster ||
+                enemy.Encounter == EnemyEncounter.BladeOfficer)
+                return BossSamuraiPrefab != null ? BossSamuraiPrefab : (RoninPrefab != null ? RoninPrefab : SoldierPrefab);
+            if (enemy.Role == EnemyRole.Ronin)
+                return RoninPrefab != null ? RoninPrefab : SoldierPrefab;
+            if (enemy.Role == EnemyRole.Ninja)
+                return NinjaPrefab != null ? NinjaPrefab : SoldierPrefab;
+            if (enemy.Role == EnemyRole.MachineGunner)
+                return MachineGunnerPrefab != null ? MachineGunnerPrefab : SoldierPrefab;
+            if (enemy.Officer)
+                return OfficerPrefab != null ? OfficerPrefab : SoldierPrefab;
+            return SoldierPrefab;
+        }
+
         private void CreateEnemyActor(string id)
         {
                 if (_enemyControllers.ContainsKey(id)) return;
                 var enemy = Sim.Enemies.Find(e => e.Id == id);
                 if (enemy == null || !enemy.Active) return;
-                GameObject prefab = enemy.Officer ? OfficerPrefab : SoldierPrefab;
+                GameObject prefab = ResolveEnemyPrefab(enemy);
                 if (prefab == null) return;
                 var go = Instantiate(prefab, enemy.Pos, Quaternion.identity);
                 if (!go.TryGetComponent<EnemyController>(out var ctrl)) ctrl = go.AddComponent<EnemyController>();

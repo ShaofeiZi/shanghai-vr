@@ -25,6 +25,11 @@ namespace ShanghaiVR
         private RouteProp _barrelA, _barrelB, _supply, _civilian, _truck, _motorbike, _boat, _car;
         private Transform _supplyLid, _pickup, _pickupSmg, _pickupRifle, _pickupRocket, _pickupLmg;
         private Transform _leftLeg, _rightLeg, _leftArm, _rightArm, _tailgate, _rideRoot, _blink;
+        private Animation _civilianAnim;
+        private Transform _civUpperArmL, _civForeArmL, _civUpperArmR, _civForeArmR;
+        private Quaternion _civRestUL, _civRestFL, _civRestUR, _civRestFR;
+        private bool _civilianHandsUp, _civilianWalking;
+        private string _civilianClip = "";
         private Material _blinkMaterial;
         private float _blinkLeft, _lastEscort;
         private bool _riding;
@@ -54,7 +59,7 @@ namespace ShanghaiVR
             BuildBlink();
             foreach (var prop in _props)
             {
-                CombineStaticParts(prop.Intact);
+                if (prop != _car && prop != _civilian) CombineStaticParts(prop.Intact);
                 if (prop.Remains != null) CombineStaticParts(prop.Remains);
                 prop.gameObject.SetActive(false);
             }
@@ -134,12 +139,34 @@ namespace ShanghaiVR
 
         private void PrepareTransport(RouteProp prop, RouteFeature kind, Vector3 stop, float arrival)
         {
-            prop.ResetProp(stop - Vector3.forward * 21f, kind);
+            Vector3 start, exit;
+            if (kind == RouteFeature.Truck)
+            {
+                // Enter from far side street and exit across the opposite far flank — never phase
+                // through rear landmarks or drive head-on into the player's cover.
+                start = new Vector3(-17f, 0f, stop.z);
+                exit = new Vector3(19f, 0f, stop.z + 1.2f);
+            }
+            else if (kind == RouteFeature.Motorbike)
+            {
+                float enterSide = stop.x >= 0f ? 1f : -1f;
+                start = new Vector3(stop.x + enterSide * 11f, 0f, stop.z - 12f);
+                exit = new Vector3(stop.x - enterSide * 16f, 0f, stop.z - 5f);
+            }
+            else
+            {
+                start = new Vector3(stop.x + 11f, 0f, stop.z - 16f);
+                exit = new Vector3(stop.x + 17f, 0f, stop.z + 12f);
+            }
+            prop.ResetProp(start, kind);
             prop.Start = prop.transform.localPosition;
             prop.Stop = stop;
-            prop.Exit = stop + new Vector3(kind == RouteFeature.Boat ? 15f : 0f, 0f, 30f);
+            prop.Exit = exit;
+            Vector3 initDir = stop - start;
+            initDir.y = 0f;
+            if (initDir.sqrMagnitude > 0.001f) prop.transform.localRotation = Quaternion.LookRotation(initDir.normalized);
             prop.ArriveAt = Mathf.Max(.6f, arrival);
-            prop.LeaveAt = prop.ArriveAt + (kind == RouteFeature.Motorbike ? 3f : 9f);
+            prop.LeaveAt = prop.ArriveAt + (kind == RouteFeature.Motorbike ? 4f : 11f);
             prop.Moving = true;
             if (prop == _truck) _tailgate.localRotation = Quaternion.identity;
         }
@@ -168,7 +195,19 @@ namespace ShanghaiVR
                 bool walking = progress > _lastEscort;
                 PoseCivilian(walking ? Mathf.Sin(sim.RouteTime * 9f) * 24f : 0f,
                     _civilian.Kind == RouteFeature.Hostage && progress <= 0f);
-                if (walking) _civilian.transform.rotation = Quaternion.LookRotation(_civilian.Exit - _civilian.Start);
+                if (walking)
+                {
+                    Vector3 walkDir = _civilian.Exit - _civilian.Start;
+                    walkDir.y = 0f;
+                    if (walkDir.sqrMagnitude > 0.001f)
+                        _civilian.transform.localRotation = Quaternion.Slerp(_civilian.transform.localRotation,
+                            Quaternion.LookRotation(walkDir.normalized), Mathf.Min(1f, dt * 8f));
+                }
+                else
+                {
+                    // Face toward the player when calling for help / holding hands up
+                    _civilian.transform.localRotation = Quaternion.identity;
+                }
                 _lastEscort = progress;
                 if (progress >= 1f) _civilian.gameObject.SetActive(false);
             }
@@ -189,9 +228,15 @@ namespace ShanghaiVR
         private void TickTransport(RouteProp prop, float time)
         {
             if (!prop.gameObject.activeSelf || prop.Consumed || !prop.Moving) return;
+            Vector3 prev = prop.transform.localPosition;
             if (time < prop.ArriveAt)
+            {
                 prop.transform.localPosition = Vector3.Lerp(prop.Start, prop.Stop,
                     Mathf.SmoothStep(0f, 1f, time / prop.ArriveAt));
+                Vector3 dir = prop.Stop - prop.Start;
+                dir.y = 0f;
+                if (dir.sqrMagnitude > 0.001f) prop.transform.localRotation = Quaternion.LookRotation(dir.normalized);
+            }
             else if (time < prop.LeaveAt)
             {
                 prop.transform.localPosition = prop.Stop;
@@ -199,8 +244,14 @@ namespace ShanghaiVR
             }
             else
             {
-                float exit = (time - prop.LeaveAt) / 5f;
-                prop.transform.localPosition = Vector3.Lerp(prop.Stop, prop.Exit, Mathf.Clamp01(exit));
+                if (prop == _truck) _tailgate.localRotation = Quaternion.identity;
+                float exit = (time - prop.LeaveAt) / 5.5f;
+                prop.transform.localPosition = Vector3.Lerp(prop.Stop, prop.Exit, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(exit)));
+                Vector3 dir = prop.transform.localPosition - prev;
+                dir.y = 0f;
+                if (dir.sqrMagnitude > 0.0001f)
+                    prop.transform.localRotation = Quaternion.Slerp(prop.transform.localRotation,
+                        Quaternion.LookRotation(dir.normalized), 0.18f);
                 if (exit >= 1f) prop.gameObject.SetActive(false);
             }
         }
@@ -352,23 +403,59 @@ namespace ShanghaiVR
         {
             var p = NewProp("Unarmed civilian and hostage", RouteFeature.Civilian, new Vector3(0f, .91f, 0f),
                 new Vector3(.53f, 1.72f, .43f), 1);
+            var sourcePrefab = _player != null ? (_player.CivilianPrefab ?? _player.OfficerPrefab ?? _player.SoldierPrefab) : null;
+            if (sourcePrefab != null)
+            {
+                // Dedicated sculpted 1930s coat-wearing civilian GLB (real hair, glasses, face, Mixamo walk).
+                var body = Instantiate(sourcePrefab, p.Intact);
+                body.name = "CivilianHumanRig";
+                body.transform.localPosition = Vector3.zero;
+                body.transform.localRotation = Quaternion.identity;
+                body.transform.localScale = Vector3.one * 0.98f;
+                foreach (var c in body.GetComponentsInChildren<Collider>(true)) Destroy(c);
+                foreach (var ec in body.GetComponentsInChildren<EnemyController>(true)) Destroy(ec);
+                foreach (var t in body.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = 2;
+                foreach (var smr in body.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                    smr.shadowCastingMode = ShadowCastingMode.Off;
+
+                var weapon = FindChild(body.transform, "WeaponMount");
+                if (weapon != null) weapon.gameObject.SetActive(false);
+
+                _civUpperArmL = FindChild(body.transform, "UpperArm_L");
+                _civForeArmL = FindChild(body.transform, "ForeArm_L");
+                _civUpperArmR = FindChild(body.transform, "UpperArm_R");
+                _civForeArmR = FindChild(body.transform, "ForeArm_R");
+                if (_civUpperArmL) _civRestUL = _civUpperArmL.localRotation;
+                if (_civForeArmL) _civRestFL = _civForeArmL.localRotation;
+                if (_civUpperArmR) _civRestUR = _civUpperArmR.localRotation;
+                if (_civForeArmR) _civRestFR = _civForeArmR.localRotation;
+
+                _civilianAnim = body.GetComponentInChildren<Animation>(true);
+                if (_civilianAnim != null)
+                {
+                    _civilianAnim.playAutomatically = false;
+                    _civilianAnim.cullingType = AnimationCullingType.AlwaysAnimate;
+                    foreach (AnimationState st in _civilianAnim)
+                    {
+                        st.wrapMode = WrapMode.Loop;
+                        st.speed = 1f;
+                    }
+                }
+                return p;
+            }
+
+            // Fallback (should never execute in built scene)
             Part(p.Intact, "Blue civilian jacket", PrimitiveType.Capsule, new Vector3(0f, 1.14f, 0f),
                 new Vector3(.47f, .34f, .30f), _cloth);
             Part(p.Intact, "Head", PrimitiveType.Sphere, new Vector3(0f, 1.65f, 0f), new Vector3(.24f, .30f, .23f), _skin);
-            Part(p.Intact, "Hair", PrimitiveType.Sphere, new Vector3(0f, 1.76f, -.025f), new Vector3(.25f, .15f, .24f), _rubber);
-            Box(p.Intact, "Jacket front", new Vector3(0f, 1.15f, .155f), new Vector3(.027f, .48f, .015f), _cream);
             for (int side = -1; side <= 1; side += 2)
             {
-                Part(p.Intact, "Eye", PrimitiveType.Sphere, new Vector3(side * .049f, 1.68f, .105f),
-                    new Vector3(.018f, .02f, .014f), _rubber);
                 var leg = Node(p.Intact, side < 0 ? "Left leg" : "Right leg");
                 leg.localPosition = new Vector3(side * .12f, .85f, 0f);
                 Part(leg, "Trouser", PrimitiveType.Capsule, new Vector3(0f, -.37f, 0f), new Vector3(.19f, .39f, .19f), _cloth);
-                Part(leg, "Shoe", PrimitiveType.Capsule, new Vector3(0f, -.78f, .04f), new Vector3(.18f, .08f, .30f), _rubber);
                 var arm = Node(p.Intact, side < 0 ? "Left arm" : "Right arm");
                 arm.localPosition = new Vector3(side * .29f, 1.36f, 0f);
                 Part(arm, "Sleeve", PrimitiveType.Capsule, new Vector3(0f, -.22f, 0f), new Vector3(.15f, .26f, .15f), _cloth);
-                Part(arm, "Empty hand", PrimitiveType.Sphere, new Vector3(0f, -.49f, 0f), new Vector3(.12f, .17f, .10f), _skin);
                 if (side < 0) { _leftLeg = leg; _leftArm = arm; }
                 else { _rightLeg = leg; _rightArm = arm; }
                 CombineStaticParts(leg);
@@ -377,12 +464,61 @@ namespace ShanghaiVR
             return p;
         }
 
+        private static Transform FindChild(Transform parent, string name)
+        {
+            if (parent == null) return null;
+            if (parent.name == name) return parent;
+            foreach (Transform child in parent)
+            {
+                var found = FindChild(child, name);
+                if (found != null) return found;
+            }
+            return null;
+        }
+
         private void PoseCivilian(float stride, bool handsUp)
         {
-            _leftLeg.localRotation = Quaternion.Euler(stride, 0f, 0f);
-            _rightLeg.localRotation = Quaternion.Euler(-stride, 0f, 0f);
-            _leftArm.localRotation = Quaternion.Euler(-stride, 0f, handsUp ? -125f : -12f);
-            _rightArm.localRotation = Quaternion.Euler(stride, 0f, handsUp ? 125f : 12f);
+            _civilianHandsUp = handsUp;
+            _civilianWalking = Mathf.Abs(stride) > 0.1f;
+            if (_civilianAnim != null)
+            {
+                bool paused = _player != null && (_player.SafetyPaused || _player.Sim == null || _player.Sim.Phase != GamePhase.Playing);
+                _civilianAnim.enabled = !paused;
+                string want = _civilianWalking
+                    ? (_civilianAnim.GetClip("civilian_walk") != null ? "civilian_walk" : "walk")
+                    : "idle";
+                if (!paused && _civilianAnim.GetClip(want) != null && (_civilianClip != want || !_civilianAnim.IsPlaying(want)))
+                {
+                    _civilianAnim.CrossFade(want, 0.12f, PlayMode.StopAll);
+                    _civilianClip = want;
+                }
+                return;
+            }
+            if (_leftLeg != null) _leftLeg.localRotation = Quaternion.Euler(stride, 0f, 0f);
+            if (_rightLeg != null) _rightLeg.localRotation = Quaternion.Euler(-stride, 0f, 0f);
+            if (_leftArm != null) _leftArm.localRotation = Quaternion.Euler(-stride, 0f, handsUp ? -125f : -12f);
+            if (_rightArm != null) _rightArm.localRotation = Quaternion.Euler(stride, 0f, handsUp ? 125f : 12f);
+        }
+
+        private void LateUpdate()
+        {
+            if (_civilian == null || !_civilian.gameObject.activeInHierarchy || _civilianAnim == null) return;
+            if (_civilianHandsUp)
+            {
+                // Natural hands-up surrender pose overriding mocap rifle-hold arms on hostage
+                if (_civUpperArmL) _civUpperArmL.localRotation = _civRestUL * Quaternion.Euler(-115f, 0f, -28f);
+                if (_civForeArmL) _civForeArmL.localRotation = _civRestFL * Quaternion.Euler(-38f, 0f, -18f);
+                if (_civUpperArmR) _civUpperArmR.localRotation = _civRestUR * Quaternion.Euler(-115f, 0f, 28f);
+                if (_civForeArmR) _civForeArmR.localRotation = _civRestFR * Quaternion.Euler(-38f, 0f, 18f);
+            }
+            else if (!_civilianWalking)
+            {
+                // Relaxed unarmed civilian arms at sides when standing idle (never holding an invisible rifle!)
+                if (_civUpperArmL) _civUpperArmL.localRotation = _civRestUL * Quaternion.Euler(6f, 0f, 34f);
+                if (_civForeArmL) _civForeArmL.localRotation = _civRestFL * Quaternion.Euler(-12f, 0f, 0f);
+                if (_civUpperArmR) _civUpperArmR.localRotation = _civRestUR * Quaternion.Euler(6f, 0f, -34f);
+                if (_civForeArmR) _civForeArmR.localRotation = _civRestFR * Quaternion.Euler(-12f, 0f, 0f);
+            }
         }
 
         private RouteProp BuildTruck()
@@ -390,18 +526,32 @@ namespace ShanghaiVR
             var p = NewProp("Arriving troop truck", RouteFeature.Truck, new Vector3(0f, 1.05f, 0f),
                 new Vector3(2.2f, 2.1f, 5.4f), 10);
             Box(p.Intact, "Chassis", new Vector3(0f, .58f, 0f), new Vector3(1.85f, .28f, 5.3f), _metal);
-            Box(p.Intact, "Engine bonnet", new Vector3(0f, 1.15f, 1.8f), new Vector3(1.7f, .66f, 1.3f), _paint);
-            Box(p.Intact, "Cab", new Vector3(0f, 1.45f, .63f), new Vector3(1.9f, 1.36f, 1.2f), _paint);
-            Box(p.Intact, "Windshield", new Vector3(0f, 1.81f, 1.245f), new Vector3(1.62f, .49f, .025f), _glass);
-            Box(p.Intact, "Cargo floor", new Vector3(0f, .97f, -1.3f), new Vector3(1.98f, .12f, 2.65f), _wood);
+            Box(p.Intact, "Front bumper", new Vector3(0f, .52f, 2.68f), new Vector3(1.98f, .14f, .12f), _metal);
+            Box(p.Intact, "Radiator grille", new Vector3(0f, 1.12f, 2.47f), new Vector3(1.12f, .62f, .08f), _metal);
+            Box(p.Intact, "Engine bonnet", new Vector3(0f, 1.15f, 1.8f), new Vector3(1.68f, .66f, 1.32f), _paint);
+            Box(p.Intact, "Cab", new Vector3(0f, 1.48f, .63f), new Vector3(1.92f, 1.36f, 1.24f), _paint);
+            Box(p.Intact, "Cab roof visor", new Vector3(0f, 2.18f, .72f), new Vector3(1.98f, .08f, 1.44f), _paint);
+            Box(p.Intact, "Windshield", new Vector3(0f, 1.81f, 1.26f), new Vector3(1.62f, .49f, .025f), _glass);
+            Box(p.Intact, "Cargo floor", new Vector3(0f, .97f, -1.3f), new Vector3(2.02f, .12f, 2.68f), _wood);
+            // Military canvas canopy top + steel bows so the troop truck reads unmistakably in VR
+            Part(p.Intact, "Canvas canopy roof", PrimitiveType.Cylinder, new Vector3(0f, 2.26f, -1.3f),
+                new Vector3(1.98f, 1.34f, .72f), _cream).localRotation = Quaternion.Euler(90f, 0f, 0f);
             for (int side = -1; side <= 1; side += 2)
             {
+                Box(p.Intact, "Front fender", new Vector3(side * .96f, .96f, 1.78f), new Vector3(.34f, .09f, 1.05f), _paint);
+                Box(p.Intact, "Running board", new Vector3(side * .98f, .56f, .62f), new Vector3(.28f, .06f, 1.25f), _metal);
+                Box(p.Intact, "Canvas side curtain", new Vector3(side * .99f, 1.98f, -1.3f), new Vector3(.05f, .58f, 2.64f), _cream);
                 for (int slat = 0; slat < 3; slat++)
                     Box(p.Intact, "Cargo side board", new Vector3(side, 1.16f + slat * .22f, -1.3f),
                         new Vector3(.10f, .17f, 2.65f), _wood);
+                for (int bow = 0; bow < 4; bow++)
+                    Box(p.Intact, "Canopy rib upright", new Vector3(side * .96f, 1.62f, -2.52f + bow * .82f),
+                        new Vector3(.05f, 1.25f, .05f), _metal);
                 for (int axle = -1; axle <= 1; axle += 2) Wheel(p.Intact, side * 1.02f, axle * 1.75f, .49f);
-                Part(p.Intact, "Headlight", PrimitiveType.Sphere, new Vector3(side * .64f, 1.07f, 2.48f),
-                    new Vector3(.25f, .25f, .07f), _cream);
+                Part(p.Intact, "Headlight housing", PrimitiveType.Cylinder, new Vector3(side * .64f, 1.07f, 2.44f),
+                    new Vector3(.26f, .11f, .26f), _metal).localRotation = Quaternion.Euler(90f, 0f, 0f);
+                Part(p.Intact, "Headlight", PrimitiveType.Sphere, new Vector3(side * .64f, 1.07f, 2.52f),
+                    new Vector3(.22f, .22f, .06f), _cream);
             }
             _tailgate = Node(p.Intact, "Animated unloading gate");
             _tailgate.localPosition = new Vector3(0f, 1f, -2.63f);
@@ -448,11 +598,23 @@ namespace ShanghaiVR
         {
             var p = NewProp("Explosive 1930s roadblock car", RouteFeature.CarBlast, new Vector3(0f, .82f, 0f),
                 new Vector3(1.8f, 1.6f, 4.1f), 5);
-            Transform source = null;
-            if (world != null)
-                foreach (var t in world.GetComponentsInChildren<Transform>(true))
-                    if (t.name == "car-1930") { source = t; break; }
-            if (CloneMeshes(source, p.Intact)) return p;
+            // Always use the clean non-static CarPrefab so Unity Static Batching can never corrupt
+            // or scatter the car's body/tires/windows across the scene!
+            if (world != null && world.CarPrefab != null)
+            {
+                var inst = Instantiate(world.CarPrefab, p.Intact);
+                inst.name = "RoadblockCar1930";
+                inst.transform.localPosition = Vector3.zero;
+                inst.transform.localRotation = Quaternion.identity;
+                inst.transform.localScale = Vector3.one;
+                foreach (var c in inst.GetComponentsInChildren<Collider>(true)) Destroy(c);
+                foreach (var r in inst.GetComponentsInChildren<Renderer>(true))
+                {
+                    r.gameObject.layer = 2;
+                    r.shadowCastingMode = ShadowCastingMode.Off;
+                }
+                return p;
+            }
             Box(p.Intact, "Car body", new Vector3(0f, .7f, 0f), new Vector3(1.7f, .58f, 4f), _paint);
             Box(p.Intact, "Cabin", new Vector3(0f, 1.25f, -.2f), new Vector3(1.5f, .6f, 1.85f), _paint);
             Box(p.Intact, "Windshield", new Vector3(0f, 1.32f, .735f), new Vector3(1.35f, .4f, .025f), _glass);
@@ -540,7 +702,7 @@ namespace ShanghaiVR
             foreach (var filter in source.GetComponentsInChildren<MeshFilter>(true))
             {
                 var renderer = filter.GetComponent<MeshRenderer>();
-                if (filter.sharedMesh == null || renderer == null) continue;
+                if (filter.sharedMesh == null || renderer == null || renderer.isPartOfStaticBatch) continue;
                 var copy = Node(destination, filter.name);
                 copy.gameObject.layer = 2;
                 copy.localPosition = source.InverseTransformPoint(filter.transform.position);
@@ -564,7 +726,7 @@ namespace ShanghaiVR
             var originals = new List<GameObject>();
             foreach (Transform child in root)
             {
-                if (!child.TryGetComponent<MeshFilter>(out var filter) || filter.sharedMesh == null || !filter.sharedMesh.isReadable ||
+                if (child.childCount > 0 || !child.TryGetComponent<MeshFilter>(out var filter) || filter.sharedMesh == null || !filter.sharedMesh.isReadable ||
                     !child.TryGetComponent<MeshRenderer>(out var renderer) || renderer.sharedMaterials.Length != 1) continue;
                 Material mat = renderer.sharedMaterial;
                 if (!groups.TryGetValue(mat, out var group)) groups.Add(mat, group = new List<CombineInstance>());

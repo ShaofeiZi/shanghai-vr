@@ -8,6 +8,7 @@ Shader "ShanghaiVR/WarAtmosphereUnlit"
         _DstBlend("Dst Blend", Float) = 10
         _ZTest("ZTest", Float) = 4
         _FogStrength("Fog Strength", Range(0, 1)) = 0.35
+        _Tint("Per-Instance Tint", Color) = (1, 1, 1, 1)
     }
     SubShader
     {
@@ -38,6 +39,10 @@ Shader "ShanghaiVR/WarAtmosphereUnlit"
                 half _FogStrength;
             CBUFFER_END
 
+            UNITY_INSTANCING_BUFFER_START(Props)
+                UNITY_DEFINE_INSTANCED_PROP(half4, _Tint)
+            UNITY_INSTANCING_BUFFER_END(Props)
+
             struct Attributes
             {
                 float4 positionOS : POSITION;
@@ -65,7 +70,8 @@ Shader "ShanghaiVR/WarAtmosphereUnlit"
                 float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
                 output.positionCS = TransformWorldToHClip(positionWS);
                 output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
-                output.color = input.color * _BaseColor;
+                half4 tint = UNITY_ACCESS_INSTANCED_PROP(Props, _Tint);
+                output.color = input.color * _BaseColor * tint;
                 output.fogFactor = ComputeFogFactor(output.positionCS.z);
                 return output;
             }

@@ -190,7 +190,7 @@ namespace ShanghaiVR.EditorTools
                     AssetDatabase.LoadAssetAtPath<Font>(AssetDatabase.GetAssetPath(font)) == font, "Bundled offline HUD font cannot load.");
                 foreach (var root in SceneManager.GetActiveScene().GetRootGameObjects()) CheckTree(root);
                 var models = Directory.GetFiles("Assets/ShanghaiVR/Models", "*.glb", SearchOption.AllDirectories);
-                Require(models.Length == 15, "Expected all 15 GLB assets.");
+                Require(models.Length == 21, "Expected all 21 GLB assets.");
                 foreach (var path in models)
                 {
                     var model = AssetDatabase.LoadAssetAtPath<GameObject>(path.Replace('\\', '/'));
@@ -198,6 +198,9 @@ namespace ShanghaiVR.EditorTools
                     CheckTree(model);
                 }
                 CheckTree(p.SoldierPrefab); CheckTree(p.OfficerPrefab);
+                CheckTree(p.MachineGunnerPrefab); CheckTree(p.RoninPrefab);
+                CheckTree(p.BossSamuraiPrefab); CheckTree(p.NinjaPrefab);
+                CheckTree(p.BioSoldierPrefab); CheckTree(p.CivilianPrefab);
                 var world = GameObject.Find("ShanghaiWorld");
                 Require(world && world.GetComponent<ShanghaiCampaignWorld>(), "Campaign world controller is missing.");
                 var campaignWorld = world.GetComponent<ShanghaiCampaignWorld>();

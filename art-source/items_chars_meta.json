@@ -28,7 +28,7 @@
   "player-hands": {
     "triangles": 2596,
     "materialCount": 4,
-    "sizeBytes": 7154156,
+    "sizeBytes": 8738932,
     "nodeNames": [
       "RightHand_GunPose",
       "RightHand_CameraPose",
@@ -37,9 +37,9 @@
     "clips": []
   },
   "soldier": {
-    "triangles": 6220,
+    "triangles": 11376,
     "materialCount": 7,
-    "sizeBytes": 19987048,
+    "sizeBytes": 21768220,
     "nodeNames": [
       "Hips",
       "Spine",
@@ -74,13 +74,14 @@
       "fire",
       "hit",
       "death",
-      "capture"
+      "capture",
+      "civilian_walk"
     ]
   },
   "officer": {
-    "triangles": 6040,
+    "triangles": 12404,
     "materialCount": 7,
-    "sizeBytes": 20110100,
+    "sizeBytes": 21944476,
     "nodeNames": [
       "Hips",
       "Spine",
@@ -115,7 +116,8 @@
       "fire",
       "hit",
       "death",
-      "capture"
+      "capture",
+      "civilian_walk"
     ]
   }
 }

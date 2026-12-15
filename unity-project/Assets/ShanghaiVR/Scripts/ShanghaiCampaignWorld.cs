@@ -22,6 +22,7 @@ namespace ShanghaiVR
         public Cubemap SunsetReflection;
         public GameObject DuelChamber;
         public GameObject[] DuelCoverObjects;
+        public GameObject CarPrefab;
         public bool DuelRoomActive => DuelChamber && DuelChamber.activeInHierarchy;
 
         public void SetDuelRoomActive(bool active)

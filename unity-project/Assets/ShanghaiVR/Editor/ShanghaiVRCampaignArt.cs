@@ -171,18 +171,34 @@ namespace ShanghaiVR.EditorTools
                         new Vector3(3.4f, 2.5f, 1f), scorch);
             }
 
-            // Explicitly backed damage panels prevent floating decals and provide close-range pocked masonry.
-            float panelX = interior ? (stage == 7 ? 12.72f : stage == 2 && beat == 1 || beat == 3 ? 9.72f : 11.72f) : 9.1f;
+            // Only mount wall-damage decals where an actual authored building wall backs the street;
+            // never spawn freestanding wall slabs across open intersections, bridges, or courtyards.
+            float probeX = interior ? (stage == 7 ? 10.5f : stage == 2 && (beat == 1 || beat == 3) ? 7.5f : 9.5f) : 6.4f;
             float panelY = interior ? 2.1f : 1.8f;
+            var routeRoot = parent.parent != null ? parent.parent : parent;
+            Physics.SyncTransforms();
             foreach (int side in new[] { -1, 1 })
             {
-                var panel = Group(parent, "Chipped wall section", new Vector3(side * panelX, 0f, -24f), -side * 90f);
-                Box(panel, "Existing masonry skin", new Vector3(0f, panelY, -.08f),
-                    new Vector3(5.6f, panelY * 2f, .20f), !interior || stage == 3 ? WorldMaterial("GreyBrick") :
-                        stage == 7 ? WorldMaterial("RedBrick") : stage == 11 ? WorldMaterial("LaboratoryTile") : WorldMaterial("BankMarble"));
-                AtmoQuad(panel, "Impact pocks", new Vector3(-.65f, panelY + .15f, .031f), Quaternion.identity,
+                Vector3 localStart = new Vector3(side * probeX, panelY, -24f);
+                Vector3 worldStart = routeRoot.TransformPoint(localStart);
+                Vector3 worldDir = routeRoot.TransformDirection(Vector3.right * side);
+                float maxRange = interior ? 4.2f : 5.2f;
+                RaycastHit? wallHit = null;
+                float bestDist = float.MaxValue;
+                foreach (var hit in Physics.RaycastAll(worldStart, worldDir, maxRange, ~0, QueryTriggerInteraction.Ignore))
+                {
+                    if (!hit.collider.transform.IsChildOf(routeRoot)) continue;
+                    if (Vector3.Dot(hit.normal, -worldDir) < 0.82f) continue;
+                    if (hit.collider.bounds.size.y < 3.2f) continue;
+                    if (hit.distance < bestDist) { bestDist = hit.distance; wallHit = hit; }
+                }
+                if (!wallHit.HasValue) continue;
+                Vector3 localHit = routeRoot.InverseTransformPoint(wallHit.Value.point);
+                var panel = Group(parent, "Chipped wall section",
+                    new Vector3(localHit.x - side * 0.03f, 0f, -24f), -side * 90f);
+                AtmoQuad(panel, "Impact pocks", new Vector3(-.65f, panelY + .15f, .025f), Quaternion.identity,
                     new Vector3(2.5f, 2.1f, 1f), pocks);
-                AtmoQuad(panel, "Soot bloom", new Vector3(1.25f, panelY - .25f, .036f), Quaternion.identity,
+                AtmoQuad(panel, "Soot bloom", new Vector3(1.25f, panelY - .25f, .030f), Quaternion.identity,
                     new Vector3(2.2f, 2.4f, 1f), scorch);
             }
         }
@@ -350,20 +366,29 @@ namespace ShanghaiVR.EditorTools
         {
             var stone = WorldMaterial("BankMarble");
             var iron = WorldMaterial("WroughtIron");
-            var rubber = WorldTint("WreckRubber", "LeatherGear", new Color(.12f, .13f, .13f), .94f);
-            var carPaint = WorldTint("BlastedCarPaint", "CarPaint", new Color(.26f, .30f, .29f), .68f);
-            var wreck = Group(parent, "Bank roadblock wreck", new Vector3(6.7f, .05f, beat == 1 ? -20f : -31f), 24f);
-            Box(wreck, "Crushed chassis", new Vector3(0f, .45f, 0f), new Vector3(1.85f, .42f, 4.1f), iron);
-            Box(wreck, "Buckled hood", new Vector3(0f, .78f, -1.25f), new Vector3(1.8f, .20f, 1.5f), carPaint)
-                .transform.localRotation = Quaternion.Euler(-9f, 0f, 7f);
-            Box(wreck, "Collapsed cabin", new Vector3(0f, 1.12f, .35f), new Vector3(1.6f, .72f, 1.7f), carPaint)
-                .transform.localRotation = Quaternion.Euler(6f, 0f, -9f);
-            foreach (int side in new[] { -1, 1 }) foreach (float z in new[] { -1.25f, 1.25f })
+            var rubber = WorldTint("WreckRubber", "LeatherGear", new Color(.18f, .19f, .19f), .94f);
+            var carPaint = WorldTint("BlastedCarPaint", "StoneTrim", new Color(.28f, .33f, .31f), .62f);
+            var chrome = WorldMaterial("GunSteel");
+            var wreck = Group(parent, "Bank roadblock wreck", new Vector3(6.8f, .02f, beat == 1 ? -20f : -31f), 20f);
+            Box(wreck, "Crushed chassis", new Vector3(0f, .44f, 0f), new Vector3(1.74f, .28f, 3.95f), iron);
+            Box(wreck, "Lower body shell", new Vector3(0f, .70f, .08f), new Vector3(1.66f, .40f, 3.65f), carPaint);
+            Box(wreck, "Buckled hood", new Vector3(0f, .86f, -1.18f), new Vector3(1.38f, .24f, 1.32f), carPaint)
+                .transform.localRotation = Quaternion.Euler(-7f, 0f, 4f);
+            Box(wreck, "Collapsed cabin", new Vector3(0f, 1.18f, .36f), new Vector3(1.48f, .58f, 1.62f), carPaint)
+                .transform.localRotation = Quaternion.Euler(4f, 0f, -5f);
+            Box(wreck, "Radiator grille", new Vector3(0f, .68f, -1.92f), new Vector3(.62f, .48f, .08f), chrome);
+            Box(wreck, "Front bumper", new Vector3(0f, .36f, -2.02f), new Vector3(1.68f, .09f, .08f), chrome);
+            foreach (int side in new[] { -1, 1 })
             {
-                var wheel = CampaignCylinder(wreck, "Road wheel with hub", new Vector3(side * .97f, .39f, z), .38f, .18f, rubber);
-                wheel.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-                var hub = CampaignCylinder(wreck, "Steel wheel hub", new Vector3(side * 1.075f, .39f, z), .17f, .025f, iron);
-                hub.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                Box(wreck, "Running board", new Vector3(side * .88f, .34f, .05f), new Vector3(.22f, .06f, 1.48f), iron);
+                foreach (float z in new[] { -1.24f, 1.24f })
+                {
+                    Box(wreck, "Wheel arch fender", new Vector3(side * .84f, .74f, z), new Vector3(.28f, .10f, .86f), carPaint);
+                    var wheel = CampaignCylinder(wreck, "Road wheel with hub", new Vector3(side * .86f, .37f, z), .36f, .18f, rubber);
+                    wheel.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                    var hub = CampaignCylinder(wreck, "Steel wheel hub", new Vector3(side * .965f, .37f, z), .17f, .025f, chrome);
+                    hub.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                }
             }
             for (int i = 0; i < 14; i++)
                 Box(parent, "Bank impact spall", new Vector3(i % 2 == 0 ? -7.2f : 7.4f, .06f + Noise(i, beat, 1) * .15f,
@@ -596,6 +621,8 @@ namespace ShanghaiVR.EditorTools
             foreach (int side in new[] { -1, 1 }) for (int i = 0; i < 4; i++)
             {
                 float x = side * 6.2f, z = 2f - i * 11f;
+                // Grounded timber lantern post so brackets never float inside open courtyards.
+                Box(parent, "Lantern timber post", new Vector3(x + side * .35f, 1.62f, z), new Vector3(.14f, 3.24f, .14f), wood);
                 Box(parent, "Lantern timber bracket", new Vector3(x, 3.15f, z), new Vector3(.8f, .08f, .08f), wood);
                 Round(parent, "Warm paper lantern", new Vector3(x - side * .32f, 2.65f, z), new Vector3(.46f, .66f, .46f), paper);
                 Beam(parent, "Residence lantern suspension", new Vector3(x - side * .32f, 3.15f, z),
@@ -674,19 +701,38 @@ namespace ShanghaiVR.EditorTools
         private static void BuildHeadquartersDetails(Transform parent, int beat)
         {
             var stone = WorldMaterial("BankMarble");
+            var trim = WorldMaterial("StoneTrim");
             var iron = WorldMaterial("WroughtIron");
-            var banner = WorldTint("HeadquartersBanner", "BurlapSack", new Color(.47f, .13f, .10f), .92f);
+            var brass = WorldMaterial("AgedBrass");
+            var banner = WorldTint("HeadquartersBanner", "BurlapSack", new Color(.36f, .10f, .09f), .94f);
             foreach (int side in new[] { -1, 1 })
             {
                 for (int i = 0; i < 3; i++)
                 {
                     float z = -13f - i * 9f;
-                    Box(parent, "Headquarters column plinth", new Vector3(side * 6.4f, .25f, z),
-                        new Vector3(1.2f, .5f, 1.2f), stone);
-                    Box(parent, "Column chipped edge", new Vector3(side * 6.4f, 2.1f, z),
-                        new Vector3(.55f, 3.2f, .55f), stone);
-                    Box(parent, "Torn command banner", new Vector3(side * 6.05f, 3.4f, z),
-                        new Vector3(.035f, 2.3f, .85f), banner);
+                    // Stepped neo-classical stone pier with proper molded capital and suspended command banner
+                    Box(parent, "Headquarters column plinth", new Vector3(side * 6.4f, .24f, z),
+                        new Vector3(1.18f, .48f, 1.18f), stone);
+                    Box(parent, "Column base molding", new Vector3(side * 6.4f, .54f, z),
+                        new Vector3(.88f, .12f, .88f), trim);
+                    Box(parent, "Column chipped edge", new Vector3(side * 6.4f, 2.22f, z),
+                        new Vector3(.62f, 3.24f, .62f), stone);
+                    Box(parent, "Column capital neck", new Vector3(side * 6.4f, 3.88f, z),
+                        new Vector3(.82f, .12f, .82f), trim);
+                    Box(parent, "Column capital cap", new Vector3(side * 6.4f, 4.02f, z),
+                        new Vector3(1.02f, .18f, 1.02f), stone);
+                    // Wrought-iron bracket & weighted crimson pennant hanging cleanly BELOW the capital
+                    float bx = side * 6.02f;
+                    Box(parent, "Banner iron bracket", new Vector3(side * 6.12f, 3.50f, z),
+                        new Vector3(.36f, .05f, .92f), iron);
+                    Box(parent, "Banner top brass rod", new Vector3(bx, 3.45f, z),
+                        new Vector3(.05f, .05f, .88f), brass);
+                    Box(parent, "Torn command banner", new Vector3(bx, 2.58f, z),
+                        new Vector3(.032f, 1.66f, .76f), banner);
+                    Box(parent, "Banner gold trim", new Vector3(bx - side * 0.018f, 2.58f, z),
+                        new Vector3(.012f, 1.56f, .07f), brass);
+                    Box(parent, "Banner bottom weight", new Vector3(bx, 1.73f, z),
+                        new Vector3(.045f, .05f, .80f), brass);
                 }
                 BuildBarricade(parent, new Vector3(side * 6.5f, .12f, -36f), side * 25f,
                     WorldMaterial("InteriorWood"), iron);

@@ -55,6 +55,8 @@ namespace ShanghaiVR
         private Vector3 _defaultScale;
         private Quaternion _defaultRotation;
         private Quaternion _terminalRotation;
+        private Vector3 _prevPos;
+        private bool _hasPrevPos;
         private bool _initialized;
         private bool _paused;
         private bool _shuttingDown;
@@ -286,8 +288,20 @@ namespace ShanghaiVR
                 }
             }
             bool moving = State.Moving && _oneShotClip != "fire";
+            Vector3 moveDelta = _hasPrevPos ? (State.Pos - _prevPos) : Vector3.zero;
+            moveDelta.y = 0f;
+            _prevPos = State.Pos;
+            _hasPrevPos = true;
             Vector3 facing = State.Facing;
             facing.y = 0f;
+            if (moving && dt > 0.0001f && moveDelta.sqrMagnitude > 0.00004f)
+            {
+                // Turn body smoothly toward actual running direction so sprinting enemies don't crab-slide sideways.
+                Vector3 moveDir = moveDelta.normalized;
+                facing = facing.sqrMagnitude > 0.001f
+                    ? Vector3.Slerp(facing.normalized, moveDir, 0.72f)
+                    : moveDir;
+            }
             Quaternion targetRotation = facing.sqrMagnitude > .001f ? Quaternion.LookRotation(facing) : _defaultRotation;
             transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, Mathf.Min(1f, dt * 10f));
             _visuals?.Tick(State, dt);
@@ -434,6 +448,7 @@ namespace ShanghaiVR
             _recovering = false;
             _terminalAge = _oneShotAge = 0f;
             _terminalClipStarted = false;
+            _hasPrevPos = false;
             transform.rotation = _defaultRotation;
         }
 

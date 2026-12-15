@@ -8,9 +8,10 @@ namespace ShanghaiVR
     public class ShanghaiVRHud : MonoBehaviour
     {
         private const float TextRefreshSeconds = 0.1f;
-        private const float WeaponUIScale = 0.00054f;
-        private const float HealthBarWidth = 152f;
-        private const float ReloadBarWidth = 236f;
+        private const float WeaponUIScale = 0.00048f;
+        private const float StatusUIScale = 0.00044f;
+        private const float HealthBarWidth = 176f;
+        private const float ReloadBarWidth = 204f;
         private static readonly string[] ChapterStories =
         {
             "1937年，上海。市民华成龙投身抗敌，从保住一封求救电报开始，赶往银行与码头。",
@@ -46,8 +47,8 @@ namespace ShanghaiVR
         private static readonly Color Danger = new Color(0.95f, 0.36f, 0.22f);
         private static readonly Color Track = new Color(0.16f, 0.19f, 0.21f, 0.85f);
         private VRPlayerController _player;
-        // Keep the legacy field for scene checks; it now denotes the primary weapon display.
-        private Canvas _menu, _wrist, _feedback, _story;
+        // Keep the legacy field for scene checks; it now denotes the compact sight-side ammo display.
+        private Canvas _menu, _wrist, _statusHud, _feedback, _story;
         private Canvas _grenadeWrist;
         private Text _grenadeText;
         private Text _eyebrow, _title, _missionHeader, _body, _action, _stats, _safety, _footer;
@@ -60,6 +61,7 @@ namespace ShanghaiVR
         private Image _health, _reload;
         private AudioSource _audio;
         private AudioClip[] _sounds;
+        private bool[] _ownedSounds;
         private ShanghaiStoryAudio _storyAudio;
         private ShanghaiStoryReel _storyReel;
         private Transform _weaponParent;
@@ -83,10 +85,11 @@ namespace ShanghaiVR
         private enum Sound
         {
             Shot, Pistol, Rifle, Heavy, Rocket, Throw, Shutter,
-            ReloadStart, ReloadEnd, Confirm, Danger, Stage, Victory, Defeat
+            ReloadStart, ReloadEnd, Confirm, Danger, Stage, Victory, Defeat,
+            Explosion, Headshot, Hit, Shell
         }
 
-        public bool IsInitialized => _menu != null && _wrist != null && _feedback != null;
+        public bool IsInitialized => _menu != null && _wrist != null && _statusHud != null && _feedback != null;
         public string VisiblePhase { get; private set; }
         public Font UIFont { get; private set; }
         public string VisibleStory => _storyCopy;
@@ -104,6 +107,7 @@ namespace ShanghaiVR
             _storyAudio?.SetPaused(true);
             if (_menu != null) SetActive(_menu.gameObject, false);
             if (_wrist != null) SetActive(_wrist.gameObject, false);
+            if (_statusHud != null) SetActive(_statusHud.gameObject, false);
             if (_grenadeWrist != null) SetActive(_grenadeWrist.gameObject, false);
             if (_story != null) SetActive(_story.gameObject, false);
             _poseReady = false;
@@ -143,9 +147,25 @@ namespace ShanghaiVR
             _audio = gameObject.AddComponent<AudioSource>();
             _audio.playOnAwake = false;
             _audio.spatialBlend = 0;
-            _audio.volume = 0.38f;
-            _sounds = new AudioClip[Enum.GetValues(typeof(Sound)).Length];
-            for (int i = 0; i < _sounds.Length; i++) _sounds[i] = MakeSound((Sound)i);
+            _audio.volume = 0.56f;
+            int count = Enum.GetValues(typeof(Sound)).Length;
+            _sounds = new AudioClip[count];
+            _ownedSounds = new bool[count];
+            for (int i = 0; i < count; i++)
+            {
+                var kind = (Sound)i;
+                var loaded = Resources.Load<AudioClip>("ShanghaiVR/Audio/" + AudioResourceName(kind));
+                if (loaded != null)
+                {
+                    _sounds[i] = loaded;
+                    _ownedSounds[i] = false;
+                }
+                else
+                {
+                    _sounds[i] = MakeSound(kind);
+                    _ownedSounds[i] = true;
+                }
+            }
             _storyAudio = new ShanghaiStoryAudio(transform);
             _storyReel = gameObject.AddComponent<ShanghaiStoryReel>();
             RefreshNow();
@@ -199,40 +219,52 @@ namespace ShanghaiVR
 
         private void BuildWeaponDisplay()
         {
-            // Minimal semi-transparent aged-brass & charcoal military plaque.
-            const float w = 264f, h = 204f;
+            // 1. Compact sight-side ammo plaque mounted cleanly next to the weapon rear sight (0.11m x 0.074m).
+            const float w = 228f, h = 154f;
             _wrist = CanvasAt("Weapon HUD", transform, Vector3.zero, new Vector2(w, h), WeaponUIScale);
             Panel(_wrist.transform, "Weapon Background", new Vector2(w, h), Vector2.zero, PlaqueInk);
-            Panel(_wrist.transform, "Weapon Rule", new Vector2(w - 12f, 2f), new Vector2(0, h * 0.5f - 2f), AgedBrass);
-            Panel(_wrist.transform, "Weapon Bottom Rule", new Vector2(w - 12f, 1.5f), new Vector2(0, -h * 0.5f + 2f), AgedBrass);
-            Panel(_wrist.transform, "Weapon Left Rule", new Vector2(1.5f, h - 10f), new Vector2(-w * 0.5f + 2f, 0), AgedBrass);
-            Panel(_wrist.transform, "Weapon Right Rule", new Vector2(1.5f, h - 10f), new Vector2(w * 0.5f - 2f, 0), AgedBrass);
-            _weaponTitle = Label(_wrist.transform, "Equipment", new Vector2(244, 26), new Vector2(0, 79), 19, Gold);
-            _ammoText = Label(_wrist.transform, "Ammo", new Vector2(124, 72), new Vector2(-58, 33), 54, Paper);
-            _reserveText = Label(_wrist.transform, "Reserve", new Vector2(114, 28), new Vector2(64, 47), 19, Paper);
-            _capacityText = Label(_wrist.transform, "Capacity", new Vector2(114, 24), new Vector2(64, 20), 16, Muted);
-            _healthText = Label(_wrist.transform, "Health Value", new Vector2(82, 24), new Vector2(-80, -13), 16, Paper);
-            Panel(_wrist.transform, "Health Track", new Vector2(HealthBarWidth, 7), new Vector2(40, -13), Track);
-            _health = Bar(_wrist.transform, "Health", HealthBarWidth, 7, new Vector2(-36, -13), Gold);
-            _reloadText = Label(_wrist.transform, "Reload State", new Vector2(244, 22), new Vector2(0, -35), 15, Paper);
-            Panel(_wrist.transform, "Reload Track", new Vector2(ReloadBarWidth, 4), new Vector2(0, -50), Track);
-            _reload = Bar(_wrist.transform, "Reload Progress", ReloadBarWidth, 4, new Vector2(-118, -50), AgedBrass);
-            _missionText = Label(_wrist.transform, "Remaining Threats", new Vector2(244, 22), new Vector2(0, -67), 15, Paper);
-            _objectiveText = Label(_wrist.transform, "Objective Progress", new Vector2(244, 22), new Vector2(0, -86), 14, Muted);
+            Panel(_wrist.transform, "Weapon Rule", new Vector2(w - 10f, 2f), new Vector2(0, h * 0.5f - 2f), AgedBrass);
+            Panel(_wrist.transform, "Weapon Bottom Rule", new Vector2(w - 10f, 1.5f), new Vector2(0, -h * 0.5f + 2f), AgedBrass);
+            Panel(_wrist.transform, "Weapon Left Rule", new Vector2(1.5f, h - 8f), new Vector2(-w * 0.5f + 2f, 0), AgedBrass);
+            Panel(_wrist.transform, "Weapon Right Rule", new Vector2(1.5f, h - 8f), new Vector2(w * 0.5f - 2f, 0), AgedBrass);
+            _weaponTitle = Label(_wrist.transform, "Equipment", new Vector2(212, 24), new Vector2(0, 56), 17, Gold);
+            _ammoText = Label(_wrist.transform, "Ammo", new Vector2(108, 66), new Vector2(-50, 12), 50, Paper);
+            _reserveText = Label(_wrist.transform, "Reserve", new Vector2(102, 26), new Vector2(54, 24), 17, Paper);
+            _capacityText = Label(_wrist.transform, "Capacity", new Vector2(102, 22), new Vector2(54, -2), 15, Muted);
+            _reloadText = Label(_wrist.transform, "Reload State", new Vector2(210, 22), new Vector2(0, -39), 14, Paper);
+            Panel(_wrist.transform, "Reload Track", new Vector2(ReloadBarWidth, 5), new Vector2(0, -58), Track);
+            _reload = Bar(_wrist.transform, "Reload Progress", ReloadBarWidth, 5, new Vector2(-ReloadBarWidth * 0.5f, -58), AgedBrass);
 
-            // Notices share the weapon anchor, not the head's central view, and have their own canvas.
-            _feedback = CanvasAt("Weapon Feedback", _wrist.transform, new Vector3(0, -132, 0),
-                new Vector2(w, 48), 1f);
-            Panel(_feedback.transform, "Notice Background", new Vector2(w, 48), Vector2.zero, PlaqueInk);
-            Panel(_feedback.transform, "Notice Rule", new Vector2(w - 12f, 1.5f), new Vector2(0, 22f), AgedBrass);
-            _toast = Label(_feedback.transform, "Notice", new Vector2(248, 44), Vector2.zero, 16, Gold);
+            // 2. Fixed bottom-right viewport status HUD (head-locked in lower-right peripheral view,
+            // placed at z=0.72m in front of waist-high cover barriers so it never clips into cover!).
+            const float sw = 304f, sh = 114f;
+            _statusHud = CanvasAt("Viewport Status HUD", _player.HeadCamera,
+                new Vector3(0.48f, -0.24f, 0.72f), new Vector2(sw, sh), StatusUIScale);
+            _statusHud.transform.localRotation = Quaternion.Euler(14f, 24f, 0f);
+            Panel(_statusHud.transform, "Status Background", new Vector2(sw, sh), Vector2.zero, PlaqueInk);
+            Panel(_statusHud.transform, "Status Top Rule", new Vector2(sw - 12f, 2f), new Vector2(0, sh * 0.5f - 2f), AgedBrass);
+            Panel(_statusHud.transform, "Status Bottom Rule", new Vector2(sw - 12f, 1.5f), new Vector2(0, -sh * 0.5f + 2f), AgedBrass);
+            Panel(_statusHud.transform, "Status Left Rule", new Vector2(1.5f, sh - 8f), new Vector2(-sw * 0.5f + 2f, 0), AgedBrass);
+            Panel(_statusHud.transform, "Status Right Rule", new Vector2(1.5f, sh - 8f), new Vector2(sw * 0.5f - 2f, 0), AgedBrass);
+            _healthText = Label(_statusHud.transform, "Health Value", new Vector2(88, 26), new Vector2(-96, 31), 18, Paper);
+            Panel(_statusHud.transform, "Health Track", new Vector2(HealthBarWidth, 8), new Vector2(46, 31), Track);
+            _health = Bar(_statusHud.transform, "Health", HealthBarWidth, 8, new Vector2(46 - HealthBarWidth * 0.5f, 31), Gold);
+            _missionText = Label(_statusHud.transform, "Remaining Threats", new Vector2(284, 24), new Vector2(0, -2), 17, Paper);
+            _objectiveText = Label(_statusHud.transform, "Objective Progress", new Vector2(284, 24), new Vector2(0, -32), 16, Muted);
+
+            // Notices stack cleanly right above the fixed bottom-right status panel (never dangling off the weapon).
+            _feedback = CanvasAt("Weapon Feedback", _statusHud.transform, new Vector3(0, 86, 0),
+                new Vector2(sw, 44), 1f);
+            Panel(_feedback.transform, "Notice Background", new Vector2(sw, 44), Vector2.zero, PlaqueInk);
+            Panel(_feedback.transform, "Notice Rule", new Vector2(sw - 12f, 1.5f), new Vector2(0, 20f), AgedBrass);
+            _toast = Label(_feedback.transform, "Notice", new Vector2(288, 40), Vector2.zero, 17, Gold);
 
             _grenadeWrist = CanvasAt("Left Grenade HUD", _player.LeftController, Vector3.zero,
-                new Vector2(176, 66), .00052f);
-            Panel(_grenadeWrist.transform, "Grenade Background", new Vector2(176, 66), Vector2.zero, PlaqueInk);
-            Panel(_grenadeWrist.transform, "Grenade Rule", new Vector2(166, 1.5f), new Vector2(0, 31f), AgedBrass);
-            Panel(_grenadeWrist.transform, "Grenade Bottom Rule", new Vector2(166, 1.5f), new Vector2(0, -31f), AgedBrass);
-            _grenadeText = Label(_grenadeWrist.transform, "Grenade Count", new Vector2(164, 56), Vector2.zero, 17, Paper);
+                new Vector2(168, 62), .00048f);
+            Panel(_grenadeWrist.transform, "Grenade Background", new Vector2(168, 62), Vector2.zero, PlaqueInk);
+            Panel(_grenadeWrist.transform, "Grenade Rule", new Vector2(158, 1.5f), new Vector2(0, 29f), AgedBrass);
+            Panel(_grenadeWrist.transform, "Grenade Bottom Rule", new Vector2(158, 1.5f), new Vector2(0, -29f), AgedBrass);
+            _grenadeText = Label(_grenadeWrist.transform, "Grenade Count", new Vector2(156, 52), Vector2.zero, 16, Paper);
         }
 
         private void LateUpdate()
@@ -286,12 +318,9 @@ namespace ShanghaiVR
 
             Vector3 awayFromHead = position - head.position;
             if (awayFromHead.sqrMagnitude < 0.0001f) return;
-            // Unity UI's readable face is local -Z: +Z must point AWAY from the viewer.
+            // Compact sight-side ammo badge: keep tightly beside the rear sight without laggy drift.
             Quaternion facing = Quaternion.LookRotation(awayFromHead, head.up);
-            if (!_poseReady || Vector3.Dot(_readRotation * Vector3.forward, awayFromHead.normalized) < 0.5f)
-                _readRotation = facing;
-            else if (smooth)
-                _readRotation = Quaternion.Slerp(_readRotation, facing, 1f - Mathf.Exp(-22f * Time.unscaledDeltaTime));
+            _readRotation = facing;
             _poseReady = true;
             _wrist.transform.SetPositionAndRotation(position, _readRotation);
             Vector3 scale = anchor.lossyScale;
@@ -339,16 +368,18 @@ namespace ShanghaiVR
 
         private static Vector3 WeaponOffset(EquipmentType equipment)
         {
+            // Mount the compact ammo badge directly beside the outer (right) side of the rear iron sight
+            // so it stays locked next to the sights without ever entering the center gaze/aim cone.
             switch (equipment)
             {
-                case EquipmentType.Rifle: return new Vector3(-0.23f, -0.14f, 0.12f);
-                case EquipmentType.MachineGun: return new Vector3(-0.23f, -0.13f, 0.08f);
-                case EquipmentType.Rocket: return new Vector3(-0.28f, -0.17f, 0.10f);
-                case EquipmentType.HeavyGun: return new Vector3(-0.48f, 0.10f, -0.04f);
-                case EquipmentType.Camera: return new Vector3(-0.18f, -0.10f, 0.035f);
+                case EquipmentType.Rifle: return new Vector3(0.115f, 0.068f, 0.10f);
+                case EquipmentType.MachineGun: return new Vector3(0.125f, 0.072f, 0.08f);
+                case EquipmentType.Rocket: return new Vector3(0.155f, 0.068f, 0.08f);
+                case EquipmentType.HeavyGun: return new Vector3(0.32f, 0.11f, -0.02f);
+                case EquipmentType.Camera: return new Vector3(0.125f, 0.055f, 0.03f);
                 case EquipmentType.Pistol:
-                case EquipmentType.Grenade: return new Vector3(-0.17f, -0.11f, 0.02f);
-                default: return new Vector3(-0.20f, -0.12f, 0.06f);
+                case EquipmentType.Grenade: return new Vector3(0.105f, 0.062f, 0.055f);
+                default: return new Vector3(0.115f, 0.066f, 0.07f);
             }
         }
 
@@ -363,6 +394,7 @@ namespace ShanghaiVR
             bool playing = sim.Phase == GamePhase.Playing;
             SetActive(_menu.gameObject, !playing);
             SetActive(_wrist.gameObject, playing && _weaponParent != null && _weaponParent.gameObject.activeInHierarchy);
+            SetActive(_statusHud.gameObject, playing);
             SetActive(_feedback.gameObject, playing && Time.unscaledTime < _toastUntil);
             SetActive(_grenadeWrist.gameObject, playing && _player.LeftController != null &&
                 sim.Equipment != EquipmentType.Grenade && sim.IsWeaponAvailable(EquipmentType.Grenade));
@@ -781,10 +813,44 @@ namespace ShanghaiVR
             if (sound.HasValue) Play(sound.Value);
         }
 
-        private void Play(Sound sound)
+        public void PlayExplosion() => Play(Sound.Explosion, 1.0f);
+        public void PlayHeadshot() => Play(Sound.Headshot, 0.92f);
+        public void PlayHit() => Play(Sound.Hit, 0.65f);
+        public void PlayShell() => Play(Sound.Shell, 0.38f);
+
+        private void Play(Sound sound, float scale = -1f)
         {
             if (_audio != null && _sounds != null && _appFocused && !_appPaused && !_player.SafetyPaused)
-                _audio.PlayOneShot(_sounds[(int)sound], sound == Sound.Danger ? 1f : 0.8f);
+            {
+                float vol = scale >= 0f ? scale : (sound == Sound.Danger || sound == Sound.Explosion ? 1f : 0.85f);
+                _audio.PlayOneShot(_sounds[(int)sound], vol);
+            }
+        }
+
+        private static string AudioResourceName(Sound kind)
+        {
+            switch (kind)
+            {
+                case Sound.Shot: return "sfx_shot";
+                case Sound.Pistol: return "sfx_pistol";
+                case Sound.Rifle: return "sfx_rifle";
+                case Sound.Heavy: return "sfx_heavy";
+                case Sound.Rocket: return "sfx_rocket";
+                case Sound.Throw: return "sfx_throw";
+                case Sound.Shutter: return "sfx_shutter";
+                case Sound.ReloadStart: return "sfx_reload_start";
+                case Sound.ReloadEnd: return "sfx_reload_end";
+                case Sound.Confirm: return "sfx_confirm";
+                case Sound.Danger: return "sfx_danger";
+                case Sound.Stage: return "sfx_stage";
+                case Sound.Victory: return "sfx_victory";
+                case Sound.Defeat: return "sfx_defeat";
+                case Sound.Explosion: return "sfx_explosion";
+                case Sound.Headshot: return "sfx_headshot";
+                case Sound.Hit: return "sfx_hit";
+                case Sound.Shell: return "sfx_shell";
+                default: return "sfx_confirm";
+            }
         }
 
         private static Sound ShotSound(EquipmentType equipment)
@@ -891,7 +957,7 @@ namespace ShanghaiVR
         {
             const int rate = 22050;
             bool shot = kind <= Sound.Heavy;
-            bool melody = kind >= Sound.Stage;
+            bool melody = kind == Sound.Stage || kind == Sound.Victory || kind == Sound.Defeat;
             float duration = melody ? 0.72f : kind == Sound.Rocket ? 0.65f : shot ? 0.30f : 0.38f;
             var samples = new float[Mathf.CeilToInt(rate * duration)];
             var random = new System.Random(1937 + (int)kind);
@@ -953,13 +1019,16 @@ namespace ShanghaiVR
             _player?.CancelPendingThrowForLifecycle();
             if (_menu != null) Destroy(_menu.gameObject);
             if (_wrist != null) Destroy(_wrist.gameObject);
+            if (_statusHud != null) Destroy(_statusHud.gameObject);
             if (_grenadeWrist != null) Destroy(_grenadeWrist.gameObject);
             if (_story != null) Destroy(_story.gameObject);
             if (_audio != null) Destroy(_audio);
             _storyAudio?.Dispose();
             if (_storyReel) Destroy(_storyReel);
             if (_sounds == null) return;
-            foreach (var clip in _sounds) if (clip != null) Destroy(clip);
+            for (int i = 0; i < _sounds.Length; i++)
+                if (_sounds[i] != null && (_ownedSounds == null || i >= _ownedSounds.Length || _ownedSounds[i]))
+                    Destroy(_sounds[i]);
         }
     }
 }
