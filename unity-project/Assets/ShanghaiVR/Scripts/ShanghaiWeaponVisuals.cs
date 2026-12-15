@@ -16,6 +16,19 @@ namespace ShanghaiVR
         private readonly List<Material> _materials = new List<Material>();
         private readonly List<GameObject> _owned = new List<GameObject>();
         private readonly List<Mesh> _meshes = new List<Mesh>();
+        private sealed class BorrowedHandPose
+        {
+            public Transform Pose;
+            public Transform Parent;
+            public string Name;
+            public Vector3 Position;
+            public Quaternion Rotation;
+            public Vector3 Scale;
+            public bool Active;
+        }
+
+        private readonly List<BorrowedHandPose> _borrowedHandPoses = new List<BorrowedHandPose>();
+        private bool _disposed;
         private readonly Material _steel;
         private readonly Material _bluedSteel;
         private readonly Material _wood;
@@ -877,16 +890,47 @@ namespace ShanghaiVR
             Box(p, "Belt clip flare", new Vector3(0.048f, 0.03f, 0.168f), new Vector3(0.004f, 0.014f, 0.012f), _bluedSteel, -18f);
         }
 
+        // Borrow scene templates, not imported meshes/materials. Returning them before Destroy
+        // permits rebuilding the visual helper without duplicating hands or losing native poses.
+        private void UseNativeHandPose(Transform pose, Transform parent, string displayName)
+        {
+            _borrowedHandPoses.Add(new BorrowedHandPose
+            {
+                Pose = pose, Parent = pose.parent, Name = pose.name, Position = pose.localPosition,
+                Rotation = pose.localRotation, Scale = pose.localScale, Active = pose.gameObject.activeSelf
+            });
+            pose.gameObject.SetActive(false);
+            pose.SetParent(parent, false);
+            if (!string.IsNullOrEmpty(displayName)) pose.name = displayName;
+            pose.localPosition = Vector3.zero;
+            pose.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            pose.localScale = Vector3.one;
+            pose.gameObject.SetActive(true);
+        }
+
         private void BuildLeftGrenade(Transform leftParent, GameObject handSource)
         {
             if (leftParent == null) return;
+            // Prefer explicitly placed LeftController templates. The authored GLB also carries
+            // sub-pixel templates under the right pose, included by the builder's existing PlaceNode.
+            var nativeGrenade = leftParent.Find("LeftHand_GrenadePose");
+            var nativeIdle = leftParent.Find("LeftHand_IdlePose");
+            var hand = handSource ? handSource.transform.Find("RightHand_GunPose") : null;
+            if (hand != null)
+            {
+                if (nativeGrenade == null) nativeGrenade = hand.Find("LeftHand_GrenadePose");
+                if (nativeIdle == null) nativeIdle = hand.Find("LeftHand_IdlePose");
+            }
+
             _leftGrenade = NewRoot("Left hand independent grenade", leftParent);
+            _leftGrenade.gameObject.SetActive(false);
             BuildGrenadeBody(_leftGrenade);
             LeftGrenadeRelease = new GameObject("LeftGrenadeRelease").transform;
             LeftGrenadeRelease.SetParent(_leftGrenade, false);
             LeftGrenadeRelease.localPosition = new Vector3(0f, .03f, .18f);
-            var hand = handSource ? handSource.transform.Find("RightHand_GunPose") : null;
-            if (hand != null)
+            if (nativeGrenade != null)
+                UseNativeHandPose(nativeGrenade, _leftGrenade, "Hua Chenglong - left grenade hand");
+            else if (hand != null)
             {
                 var mirror = NewRoot("Left hand mirrored mesh", _leftGrenade);
                 mirror.localScale = new Vector3(-1f, 1f, 1f);
@@ -894,21 +938,24 @@ namespace ShanghaiVR
                 leftHand.name = "Hua Chenglong - left grenade hand";
                 leftHand.localRotation = Quaternion.Euler(0f, 180f, 0f);
                 leftHand.localPosition = new Vector3(0f, .073f, .018f);
-
-                // Persistent tactical left hand: always visible on LeftController when not armed with a grenade,
-                // eliminating the disembodied floating grenade HUD plaque and giving true dual-hand VR presence.
-                _leftIdleHand = NewRoot("Left hand tactical idle", leftParent);
-                var idleMirror = NewRoot("Left idle hand mirrored mesh", _leftIdleHand);
-                idleMirror.localScale = new Vector3(-1f, 1f, 1f);
-                var idleHand = Object.Instantiate(hand.gameObject, idleMirror, false).transform;
-                idleHand.name = "Hua Chenglong - left hand";
-                // The mirror reverses roll: keep the palm relaxed/inward and the sleeve low-left,
-                // well below the wrist HUD instead of raising the empty C-grip into the sight line.
-                idleHand.localRotation = Quaternion.Euler(-8f, 164f, 18f);
-                idleHand.localPosition = new Vector3(.025f, -.095f, .018f);
-                _leftIdleHand.gameObject.SetActive(false);
             }
-            _leftGrenade.gameObject.SetActive(false);
+
+            if (nativeIdle != null || hand != null)
+            {
+                _leftIdleHand = NewRoot("Left hand tactical idle", leftParent);
+                _leftIdleHand.gameObject.SetActive(false);
+                if (nativeIdle != null)
+                    UseNativeHandPose(nativeIdle, _leftIdleHand, "Hua Chenglong - left hand");
+                else
+                {
+                    var idleMirror = NewRoot("Left idle hand mirrored mesh", _leftIdleHand);
+                    idleMirror.localScale = new Vector3(-1f, 1f, 1f);
+                    var idleHand = Object.Instantiate(hand.gameObject, idleMirror, false).transform;
+                    idleHand.name = "Hua Chenglong - left hand";
+                    idleHand.localRotation = Quaternion.Euler(-8f, 164f, 18f);
+                    idleHand.localPosition = new Vector3(.025f, -.095f, .018f);
+                }
+            }
         }
 
         private void BuildRocket()
@@ -1150,8 +1197,30 @@ namespace ShanghaiVR
 
         public void Dispose()
         {
+            if (_disposed) return;
+            _disposed = true;
+            foreach (var borrowed in _borrowedHandPoses)
+            {
+                if (borrowed.Pose == null) continue;
+                borrowed.Pose.gameObject.SetActive(false);
+                if (borrowed.Parent == null) continue;
+                borrowed.Pose.SetParent(borrowed.Parent, false);
+                if (!string.IsNullOrEmpty(borrowed.Name)) borrowed.Pose.name = borrowed.Name;
+                borrowed.Pose.localPosition = borrowed.Position;
+                borrowed.Pose.localRotation = borrowed.Rotation;
+                borrowed.Pose.localScale = borrowed.Scale;
+                borrowed.Pose.gameObject.SetActive(borrowed.Active);
+            }
+            _borrowedHandPoses.Clear();
+            _leftGrenade = null;
+            _leftIdleHand = null;
+            LeftGrenadeRelease = null;
             foreach (var go in _owned)
-                if (go != null) Object.Destroy(go);
+                if (go != null)
+                {
+                    go.SetActive(false); // Destroy is deferred; a same-frame rebuild must not double-render.
+                    Object.Destroy(go);
+                }
             foreach (var material in _materials)
                 if (material != null) Object.Destroy(material);
             foreach (var mesh in _meshes)

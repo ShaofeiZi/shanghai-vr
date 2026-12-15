@@ -14,6 +14,8 @@ namespace ShanghaiVR
         private const float ReloadBarWidth = 204f;
         private const float DamageFlashSeconds = 0.45f;
         private const float DamageFlashPeak = 0.55f;
+        private const float DirectionalHitSeconds = 0.72f;
+        private const float DirectionalHitPeak = 0.85f;
         private static readonly string[] ChapterStories =
         {
             "1937年，上海。市民华成龙投身抗敌，从保住一封求救电报开始，赶往银行与码头。",
@@ -49,12 +51,19 @@ namespace ShanghaiVR
         private static readonly Color Danger = new Color(0.95f, 0.36f, 0.22f);
         private static readonly Color Track = new Color(0.16f, 0.19f, 0.21f, 0.85f);
         private static readonly Color DamageCrimson = new Color(0.76f, 0.018f, 0.035f, 0f);
+        private static readonly Color DirectionalHitCrimson = new Color(0.94f, 0.025f, 0.055f, 0f);
         private VRPlayerController _player;
         // Keep the legacy field for scene checks; it now denotes the compact sight-side ammo display.
         private Canvas _menu, _wrist, _statusHud, _feedback, _story;
         private Canvas _grenadeWrist;
         private Canvas _damageVignette;
         private Image[] _damageEdges;
+        private Canvas _directionalHitHud;
+        private RectTransform _hitDirPivot;
+        private Image _hitDirCore, _hitDirGlow;
+        private Sprite _hitDirCoreSprite, _hitDirGlowSprite;
+        private Texture2D _hitDirCoreTexture, _hitDirGlowTexture;
+        private float _hitDirAngle, _hitDirLeft;
         private Text _grenadeText;
         private Text _eyebrow, _title, _missionHeader, _body, _action, _stats, _safety, _footer;
         private Text _journal, _storyHeading, _storyBody;
@@ -117,6 +126,8 @@ namespace ShanghaiVR
             if (_grenadeWrist != null) SetActive(_grenadeWrist.gameObject, false);
             if (_damageVignette != null) SetActive(_damageVignette.gameObject, false);
             _damagePulseStartedAt = -DamageFlashSeconds;
+            _hitDirLeft = 0f;
+            SetDirectionalHitAlpha(0f);
             if (_story != null) SetActive(_story.gameObject, false);
             _poseReady = false;
         }
@@ -138,6 +149,8 @@ namespace ShanghaiVR
             if (_audio != null) _audio.Stop();
             _storyAudio?.SetPaused(true);
             if (_damageVignette != null) SetActive(_damageVignette.gameObject, false);
+            _hitDirLeft = 0f;
+            SetDirectionalHitAlpha(0f);
             if (_story != null) SetActive(_story.gameObject, false);
         }
 
@@ -153,6 +166,7 @@ namespace ShanghaiVR
             BuildMenu();
             BuildWeaponDisplay();
             BuildDamageVignette();
+            BuildDirectionalHitHud();
             BuildStoryDisplay();
             _audio = gameObject.AddComponent<AudioSource>();
             _audio.playOnAwake = false;
@@ -297,10 +311,120 @@ namespace ShanghaiVR
             SetActive(_damageVignette.gameObject, false);
         }
 
+        private void BuildDirectionalHitHud()
+        {
+            _directionalHitHud = CanvasAt("Directional Hit HUD", _player.HeadCamera,
+                new Vector3(0, 0, 0.56f), new Vector2(420, 420), 0.001f);
+            _hitDirPivot = new GameObject("Attacker Direction Pivot", typeof(RectTransform)).GetComponent<RectTransform>();
+            _hitDirPivot.SetParent(_directionalHitHud.transform, false);
+            _hitDirPivot.anchorMin = _hitDirPivot.anchorMax = new Vector2(0.5f, 0.5f);
+            _hitDirPivot.anchoredPosition = Vector2.zero;
+            _hitDirPivot.sizeDelta = new Vector2(420, 420);
+
+            // Two small runtime-owned sprites form a sharp, tapered chevron and a wider soft echo.
+            _hitDirGlowSprite = CreateChevronSprite("Directional hit glow", 144, 16, 6.4f, out _hitDirGlowTexture);
+            _hitDirCoreSprite = CreateChevronSprite("Directional hit core", 96, 28, 6.8f, out _hitDirCoreTexture);
+            _hitDirGlow = Panel(_hitDirPivot, "Crimson Chevron Glow", new Vector2(72, 8),
+                new Vector2(0, 155), DirectionalHitCrimson);
+            _hitDirGlow.sprite = _hitDirGlowSprite;
+            _hitDirCore = Panel(_hitDirPivot, "Crimson Chevron Core", new Vector2(48, 14),
+                new Vector2(0, 155), DirectionalHitCrimson);
+            _hitDirCore.sprite = _hitDirCoreSprite;
+            SetDirectionalHitAlpha(0f);
+        }
+
+        private static Sprite CreateChevronSprite(string name, int width, int height, float thickness,
+            out Texture2D texture)
+        {
+            var pixels = new Color32[width * height];
+            float wingX = width * 0.46f;
+            float apexY = height * 0.30f;
+            float wingY = -height * 0.28f;
+            float slope = (apexY - wingY) / wingX;
+            float slopeScale = Mathf.Sqrt(1f + slope * slope);
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    float localX = Mathf.Abs(x + 0.5f - width * 0.5f);
+                    float localY = y + 0.5f - height * 0.5f;
+                    float along = Mathf.Clamp01(localX / wingX);
+                    float lineY = Mathf.Lerp(apexY, wingY, along);
+                    float distance = Mathf.Abs(localY - lineY) / slopeScale;
+                    float halfWidth = Mathf.Lerp(thickness, thickness * 0.42f, along) * 0.5f;
+                    float coverage = Mathf.Clamp01(halfWidth - distance + 0.65f) *
+                        Mathf.Clamp01(wingX - localX + 0.5f);
+                    pixels[y * width + x] = new Color32(255, 255, 255,
+                        (byte)Mathf.RoundToInt(coverage * 255f));
+                }
+            }
+            texture = new Texture2D(width, height, TextureFormat.RGBA32, false, true)
+            {
+                name = name + " Texture",
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            texture.SetPixels32(pixels);
+            texture.Apply(false, false);
+            var sprite = Sprite.Create(texture, new Rect(0, 0, width, height),
+                new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+            sprite.name = name;
+            return sprite;
+        }
+
+        public void NotifyIncomingHit(Vector3 attackerWorldPos)
+        {
+            if (_directionalHitHud == null || _hitDirPivot == null || _player == null || _player.HeadCamera == null)
+                return;
+            Vector3 localDir = _player.HeadCamera.InverseTransformPoint(attackerWorldPos);
+            if (!Finite(localDir)) return;
+            _hitDirAngle = Mathf.Atan2(-localDir.x, localDir.z) * Mathf.Rad2Deg;
+            _hitDirLeft = DirectionalHitSeconds;
+            Quaternion rotation = Quaternion.Euler(0f, 0f, _hitDirAngle);
+            if (_hitDirPivot.localRotation != rotation) _hitDirPivot.localRotation = rotation;
+            UpdateDirectionalHit(0f);
+        }
+
+        private void UpdateDirectionalHit(float delta)
+        {
+            if (_directionalHitHud == null) return;
+            var sim = _player.Sim;
+            bool canShow = isActiveAndEnabled && sim != null && sim.Phase == GamePhase.Playing &&
+                !_player.SafetyPaused && _appFocused && !_appPaused;
+            if (!canShow)
+            {
+                _hitDirLeft = 0f;
+                SetDirectionalHitAlpha(0f);
+                return;
+            }
+            if (_hitDirLeft <= 0f)
+            {
+                SetDirectionalHitAlpha(0f);
+                return;
+            }
+            _hitDirLeft = Mathf.Max(0f, _hitDirLeft - Mathf.Max(0f, delta));
+            float alpha = DirectionalHitPeak * Mathf.Clamp01(_hitDirLeft / DirectionalHitSeconds);
+            SetDirectionalHitAlpha(alpha);
+        }
+
+        private void SetDirectionalHitAlpha(float alpha)
+        {
+            if (_directionalHitHud == null) return;
+            if (alpha <= 0.005f) alpha = 0f;
+            Color core = DirectionalHitCrimson;
+            core.a = alpha;
+            Color glow = core;
+            glow.a = alpha * 0.32f;
+            if (_hitDirCore != null) SetColor(_hitDirCore, core);
+            if (_hitDirGlow != null) SetColor(_hitDirGlow, glow);
+            SetActive(_directionalHitHud.gameObject, alpha > 0.005f);
+        }
+
         private void LateUpdate()
         {
             if (!IsInitialized || _player.Sim == null) return;
             UpdateDamageVignette();
+            UpdateDirectionalHit(Time.unscaledDeltaTime);
             ObserveFeedback();
             TickStory();
             _storyReel.Tick(_player,UIFont,Time.unscaledDeltaTime);
@@ -441,6 +565,7 @@ namespace ShanghaiVR
             }
             SetActive(_story.gameObject, storySafe);
             UpdateDamageVignette();
+            UpdateDirectionalHit(0f);
         }
 
         private void UpdateDamageVignette()
@@ -1097,6 +1222,11 @@ namespace ShanghaiVR
             if (_statusHud != null) Destroy(_statusHud.gameObject);
             if (_grenadeWrist != null) Destroy(_grenadeWrist.gameObject);
             if (_damageVignette != null) Destroy(_damageVignette.gameObject);
+            if (_directionalHitHud != null) Destroy(_directionalHitHud.gameObject);
+            if (_hitDirCoreSprite != null) Destroy(_hitDirCoreSprite);
+            if (_hitDirGlowSprite != null) Destroy(_hitDirGlowSprite);
+            if (_hitDirCoreTexture != null) Destroy(_hitDirCoreTexture);
+            if (_hitDirGlowTexture != null) Destroy(_hitDirGlowTexture);
             if (_story != null) Destroy(_story.gameObject);
             if (_audio != null) Destroy(_audio);
             _storyAudio?.Dispose();

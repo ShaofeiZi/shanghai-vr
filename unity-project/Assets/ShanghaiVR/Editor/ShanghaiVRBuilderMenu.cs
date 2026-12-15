@@ -579,7 +579,9 @@ namespace ShanghaiVR.EditorTools
             shared.name = Path.GetFileNameWithoutExtension(path);
             shared.enableInstancing = true;
             string prefix;
-            if (source.name == "UniformCloth")
+            if (source.name == "ExtPlayerArms")
+                prefix = "characters/ext/ExtPlayerArms";
+            else if (source.name == "UniformCloth")
                 prefix = sourcePath.EndsWith("/officer.glb", StringComparison.Ordinal)
                     ? "characters/officer-uniform" : "characters/soldier-uniform";
             else MaterialTextures.TryGetValue(source.name, out prefix);

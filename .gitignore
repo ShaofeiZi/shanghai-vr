@@ -38,3 +38,5 @@ artifacts/
 __pycache__/
 art-source/cc0_human/
 art-source/external_chars/
+art-source/external_weapons/
+art-source/external_vehicles/

@@ -135,6 +135,21 @@ namespace ShanghaiVR
         private Pose _lastAimPreviewPose;
         private EquipmentType _lastAimPreviewEquipment;
 
+        // Batch 3: 3D spatial battlefield audio. ShanghaiSpatialAudio owns its source/clip pool;
+        // it is ticked with unscaled time so distance attenuation keeps running during slow-mo.
+        private ShanghaiSpatialAudio _spatialAudio;
+
+        // Cinematic Hasegawa duel-draw slow motion. Time.timeScale is altered ONLY while the
+        // strict ownership guard in TickDuelSlowMo passes, and every exit path restores it to
+        // 1f immediately, so automated QA's accelerated time (e.g. 10x/30x) is never touched.
+        private const float DuelSlowMoScale = .55f;
+        private const float DuelSlowMoMaxSeconds = 1.1f;   // unscaled budget per live draw cycle
+        private const float DuelSlowMoRampSeconds = .16f;  // eased dip-in so the window reads as cinema
+        private bool _duelSlowMo;            // this controller currently owns the altered time scale
+        private bool _duelDrawWindowOpen;    // Hasegawa's live draw window state last frame
+        private float _duelSlowMoBudget;      // remaining unscaled seconds of slow motion
+        private float _duelSlowMoElapsed;     // unscaled seconds since this window engaged
+
         // First-person weapon feel: a zero-GC recoil spring plus a smooth reload tilt.
         // Render-only state - it is applied after ResolveShot/ActiveMuzzlePoint so the
         // aim raycast origin/direction always stay laser-accurate.
@@ -316,6 +331,8 @@ namespace ShanghaiVR
             InputSystem.onDeviceChange -= OnInputDeviceChange;
             InputDevices.deviceDisconnected -= OnXRDeviceDisconnected;
             Application.onBeforeRender -= UpdateHandheldPose;
+            ClearDuelSlowMo();
+            _spatialAudio?.StopAll();
             if (!_quitting) PauseForSafety("手柄输入已停用。");
         }
 
@@ -323,12 +340,16 @@ namespace ShanghaiVR
         {
             SaveCheckpoint();
             _quitting = true;
+            ClearDuelSlowMo();
         }
 
         private void OnDestroy()
         {
             _weaponVisuals?.Dispose();
             _effects?.Dispose();
+            ClearDuelSlowMo();
+            _spatialAudio?.Dispose();
+            _spatialAudio = null;
             if (RouteEncounter != null)
             {
                 RouteEncounter.gameObject.SetActive(false);
@@ -353,6 +374,7 @@ namespace ShanghaiVR
             _weaponVisuals = new ShanghaiWeaponVisuals(RightController != null ? RightController : transform,
                 SmgModel, PlayerMuzzlePoint, FoldingCameraModel, _cameraLensPoint, LeftController);
             _effects = new ShanghaiCombatEffects();
+            _spatialAudio = new ShanghaiSpatialAudio();
             _world = FindObjectOfType<ShanghaiCampaignWorld>();
             RouteEncounter = new GameObject("Active route encounters").AddComponent<ShanghaiRouteEncounter>();
             RouteEncounter.Initialize(this, _world);
@@ -368,6 +390,7 @@ namespace ShanghaiVR
         {
             if (Sim == null) return;
             TickWeaponFeel(Time.deltaTime);
+            _spatialAudio?.Tick(Time.unscaledDeltaTime, SafetyPaused || Sim.Phase != GamePhase.Playing);
             if (Time.unscaledTime >= _nextSubsystemRefresh) RefreshTrackingSubsystems();
             PollOpenXRInputs();
 
@@ -414,6 +437,7 @@ namespace ShanghaiVR
                 RouteEncounter != null && RouteEncounter.Transitioning;
             foreach (var ctrl in _enemyControllers.Values)
                 ctrl.Sync(Time.deltaTime, paused);
+            TickDuelSlowMo();
 
             if (events != null && events.Count > 0)
             {
@@ -442,7 +466,11 @@ namespace ShanghaiVR
             }
             if (Sim.Phase != _lastPhase)
             {
-                if (Sim.Phase != GamePhase.Playing) ClearCombat(Sim.Phase != GamePhase.Paused);
+                if (Sim.Phase != GamePhase.Playing)
+                {
+                    ClearCombat(Sim.Phase != GamePhase.Paused);
+                    ClearDuelSlowMo(); // death/win/any phase exit never inherits slowed time
+                }
                 if (Sim.Phase == GamePhase.Lost || Sim.Phase == GamePhase.Won || Sim.Phase == GamePhase.Transition)
                     SaveCheckpoint();
                 _lastPhase = Sim.Phase;
@@ -593,6 +621,8 @@ namespace ShanghaiVR
             InvalidateInputs();
             if (Sim.Phase == GamePhase.Paused)
             {
+                ClearDuelSlowMo();
+                _spatialAudio?.StopAll();
                 ClearCombat(false);
                 SaveCheckpoint();
                 foreach (var ctrl in _enemyControllers.Values) ctrl.Sync(0f, true);
@@ -607,6 +637,8 @@ namespace ShanghaiVR
             Sim.Phase = GamePhase.Ready;
             SelectedMission = checkpointStage;
             _selectionChanged = false;
+            ClearDuelSlowMo();
+            _spatialAudio?.StopAll();
             ClearCombat(true);
             SafetyPaused = !RefreshSafety();
             InvalidateInputs();
@@ -741,6 +773,8 @@ namespace ShanghaiVR
             bool alreadySafetyPaused = SafetyPaused;
             _safetyReason = reason;
             SafetyPaused = true;
+            ClearDuelSlowMo();
+            _spatialAudio?.StopAll();
             InvalidateInputs();
             if (Sim != null && (Sim.Phase == GamePhase.Playing || Sim.Phase == GamePhase.Transition))
                 Sim.TogglePause();
@@ -1384,6 +1418,52 @@ namespace ShanghaiVR
             }
         }
 
+        // Cinematic Hasegawa duel-draw slow motion: while the boss holds his live draw window
+        // (invulnerability spent and Warning rising) in the final tatami duel, time dips to
+        // 0.55x for up to 1.1 unscaled seconds per draw cycle, easing in over the first frames.
+        // SAFETY GUARD (absolute): Time.timeScale is written only while _xrObserved, or in a
+        // non-batch session already at normal speed. The 10x/30x automated QA harness and any
+        // externally owned time scale are never modified, and every exit path restores 1f.
+        private void TickDuelSlowMo()
+        {
+            bool windowOpen = false;
+            if (!SafetyPaused && Sim.Phase == GamePhase.Playing && Sim.StageIndex == 15 &&
+                Sim.RouteIndex == 3 && _world != null && _world.DuelRoomActive)
+            {
+                var hasegawa = Sim.Enemies.Find(e => e.Encounter == EnemyEncounter.Hasegawa && e.Active);
+                if (hasegawa != null && !hasegawa.Dead && hasegawa.PhaseLeft <= 0f && hasegawa.Warning > 0.05f)
+                    windowOpen = true;
+            }
+            if (windowOpen && !_duelDrawWindowOpen)
+            {
+                // A fresh draw cycle earns a fresh slow-motion budget.
+                _duelSlowMoBudget = DuelSlowMoMaxSeconds;
+                _duelSlowMoElapsed = 0f;
+            }
+            _duelDrawWindowOpen = windowOpen;
+
+            bool mayTouchTimeScale = _xrObserved || (!Application.isBatchMode && Time.timeScale <= 1.05f);
+            if (!windowOpen || _duelSlowMoBudget <= 0f || !mayTouchTimeScale)
+            {
+                ClearDuelSlowMo();
+                return;
+            }
+            _duelSlowMoBudget -= Time.unscaledDeltaTime;
+            _duelSlowMoElapsed += Time.unscaledDeltaTime;
+            _duelSlowMo = true;
+            float ramp = Mathf.Clamp01(_duelSlowMoElapsed / DuelSlowMoRampSeconds);
+            Time.timeScale = Mathf.Lerp(1f, DuelSlowMoScale, ramp * ramp);
+        }
+
+        private void ClearDuelSlowMo()
+        {
+            if (!_duelSlowMo) return; // never rewrite a time scale this controller does not own
+            _duelSlowMo = false;
+            _duelSlowMoElapsed = 0f;
+            // Reclaim only the scale we are still holding; an externally changed value is left alone.
+            if (Time.timeScale <= 1.05f) Time.timeScale = 1f;
+        }
+
         // Sole preview/fire entry: callers can supply a real Pose for Physics QA without a fake XR device.
         private ShotSolution ResolveShot(Pose aim)
         {
@@ -1592,7 +1672,10 @@ namespace ShanghaiVR
                 bool rifleCase = Sim.Equipment == EquipmentType.Rifle ||
                     Sim.Equipment == EquipmentType.MachineGun || Sim.Equipment == EquipmentType.HeavyGun;
                 _effects.EjectShell(ActiveWeaponTransform.position + basis.forward * 0.05f, basis.right, basis.up, basis.forward, rifleCase);
-                GetComponent<ShanghaiVRHud>()?.PlayShell();
+                // Realistic delayed brass bounce: the spent casing lands ~0.45m right and 1.15m
+                // below the weapon about a quarter second after ejection.
+                _spatialAudio?.PlayDelayedAt("sfx_shell",
+                    ActiveWeaponTransform.position + basis.right * 0.45f - Vector3.up * 1.15f, 0.26f, 0.48f);
             }
             _effects.Tracer(shot.Ray.origin, shot.Point);
             if (shot.HasHit || shot.ProjectileIndex >= 0) _effects.Impact(shot.Point, shot.Normal, false, kind);
@@ -1664,20 +1747,24 @@ namespace ShanghaiVR
             bool blocked = TryNearestHit(new Ray(from, dir / dist), dist, ctrl.transform, ev.EnemyId,
                 out var hit, out bool overflow);
             _effects?.Flash(from, dir / dist);
+            // 3D spatial enemy gunshot from the live muzzle: vehicles thud, snipers crack, rifles pop.
+            _spatialAudio?.PlayAt(ctrl.State.IsVehicle ? "sfx_heavy" :
+                ctrl.State.Role == EnemyRole.Sniper ? "sfx_rifle" : "sfx_pistol", from, 0.80f);
             if (!overflow) _effects?.Tracer(from, blocked ? hit.point : to, true);
             if (blocked) _effects?.Impact(hit.point, hit.normal);
             if (blocked || overflow) return;
 
-            HurtPlayer(ev.Damage);
+            if (HurtPlayer(ev.Damage)) GetComponent<ShanghaiVRHud>()?.NotifyIncomingHit(from);
         }
 
-        private void HurtPlayer(int damage)
+        // Returns true only when the damage actually landed; callers use it to show the
+        // directional hit indicator for shots/blasts that truly reached the player.
+        private bool HurtPlayer(int damage)
         {
-            if (Sim.ApplyPlayerDamage(damage))
-            {
-                SendHaptics(InputDevices.GetDeviceAtXRNode(XRNode.LeftHand), 0.5f, 0.08f);
-                SendHaptics(InputDevices.GetDeviceAtXRNode(XRNode.RightHand), 0.5f, 0.08f);
-            }
+            if (!Sim.ApplyPlayerDamage(damage)) return false;
+            SendHaptics(InputDevices.GetDeviceAtXRNode(XRNode.LeftHand), 0.5f, 0.08f);
+            SendHaptics(InputDevices.GetDeviceAtXRNode(XRNode.RightHand), 0.5f, 0.08f);
+            return true;
         }
 
         private void HandleEnemyMelee(SimEvent ev)
@@ -1695,10 +1782,11 @@ namespace ShanghaiVR
             if (ctrl.State.Role == EnemyRole.Suicide)
             {
                 _effects?.Impact(from, Vector3.up, true);
+                _spatialAudio?.PlayAt("sfx_explosion", from, 0.95f);
                 GetComponent<ShanghaiVRHud>()?.PlayExplosion();
             }
             else _effects?.Slash(from, (chest - from).normalized);
-            HurtPlayer(ev.Damage);
+            if (HurtPlayer(ev.Damage)) GetComponent<ShanghaiVRHud>()?.NotifyIncomingHit(from);
         }
 
         private static Vector3 LaunchVelocity(Vector3 direction, bool rocket)
@@ -1882,13 +1970,16 @@ namespace ShanghaiVR
                 RouteEncounter != null && RouteEncounter.Transitioning) return;
             _effects?.Impact(center, Vector3.up, true);
             GetComponent<ShanghaiVRHud>()?.PlayExplosion();
+            // Full-weight 3D explosion at the blast seat so cover muffles and distance attenuates.
+            _spatialAudio?.PlayAt("sfx_explosion", center, 1.0f, 0.08f);
             if (hostile)
             {
                 if (HeadCamera == null) return;
                 Vector3 chest = HeadCamera.position - Vector3.up * 0.25f;
                 float distance = Vector3.Distance(center, chest);
-                if (distance <= radius && ClearLine(center, chest))
-                    HurtPlayer(Mathf.Max(1, Mathf.RoundToInt(damage * Mathf.Lerp(1f, 0.3f, distance / radius))));
+                if (distance <= radius && ClearLine(center, chest) &&
+                    HurtPlayer(Mathf.Max(1, Mathf.RoundToInt(damage * Mathf.Lerp(1f, 0.3f, distance / radius)))))
+                    GetComponent<ShanghaiVRHud>()?.NotifyIncomingHit(center);
                 return;
             }
             _blastVisible.Clear();
@@ -1996,6 +2087,7 @@ namespace ShanghaiVR
         private void MoveToCurrentStage()
         {
             ClearCombat(true);
+            ClearDuelSlowMo(); // a stage transfer always resumes at full speed
             if (XROrigin != null)
             {
                 Vector3 reference = HeadCamera != null ? HeadCamera.position : XROrigin.position;

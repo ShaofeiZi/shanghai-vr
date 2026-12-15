@@ -652,6 +652,13 @@ namespace ShanghaiVR
             item.Transform.SetPositionAndRotation(point + direction * 0.02f,
                 Quaternion.LookRotation(direction) * Quaternion.Euler(0f, 0f, spin));
             Show(item, new Vector3(heavy ? 0.16f : 0.11f, heavy ? 0.16f : 0.11f, heavy ? 0.34f : 0.21f), 0.055f);
+
+            // One small warm-grey curl rises clear of the sightline, reusing the existing puff pool.
+            SpawnPuff(point + direction * 0.035f, Quaternion.LookRotation(direction),
+                direction * 0.35f + Vector3.up * 0.55f,
+                Vector3.one * 0.055f, Vector3.one * (heavy ? 0.42f : 0.26f), 0.45f, _dustPuffMat,
+                new Color(0.68f, 0.65f, 0.60f, 0.34f), new Color(0.60f, 0.58f, 0.54f, 0.14f),
+                new Color(0.55f, 0.53f, 0.50f, 0f), 24f);
         }
 
         private void SpawnPuff(Vector3 pos, Quaternion rot, Vector3 vel, Vector3 startScale, Vector3 endScale,
