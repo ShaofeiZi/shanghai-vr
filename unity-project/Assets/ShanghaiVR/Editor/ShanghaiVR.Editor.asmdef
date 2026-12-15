@@ -1,0 +1,32 @@
+{
+    "name": "ShanghaiVR.Editor",
+    "rootNamespace": "ShanghaiVR.EditorTools",
+    "references": [
+        "ShanghaiVR.Core",
+        "ShanghaiVR.Runtime",
+        "Unity.InputSystem",
+        "UnityEngine.UI",
+        "Unity.XR.Management",
+        "Unity.XR.Management.Editor",
+        "Unity.XR.OpenXR",
+        "Unity.XR.OpenXR.Editor",
+        "UnityEngine.SpatialTracking",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Core.Editor",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Universal.Editor",
+        "glTFast",
+        "glTFast.Editor"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

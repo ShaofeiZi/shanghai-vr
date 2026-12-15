@@ -1,0 +1,23 @@
+{
+    "name": "ShanghaiVR.Runtime",
+    "rootNamespace": "ShanghaiVR",
+    "references": [
+        "ShanghaiVR.Core",
+        "Unity.InputSystem",
+        "UnityEngine.UI",
+        "Unity.XR.OpenXR",
+        "Unity.XR.Management",
+        "UnityEngine.SpatialTracking",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
