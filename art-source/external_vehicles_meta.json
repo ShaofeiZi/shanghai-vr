@@ -1,0 +1,891 @@
+{
+  "coordinate_conversion": "x_gltf=-x_unity; y/z unchanged; no extra runtime yaw",
+  "decimation": {
+    "Enemy_Arisaka": {
+      "maximum_source_surface_error_m": 0.00013049980628784306,
+      "maximum_vertex_travel_m": 0.1635315674455936
+    },
+    "Enemy_Katana": {
+      "maximum_source_surface_error_m": 9.49046181327862e-07,
+      "maximum_vertex_travel_m": 0.12061218369405169
+    },
+    "Vehicle_ArmoredCar": {
+      "maximum_source_surface_error_m": 0.012527413765635624,
+      "maximum_vertex_travel_m": 0.6725349312237597
+    },
+    "Vehicle_Gunboat": {
+      "maximum_source_surface_error_m": 0.007285469514858077,
+      "maximum_vertex_travel_m": 1.5508624015155807
+    },
+    "Vehicle_Motorbike": {
+      "maximum_source_surface_error_m": 0.0,
+      "maximum_vertex_travel_m": 0.0
+    },
+    "Vehicle_Tank": {
+      "maximum_source_surface_error_m": 0.021113305929700555,
+      "maximum_vertex_travel_m": 1.841583882930727
+    },
+    "Vehicle_Truck": {
+      "maximum_source_surface_error_m": 0.012673094626610239,
+      "maximum_vertex_travel_m": 1.895209290789972
+    }
+  },
+  "gunboat_waterline_unity_y": 0.0,
+  "kit_bytes": 6787256,
+  "materials": {
+    "ExtVeh_Arisaka_WoodSteel": {
+      "basecolor": "ExtVeh_Arisaka_WoodSteel_basecolor.png",
+      "normal": "ExtVeh_Arisaka_WoodSteel_normal.png",
+      "orm": "ExtVeh_Arisaka_WoodSteel_orm.png"
+    },
+    "ExtVeh_ArmoredCar_Armor": {
+      "basecolor": "ExtVeh_ArmoredCar_Armor_basecolor.png",
+      "normal": "ExtVeh_ArmoredCar_Armor_normal.png",
+      "orm": "ExtVeh_ArmoredCar_Armor_orm.png"
+    },
+    "ExtVeh_ArmoredCar_Rubber": {
+      "basecolor": "ExtVeh_ArmoredCar_Rubber_basecolor.png",
+      "normal": "ExtVeh_ArmoredCar_Rubber_normal.png",
+      "orm": "ExtVeh_ArmoredCar_Rubber_orm.png"
+    },
+    "ExtVeh_Gunboat_Hull": {
+      "basecolor": "ExtVeh_Gunboat_Hull_basecolor.png",
+      "normal": "ExtVeh_Gunboat_Hull_normal.png",
+      "orm": "ExtVeh_Gunboat_Hull_orm.png"
+    },
+    "ExtVeh_Gunboat_Steel": {
+      "basecolor": "ExtVeh_Gunboat_Steel_basecolor.png",
+      "normal": "ExtVeh_Gunboat_Steel_normal.png",
+      "orm": "ExtVeh_Gunboat_Steel_orm.png"
+    },
+    "ExtVeh_Gunboat_Torpedo": {
+      "basecolor": "ExtVeh_Gunboat_Torpedo_basecolor.png",
+      "normal": "ExtVeh_Gunboat_Torpedo_normal.png",
+      "orm": "ExtVeh_Gunboat_Torpedo_orm.png"
+    },
+    "ExtVeh_Gunboat_Weapons": {
+      "basecolor": "ExtVeh_Gunboat_Weapons_basecolor.png",
+      "normal": "ExtVeh_Gunboat_Weapons_normal.png",
+      "orm": "ExtVeh_Gunboat_Weapons_orm.png"
+    },
+    "ExtVeh_Katana_BladeHilt": {
+      "basecolor": "ExtVeh_Katana_BladeHilt_basecolor.png",
+      "normal": "ExtVeh_Katana_BladeHilt_normal.png",
+      "orm": "ExtVeh_Katana_BladeHilt_orm.png"
+    },
+    "ExtVeh_Motorbike_Olive": {
+      "basecolor": "ExtVeh_Motorbike_Olive_basecolor.png",
+      "normal": "ExtVeh_Motorbike_Olive_normal.png",
+      "orm": "ExtVeh_Motorbike_Olive_orm.png"
+    },
+    "ExtVeh_Motorbike_Rubber": {
+      "basecolor": "ExtVeh_Motorbike_Rubber_basecolor.png",
+      "normal": "ExtVeh_Motorbike_Rubber_normal.png",
+      "orm": "ExtVeh_Motorbike_Rubber_orm.png"
+    },
+    "ExtVeh_Motorbike_Steel": {
+      "basecolor": "ExtVeh_Motorbike_Steel_basecolor.png",
+      "normal": "ExtVeh_Motorbike_Steel_normal.png",
+      "orm": "ExtVeh_Motorbike_Steel_orm.png"
+    },
+    "ExtVeh_Tank_Armor": {
+      "basecolor": "ExtVeh_Tank_Armor_basecolor.png",
+      "normal": "ExtVeh_Tank_Armor_normal.png",
+      "orm": "ExtVeh_Tank_Armor_orm.png"
+    },
+    "ExtVeh_Truck_Body": {
+      "basecolor": "ExtVeh_Truck_Body_basecolor.png",
+      "normal": "ExtVeh_Truck_Body_normal.png",
+      "orm": "ExtVeh_Truck_Body_orm.png"
+    },
+    "ExtVeh_Truck_Canvas": {
+      "basecolor": "ExtVeh_Truck_Canvas_basecolor.png",
+      "normal": "ExtVeh_Truck_Canvas_normal.png",
+      "orm": "ExtVeh_Truck_Canvas_orm.png"
+    },
+    "ExtVeh_Truck_Cargo": {
+      "basecolor": "ExtVeh_Truck_Cargo_basecolor.png",
+      "normal": "ExtVeh_Truck_Cargo_normal.png",
+      "orm": "ExtVeh_Truck_Cargo_orm.png"
+    },
+    "ExtVeh_Truck_Chassis": {
+      "basecolor": "ExtVeh_Truck_Chassis_basecolor.png",
+      "normal": "ExtVeh_Truck_Chassis_normal.png",
+      "orm": "ExtVeh_Truck_Chassis_orm.png"
+    }
+  },
+  "registration": {
+    "Enemy_Arisaka": {
+      "forward_unity": [
+        0,
+        0,
+        1
+      ],
+      "grip_unity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "muzzle_unity": [
+        0.0011356677745150484,
+        0.055696610909220276,
+        0.8026252671348647
+      ],
+      "offset_unity": [
+        0.000843517968189014,
+        -0.1000904796304176,
+        0.2666639311553065
+      ],
+      "rotation_to_unity": [
+        [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "scale_xyz": [
+        0.0002422689888082868,
+        0.0002422689888082868,
+        0.0002422689888082868
+      ]
+    },
+    "Enemy_Katana": {
+      "forward_unity": [
+        0,
+        0,
+        1
+      ],
+      "grip_unity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "muzzle_unity": [
+        6.95612678569546e-10,
+        0.08586011319353794,
+        0.9196060136219856
+      ],
+      "offset_unity": [
+        0.13067038729505065,
+        -0.11277323723535167,
+        0.4172024764606088
+      ],
+      "rotation_to_unity": [
+        [
+          1.1069509858400389e-16,
+          -4.889673539550599e-09,
+          -1.0
+        ],
+        [
+          0.07671903096753364,
+          0.9970527520083392,
+          -4.8896735316874955e-09
+        ],
+        [
+          0.9970527519795596,
+          -0.07671903134155908,
+          9.398724759683995e-17
+        ]
+      ],
+      "scale_xyz": [
+        0.008605151193547246,
+        0.008605151193547246,
+        0.008605151193547246
+      ]
+    },
+    "Vehicle_ArmoredCar": {
+      "barrel_pivot_unity": [
+        -0.051343700301889526,
+        1.4728963069082053,
+        1.0451434037724048
+      ],
+      "forward_unity": [
+        0,
+        0,
+        1
+      ],
+      "muzzle_unity": [
+        -0.051343700301889526,
+        1.4728963069082053,
+        2.099999999802173
+      ],
+      "offset_unity": [
+        -0.051343700301889526,
+        0.031244017544859018,
+        0.5883676136629356
+      ],
+      "rotation_to_unity": [
+        [
+          0.0,
+          0.0,
+          1.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          -1.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "scale_xyz": [
+        0.7615901214618518,
+        0.7552069406549917,
+        0.9135515802189386
+      ],
+      "turret_pivot_unity": [
+        -0.051343700301889526,
+        1.2773354696255952,
+        0.1772694025644132
+      ]
+    },
+    "Vehicle_Gunboat": {
+      "forward_unity": [
+        0,
+        0,
+        1
+      ],
+      "offset_unity": [
+        4.6564534011553876e-07,
+        0.0,
+        -0.005534060826448576
+      ],
+      "rotation_to_unity": [
+        [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "scale_xyz": [
+        0.38114136535900156,
+        0.30949163921759226,
+        0.3122821683323657
+      ]
+    },
+    "Vehicle_Motorbike": {
+      "forward_unity": [
+        0,
+        0,
+        1
+      ],
+      "offset_unity": [
+        0.3597776248237312,
+        0.01018102421482592,
+        0.13375106705202144
+      ],
+      "rotation_to_unity": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "scale_xyz": [
+        0.7842735566294127,
+        0.9943377073034166,
+        0.8977605868975839
+      ]
+    },
+    "Vehicle_Tank": {
+      "barrel_pivot_unity": [
+        0.053680390157841186,
+        1.7191392135153047,
+        1.0038316475600233
+      ],
+      "forward_unity": [
+        0,
+        0,
+        1
+      ],
+      "muzzle_unity": [
+        0.053680390157841186,
+        1.7191392135153047,
+        1.6983104218249512
+      ],
+      "offset_unity": [
+        -0.0014650562620365502,
+        0.675227181440722,
+        0.22877149943586975
+      ],
+      "rotation_to_unity": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "scale_xyz": [
+        0.6820457672551141,
+        0.6065221922596731,
+        0.6220386421542163
+      ],
+      "turret_pivot_unity": [
+        0.13494409718898628,
+        1.487966919068684,
+        0.22877149943586975
+      ]
+    },
+    "Vehicle_Truck": {
+      "forward_unity": [
+        0,
+        0,
+        1
+      ],
+      "offset_unity": [
+        -0.11984135742203923,
+        -0.03896861721718415,
+        0.04661821726430969
+      ],
+      "rotation_to_unity": [
+        [
+          0.0,
+          0.0,
+          1.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          -1.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "scale_xyz": [
+        2.8984976535494376,
+        2.881238747641843,
+        2.8712591469717563
+      ]
+    }
+  },
+  "scene_roots": [
+    "Vehicle_Tank",
+    "Vehicle_ArmoredCar",
+    "Vehicle_Truck",
+    "Vehicle_Motorbike",
+    "Vehicle_Gunboat",
+    "Enemy_Arisaka",
+    "Enemy_Katana"
+  ],
+  "texture_directory": "unity-project/Assets/ShanghaiVR/Textures/props/ext",
+  "vehicles": [
+    {
+      "dimensions_xyz_m": [
+        2.200000047683716,
+        2.0792497468483346,
+        4.28210973739624
+      ],
+      "draw_calls": 3,
+      "materials": [
+        "ExtVeh_Tank_Armor"
+      ],
+      "node": "Vehicle_Tank",
+      "registration": {
+        "barrel_pivot_unity": [
+          0.053680390157841186,
+          1.7191392135153047,
+          1.0038316475600233
+        ],
+        "forward_unity": [
+          0,
+          0,
+          1
+        ],
+        "muzzle_unity": [
+          0.053680390157841186,
+          1.7191392135153047,
+          1.6983104218249512
+        ],
+        "offset_unity": [
+          -0.0014650562620365502,
+          0.675227181440722,
+          0.22877149943586975
+        ],
+        "rotation_to_unity": [
+          [
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "scale_xyz": [
+          0.6820457672551141,
+          0.6065221922596731,
+          0.6220386421542163
+        ],
+        "turret_pivot_unity": [
+          0.13494409718898628,
+          1.487966919068684,
+          0.22877149943586975
+        ]
+      },
+      "triangles": 11998,
+      "unity_bounds": [
+        [
+          -1.100000023841858,
+          0.019138770177960396,
+          -2.1500000953674316
+        ],
+        [
+          1.100000023841858,
+          2.098388517026295,
+          2.1321096420288086
+        ]
+      ]
+    },
+    {
+      "dimensions_xyz_m": [
+        1.9988478422164917,
+        2.100000028513077,
+        4.199999847177557
+      ],
+      "draw_calls": 4,
+      "materials": [
+        "ExtVeh_ArmoredCar_Armor",
+        "ExtVeh_ArmoredCar_Rubber"
+      ],
+      "node": "Vehicle_ArmoredCar",
+      "registration": {
+        "barrel_pivot_unity": [
+          -0.051343700301889526,
+          1.4728963069082053,
+          1.0451434037724048
+        ],
+        "forward_unity": [
+          0,
+          0,
+          1
+        ],
+        "muzzle_unity": [
+          -0.051343700301889526,
+          1.4728963069082053,
+          2.099999999802173
+        ],
+        "offset_unity": [
+          -0.051343700301889526,
+          0.031244017544859018,
+          0.5883676136629356
+        ],
+        "rotation_to_unity": [
+          [
+            0.0,
+            0.0,
+            1.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            -1.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "scale_xyz": [
+          0.7615901214618518,
+          0.7552069406549917,
+          0.9135515802189386
+        ],
+        "turret_pivot_unity": [
+          -0.051343700301889526,
+          1.2773354696255952,
+          0.1772694025644132
+        ]
+      },
+      "triangles": 11004,
+      "unity_bounds": [
+        [
+          -1.0,
+          0.0,
+          -2.0999999046325684
+        ],
+        [
+          0.9988478422164917,
+          2.100000028513077,
+          2.099999942544988
+        ]
+      ]
+    },
+    {
+      "dimensions_xyz_m": [
+        2.200000047683716,
+        2.5,
+        5.5951738357543945
+      ],
+      "draw_calls": 4,
+      "materials": [
+        "ExtVeh_Truck_Body",
+        "ExtVeh_Truck_Canvas",
+        "ExtVeh_Truck_Cargo",
+        "ExtVeh_Truck_Chassis"
+      ],
+      "node": "Vehicle_Truck",
+      "registration": {
+        "forward_unity": [
+          0,
+          0,
+          1
+        ],
+        "offset_unity": [
+          -0.11984135742203923,
+          -0.03896861721718415,
+          0.04661821726430969
+        ],
+        "rotation_to_unity": [
+          [
+            0.0,
+            0.0,
+            1.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            -1.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "scale_xyz": [
+          2.8984976535494376,
+          2.881238747641843,
+          2.8712591469717563
+        ]
+      },
+      "triangles": 9495,
+      "unity_bounds": [
+        [
+          -1.100000023841858,
+          0.0,
+          -2.7951748371124268
+        ],
+        [
+          1.100000023841858,
+          2.5,
+          2.7999989986419678
+        ]
+      ]
+    },
+    {
+      "dimensions_xyz_m": [
+        1.5,
+        1.100000023841858,
+        2.200000047683716
+      ],
+      "draw_calls": 3,
+      "materials": [
+        "ExtVeh_Motorbike_Olive",
+        "ExtVeh_Motorbike_Rubber",
+        "ExtVeh_Motorbike_Steel"
+      ],
+      "node": "Vehicle_Motorbike",
+      "registration": {
+        "forward_unity": [
+          0,
+          0,
+          1
+        ],
+        "offset_unity": [
+          0.3597776248237312,
+          0.01018102421482592,
+          0.13375106705202144
+        ],
+        "rotation_to_unity": [
+          [
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "scale_xyz": [
+          0.7842735566294127,
+          0.9943377073034166,
+          0.8977605868975839
+        ]
+      },
+      "triangles": 8425,
+      "unity_bounds": [
+        [
+          -0.75,
+          0.0,
+          -1.100000023841858
+        ],
+        [
+          0.75,
+          1.100000023841858,
+          1.100000023841858
+        ]
+      ]
+    },
+    {
+      "dimensions_xyz_m": [
+        2.4000000953674316,
+        2.1999999582767487,
+        7.5
+      ],
+      "draw_calls": 4,
+      "materials": [
+        "ExtVeh_Gunboat_Hull",
+        "ExtVeh_Gunboat_Steel",
+        "ExtVeh_Gunboat_Torpedo",
+        "ExtVeh_Gunboat_Weapons"
+      ],
+      "node": "Vehicle_Gunboat",
+      "registration": {
+        "forward_unity": [
+          0,
+          0,
+          1
+        ],
+        "offset_unity": [
+          4.6564534011553876e-07,
+          0.0,
+          -0.005534060826448576
+        ],
+        "rotation_to_unity": [
+          [
+            0.0,
+            0.0,
+            -1.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            1.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "scale_xyz": [
+          0.38114136535900156,
+          0.30949163921759226,
+          0.3122821683323657
+        ]
+      },
+      "triangles": 9001,
+      "unity_bounds": [
+        [
+          -1.2000000476837158,
+          -0.31901517510414124,
+          -3.75
+        ],
+        [
+          1.2000000476837158,
+          1.8809847831726074,
+          3.75
+        ]
+      ]
+    },
+    {
+      "dimensions_xyz_m": [
+        0.08833414874970913,
+        0.1778159812092781,
+        1.149999976158142
+      ],
+      "draw_calls": 1,
+      "materials": [
+        "ExtVeh_Arisaka_WoodSteel"
+      ],
+      "node": "Enemy_Arisaka",
+      "registration": {
+        "forward_unity": [
+          0,
+          0,
+          1
+        ],
+        "grip_unity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "muzzle_unity": [
+          0.0011356677745150484,
+          0.055696610909220276,
+          0.8026252671348647
+        ],
+        "offset_unity": [
+          0.000843517968189014,
+          -0.1000904796304176,
+          0.2666639311553065
+        ],
+        "rotation_to_unity": [
+          [
+            0.0,
+            0.0,
+            -1.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            1.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "scale_xyz": [
+          0.0002422689888082868,
+          0.0002422689888082868,
+          0.0002422689888082868
+        ]
+      },
+      "triangles": 4000,
+      "unity_bounds": [
+        [
+          -0.06775956600904465,
+          -0.09789247065782547,
+          -0.34737473726272583
+        ],
+        [
+          0.020574582740664482,
+          0.07992351055145264,
+          0.8026252388954163
+        ]
+      ]
+    },
+    {
+      "dimensions_xyz_m": [
+        0.09437018632888794,
+        0.13551440834999084,
+        1.0200000181794167
+      ],
+      "draw_calls": 1,
+      "materials": [
+        "ExtVeh_Katana_BladeHilt"
+      ],
+      "node": "Enemy_Katana",
+      "registration": {
+        "forward_unity": [
+          0,
+          0,
+          1
+        ],
+        "grip_unity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "muzzle_unity": [
+          6.95612678569546e-10,
+          0.08586011319353794,
+          0.9196060136219856
+        ],
+        "offset_unity": [
+          0.13067038729505065,
+          -0.11277323723535167,
+          0.4172024764606088
+        ],
+        "rotation_to_unity": [
+          [
+            1.1069509858400389e-16,
+            -4.889673539550599e-09,
+            -1.0
+          ],
+          [
+            0.07671903096753364,
+            0.9970527520083392,
+            -4.8896735316874955e-09
+          ],
+          [
+            0.9970527519795596,
+            -0.07671903134155908,
+            9.398724759683995e-17
+          ]
+        ],
+        "scale_xyz": [
+          0.008605151193547246,
+          0.008605151193547246,
+          0.008605151193547246
+        ]
+      },
+      "triangles": 2999,
+      "unity_bounds": [
+        [
+          -0.04718509316444397,
+          -0.04965429753065109,
+          -0.10039398819208145
+        ],
+        [
+          0.04718509316444397,
+          0.08586011081933975,
+          0.9196060299873352
+        ]
+      ]
+    }
+  ]
+}

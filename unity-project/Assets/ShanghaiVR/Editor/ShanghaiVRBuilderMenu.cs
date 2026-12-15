@@ -271,8 +271,8 @@ namespace ShanghaiVR.EditorTools
             ConfigureOpenXR();
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             var models = Directory.GetFiles(ModelsFolder, "*.glb", SearchOption.AllDirectories);
-            if (models.Length != 21)
-                throw new InvalidOperationException($"Expected all 21 GLB assets, found {models.Length}.");
+            if (models.Length != 23)
+                throw new InvalidOperationException($"Expected all 23 GLB assets, found {models.Length}.");
             Array.Sort(models, StringComparer.Ordinal);
             foreach (var file in models)
             {
@@ -386,6 +386,8 @@ namespace ShanghaiVR.EditorTools
             player.LeftController = leftHand.transform;
             player.SmgModel = smgInst;
             player.FoldingCameraModel = camInst;
+            player.WeaponsKit = PrepareKitPrefab("items/weapons-kit.glb", "weapons-kit");
+            player.VehiclesKit = PrepareKitPrefab("props/vehicles-kit.glb", "vehicles-kit");
             player.PlayerMuzzlePoint = muzzle;
             player.SoldierPrefab = PrepareEnemyPrefab("soldier");
             player.OfficerPrefab = PrepareEnemyPrefab("officer");
@@ -595,9 +597,12 @@ namespace ShanghaiVR.EditorTools
             }
             else if (source.name.StartsWith("Ext", StringComparison.Ordinal))
             {
-                // External Sketchfab character textures exported as ASTC-compressed PNG assets
+                // External Sketchfab character/weapon/vehicle textures exported as ASTC-compressed PNG assets
                 // so Unity -nographics batchmode binds crisp, GPU-valid PBR maps.
-                string extBase = "characters/ext/" + source.name;
+                string extDir = source.name.StartsWith("ExtWep_", StringComparison.Ordinal) ? "items/ext/"
+                    : source.name.StartsWith("ExtVeh_", StringComparison.Ordinal) ? "props/ext/"
+                    : "characters/ext/";
+                string extBase = extDir + source.name;
                 if (File.Exists("Assets/ShanghaiVR/Textures/" + extBase + "_basecolor.png"))
                     SetSourceTexture(shared, "baseColorTexture", extBase + "_basecolor.png");
                 if (File.Exists("Assets/ShanghaiVR/Textures/" + extBase + "_normal.png"))
@@ -607,6 +612,14 @@ namespace ShanghaiVR.EditorTools
                     SetSourceTexture(shared, "metallicRoughnessTexture", extBase + "_orm.png");
                     SetSourceTexture(shared, "occlusionTexture", extBase + "_orm.png");
                 }
+            }
+            if (source.name == "GreyBrick" || source.name == "RedBrick" || source.name == "AgedPlaster" ||
+                source.name == "StoneTrim" || source.name == "SidewalkSlab")
+            {
+                // Apply world-space macro weathering & rising-damp shader to break repeating brick/plaster tiling.
+                var buildingShader = Resources.Load<Shader>("ShanghaiVR/ShanghaiBuildingLit") ??
+                    Shader.Find("ShanghaiVR/BuildingLit");
+                if (buildingShader != null) shared.shader = buildingShader;
             }
             if (source.name == "CrateWood" || source.name == "WoodShutter" || source.name == "WalnutWood" ||
                 source.name == "EnemyGunWood" || source.name == "ClutterWood" || source.name == "PoleWood" ||
@@ -3040,6 +3053,26 @@ namespace ShanghaiVR.EditorTools
                 var folder = SettingsFolder + "/Prefabs";
                 var prefab = PrefabUtility.SaveAsPrefabAsset(go, folder + "/" + go.name + ".prefab");
                 if (prefab == null) throw new InvalidOperationException("Could not prepare runtime prop prefab: " + id);
+                return prefab;
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(go);
+            }
+        }
+
+        private static GameObject PrepareKitPrefab(string relModelPath, string prefabName)
+        {
+            var source = LoadModel(ModelsFolder + "/" + relModelPath);
+            var go = UnityEngine.Object.Instantiate(source);
+            go.name = source.name;
+            try
+            {
+                PrepareMaterials(go);
+                var folder = SettingsFolder + "/Prefabs";
+                Directory.CreateDirectory(folder);
+                var prefab = PrefabUtility.SaveAsPrefabAsset(go, folder + "/" + prefabName + ".prefab");
+                if (prefab == null) throw new InvalidOperationException("Could not prepare kit prefab: " + prefabName);
                 return prefab;
             }
             finally

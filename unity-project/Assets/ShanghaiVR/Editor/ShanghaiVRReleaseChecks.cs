@@ -190,7 +190,7 @@ namespace ShanghaiVR.EditorTools
                     AssetDatabase.LoadAssetAtPath<Font>(AssetDatabase.GetAssetPath(font)) == font, "Bundled offline HUD font cannot load.");
                 foreach (var root in SceneManager.GetActiveScene().GetRootGameObjects()) CheckTree(root);
                 var models = Directory.GetFiles("Assets/ShanghaiVR/Models", "*.glb", SearchOption.AllDirectories);
-                Require(models.Length == 21, "Expected all 21 GLB assets.");
+                Require(models.Length == 23, "Expected all 23 GLB assets.");
                 foreach (var path in models)
                 {
                     var model = AssetDatabase.LoadAssetAtPath<GameObject>(path.Replace('\\', '/'));
@@ -352,7 +352,14 @@ namespace ShanghaiVR.EditorTools
                 foreach (var material in renderer.sharedMaterials)
                 {
                     Require(material && material.shader && material.shader.name != "Hidden/InternalErrorShader", "Missing/error shader: " + renderer.name);
-                    Require(!ShaderUtil.ShaderHasError(material.shader), "Shader compile error: " + material.shader.name);
+                    if (ShaderUtil.ShaderHasError(material.shader))
+                    {
+                        var msgs = ShaderUtil.GetShaderMessages(material.shader);
+                        string detail = msgs != null && msgs.Length > 0
+                            ? " | " + string.Join(" ; ", msgs.Select(m => $"L{m.line}: {m.message} ({m.messageDetails})"))
+                            : "";
+                        throw new InvalidOperationException("Shader compile error: " + material.shader.name + detail);
+                    }
                     if (SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null)
                         Require(material.shader.isSupported, "Unsupported desktop shader: " + material.shader.name);
                 }

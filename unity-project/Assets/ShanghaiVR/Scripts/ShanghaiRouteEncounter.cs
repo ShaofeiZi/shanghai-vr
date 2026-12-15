@@ -521,10 +521,41 @@ namespace ShanghaiVR
             }
         }
 
+        private static bool BuildImportedHull(Transform parent, string name)
+        {
+            // A wrapper keeps imported meshes out of procedural static-part
+            // combining, even if a future kit has only one material.
+            if (ShanghaiEnemyVisuals.VehiclesKitTemplate == null) return false;
+            var wrapper = Node(parent, "Imported vehicle hull");
+            wrapper.gameObject.layer = 2;
+            if (!ShanghaiEnemyVisuals.TryInstantiateKit(name, wrapper, out var visual))
+            {
+                Destroy(wrapper.gameObject);
+                return false;
+            }
+            foreach (var renderer in visual.GetComponentsInChildren<Renderer>(true))
+                renderer.shadowCastingMode = ShadowCastingMode.Off;
+            return true;
+        }
+
         private RouteProp BuildTruck()
         {
             var p = NewProp("Arriving troop truck", RouteFeature.Truck, new Vector3(0f, 1.05f, 0f),
                 new Vector3(2.2f, 2.1f, 5.4f), 10);
+            if (BuildImportedHull(p.Intact, "Vehicle_Truck"))
+            {
+                var hitbox = (BoxCollider)p.HitCollider;
+                hitbox.center = new Vector3(0f, 1.25f, 0f);
+                hitbox.size = new Vector3(2.2f, 2.5f, 5.6f);
+                // Always retain the unloading animation handle. Imported gate
+                // geometry is static; the procedural gate is untouched below.
+                _tailgate = Node(p.Intact, "Animated unloading gate");
+                _tailgate.localPosition = new Vector3(0f, 1f, -2.63f);
+                for (int side = -1; side <= 1; side += 2)
+                    Part(p.Intact, "Headlight", PrimitiveType.Sphere, new Vector3(side * .66f, 1.18f, 2.58f),
+                        new Vector3(.22f, .22f, .06f), _cream);
+                return p;
+            }
             Box(p.Intact, "Chassis", new Vector3(0f, .58f, 0f), new Vector3(1.85f, .28f, 5.3f), _metal);
             Box(p.Intact, "Front bumper", new Vector3(0f, .52f, 2.68f), new Vector3(1.98f, .14f, .12f), _metal);
             Box(p.Intact, "Radiator grille", new Vector3(0f, 1.12f, 2.47f), new Vector3(1.12f, .62f, .08f), _metal);
@@ -563,6 +594,15 @@ namespace ShanghaiVR
         {
             var p = NewProp("Arriving sidecar motorcycle", RouteFeature.Motorbike, new Vector3(0f, .65f, 0f),
                 new Vector3(1.5f, 1.3f, 2.35f), 5);
+            if (BuildImportedHull(p.Intact, "Vehicle_Motorbike"))
+            {
+                var hitbox = (BoxCollider)p.HitCollider;
+                hitbox.center = new Vector3(0f, .55f, 0f);
+                hitbox.size = new Vector3(1.5f, 1.1f, 2.2f);
+                Part(p.Intact, "Headlamp", PrimitiveType.Sphere, new Vector3(.36f, .95f, .87f),
+                    new Vector3(.24f, .24f, .10f), _cream);
+                return p;
+            }
             Wheel(p.Intact, -.3f, -.78f, .36f);
             Wheel(p.Intact, -.3f, .78f, .36f);
             Wheel(p.Intact, .78f, -.22f, .36f);
@@ -582,6 +622,14 @@ namespace ShanghaiVR
         {
             var p = NewProp("Arriving river transport", RouteFeature.Boat, new Vector3(0f, .8f, 0f),
                 new Vector3(2.6f, 1.6f, 6f), 12);
+            if (BuildImportedHull(p.Intact, "Vehicle_Gunboat"))
+            {
+                // Kit y=0 is the authored waterline, including submerged hull.
+                var hitbox = (BoxCollider)p.HitCollider;
+                hitbox.center = new Vector3(0f, .78098f, 0f);
+                hitbox.size = new Vector3(2.4f, 2.2f, 7.5f);
+                return p;
+            }
             Part(p.Intact, "Rounded displacement hull", PrimitiveType.Capsule, new Vector3(0f, .24f, 0f),
                 new Vector3(2.5f, .5f, 5.9f), _wood);
             Box(p.Intact, "Deck", new Vector3(0f, .55f, 0f), new Vector3(2.2f, .14f, 4.4f), _wood);

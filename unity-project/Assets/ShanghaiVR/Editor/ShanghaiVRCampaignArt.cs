@@ -28,15 +28,22 @@ namespace ShanghaiVR.EditorTools
         private static void BuildStageWarSlice(Transform route, int stage, int beat)
         {
             var slice = Group(route, "CampaignAAASlice", Vector3.zero);
+            bool interior = stage == 2 || stage == 7 && beat == 2 || stage == 11 && beat == 2 || stage == 3 && beat == 2;
             if (stage == 0)
             {
                 // Preserve the authored Huangpu treatment, adding only distant rear/side closure for true 360 views.
                 BuildCampaignPerimeter(slice, stage, beat);
+                BuildShanghaiSkyline(slice, stage, beat);
+                BuildStreetFacadeDepth(slice, stage, beat);
                 return;
             }
-            bool interior = stage == 2 || stage == 7 && beat == 2 || stage == 11 && beat == 2 || stage == 3 && beat == 2;
             bool finalCourt = stage == 15 && beat == 3;
-            if (!interior) BuildCampaignPerimeter(slice, stage, beat);
+            if (!interior)
+            {
+                BuildCampaignPerimeter(slice, stage, beat);
+                BuildShanghaiSkyline(slice, stage, beat);
+                if (stage != 5 || beat != 0) BuildStreetFacadeDepth(slice, stage, beat);
+            }
             if (!finalCourt)
             {
                 BuildCampaignGrounding(slice, stage, beat, interior);
@@ -94,6 +101,133 @@ namespace ShanghaiVR.EditorTools
                 new Vector3(72f, 12f + heightBonus + (beat + 1) % 3 * 2f, 9f), walls[stage % 3], stone, wood, 180f, japanese);
         }
 
+        private static void BuildShanghaiSkyline(Transform parent, int stage, int beat)
+        {
+            float baseY = stage == 5 && beat == 0 ? -8f : 0f;
+            var granite = WorldTint("SkylineGranite", "StoneTrim", new Color(.43f, .46f, .44f), .91f);
+            var darkBrick = WorldTint("SkylineDarkBrick", "GreyBrick", new Color(.29f, .31f, .30f), .95f);
+            var redBrick = WorldTint("SkylineRedBrick", "RedBrick", new Color(.43f, .29f, .24f), .94f);
+            var slate = WorldTint("SkylineSlate", "CeramicRoof", new Color(.18f, .22f, .24f), .91f);
+            var iron = WorldMaterial("WroughtIron");
+            var bronze = WorldTint("SkylineBronze", "AgedBrass", new Color(.34f, .25f, .13f), .63f);
+            var copper = WorldTint("SassoonCopperPatina", "CeramicRoof", new Color(.17f, .39f, .32f), .74f);
+            var tankWood = WorldTint("SkylineTankStaves", "WoodShutter", new Color(.38f, .31f, .23f), .93f);
+            var heights = new[] { 14f, 19f, 23f, 16f, 21f, 15f, 25f, 18f, 22f };
+
+            // A continuous, stepped rear layer: every roof remains within the authored -64..-82 m backdrop zone.
+            for (int i = 0; i < 9; i++)
+            {
+                float height = heights[(i + stage + beat) % heights.Length];
+                float width = 8.6f + Noise(i, stage, beat) * .8f;
+                float mainHeight = height - 1.55f;
+                var root = Group(parent, "1937 stepped tenement silhouette",
+                    new Vector3(-40f + i * 10f, baseY, -79f - i % 2 * 1.5f));
+                var masonry = i % 3 == 0 ? redBrick : darkBrick;
+                Box(root, "Dark brick tenement mass", Vector3.up * mainHeight * .5f,
+                    new Vector3(width, mainHeight, 3f), masonry);
+                Box(root, "Stepped slate setback", new Vector3(0f, height - 1f, 0f),
+                    new Vector3(width * .72f, 1.1f, 2.65f), slate);
+                Box(root, "Roofline crown", new Vector3(0f, height - .225f, 0f),
+                    new Vector3(width * .43f, .45f, 2.2f), masonry);
+                foreach (float grooveX in new[] { -.24f, .24f })
+                    Box(root, "Distant vertical facade shadow", new Vector3(width * grooveX, mainHeight * .54f, 1.515f),
+                        new Vector3(.32f, mainHeight * .67f, .035f), slate);
+            }
+
+            // 江海关钟楼: granite setbacks, luminous amber dial, bronze pyramid and needle; total height 28 m.
+            var customs = Group(parent, "江海关钟楼 Customs House 1937", new Vector3(-18f, baseY, -76.2f));
+            Box(customs, "Customs granite shaft", new Vector3(0f, 8.5f, 0f), new Vector3(5.8f, 17f, 5.2f), granite);
+            Box(customs, "Customs first Art-Deco setback", new Vector3(0f, 19f, 0f), new Vector3(5f, 4f, 4.8f), granite);
+            Box(customs, "Customs clock stage", new Vector3(0f, 23f, 0f), new Vector3(4.4f, 4f, 4.2f), granite);
+            Box(customs, "Customs crown cornice", new Vector3(0f, 25.17f, 0f), new Vector3(4.8f, .34f, 4.6f), bronze);
+            foreach (float x in new[] { -2.12f, 2.12f })
+                Box(customs, "Customs vertical granite rib", new Vector3(x, 9.5f, 2.64f),
+                    new Vector3(.24f, 14.8f, .16f), WorldMaterial("BankPaleMarble"));
+            var clockRim = CampaignCylinder(customs, "Customs bronze clock rim", new Vector3(0f, 23.1f, 2.14f),
+                1.40f, .12f, bronze);
+            clockRim.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            Round(customs, "Customs amber clock face", new Vector3(0f, 23.1f, 2.215f),
+                new Vector3(2.48f, 2.48f, .10f), WorldMaterial("WarmWindowGlass"));
+            Beam(customs, "Clock minute hand", new Vector3(0f, 23.1f, 2.285f),
+                new Vector3(.12f, 24.16f, 2.285f), .055f, iron);
+            Beam(customs, "Clock hour hand", new Vector3(0f, 23.1f, 2.29f),
+                new Vector3(-.70f, 22.75f, 2.29f), .07f, iron);
+            SkylinePyramid(customs, "Customs bronze pyramidal roof", new Vector3(0f, 25.34f, 0f),
+                new Vector3(4.7f, 2.1f, 4.5f), bronze);
+            Beam(customs, "Customs roof needle", new Vector3(0f, 27.42f, 0f), new Vector3(0f, 28f, 0f), .11f, bronze);
+
+            // 沙逊大厦: the Bund's copper-green, stepped Art-Deco pyramid, exactly 26 m to its finial.
+            var sassoon = Group(parent, "沙逊大厦 Cathay Sassoon House 1937", new Vector3(9f, baseY, -76.5f));
+            Box(sassoon, "Sassoon granite lower mass", new Vector3(0f, 7.5f, 0f), new Vector3(10f, 15f, 6f), granite);
+            Box(sassoon, "Sassoon first setback", new Vector3(0f, 16.75f, 0f), new Vector3(8.2f, 3.5f, 5.4f), darkBrick);
+            Box(sassoon, "Sassoon upper setback", new Vector3(0f, 19.5f, 0f), new Vector3(6.4f, 2f, 4.8f), granite);
+            Box(sassoon, "Sassoon copper roof cornice", new Vector3(0f, 20.65f, 0f), new Vector3(7f, .30f, 5.4f), copper);
+            foreach (float x in new[] { -3.3f, -1.1f, 1.1f, 3.3f })
+                Box(sassoon, "Sassoon recessed vertical bay", new Vector3(x, 8.1f, 3.025f),
+                    new Vector3(.65f, 11.6f, .05f), slate);
+            SkylinePyramid(sassoon, "Sassoon copper-green pyramid", new Vector3(0f, 20.8f, 0f),
+                new Vector3(7.2f, 4.8f, 5.8f), copper);
+            Beam(sassoon, "Sassoon pyramid finial", new Vector3(0f, 25.58f, 0f), new Vector3(0f, 26f, 0f), .10f, copper);
+
+            // Industrial counter-silhouette: a stave tank braced on iron legs and a tapered brick chimney.
+            var waterTower = Group(parent, "Bund industrial stave water tower", new Vector3(31f, baseY, -75.5f));
+            foreach (int x in new[] { -1, 1 }) foreach (int z in new[] { -1, 1 })
+            {
+                Beam(waterTower, "Water tower steel leg", new Vector3(x * 1.3f, 0f, z * 1.3f),
+                    new Vector3(x * 1.1f, 16.65f, z * 1.1f), .15f, iron);
+                Beam(waterTower, "Water tower diagonal leg brace", new Vector3(x * 1.25f, 9f, z * 1.25f),
+                    new Vector3(-x * 1.15f, 16.4f, z * 1.15f), .075f, iron);
+            }
+            CampaignCylinder(waterTower, "Timber stave tank", new Vector3(0f, 18.25f, 0f), 1.8f, 3.3f, tankWood);
+            for (int band = 0; band < 4; band++)
+                CampaignCylinder(waterTower, "Tank iron hoop", new Vector3(0f, 16.78f + band * .93f, 0f), 1.84f, .075f, iron);
+            for (int stave = 0; stave < 12; stave++)
+            {
+                float a = stave * Mathf.PI / 6f;
+                Box(waterTower, "Tank stave seam", new Vector3(Mathf.Cos(a) * 1.805f, 18.25f, Mathf.Sin(a) * 1.805f),
+                    new Vector3(.035f, 3.15f, .035f), iron);
+            }
+            CampaignCylinder(waterTower, "Tank rim cap", new Vector3(0f, 19.94f, 0f), 1.94f, .16f, iron);
+            Round(waterTower, "Tank shallow metal roof", new Vector3(0f, 20.08f, 0f), new Vector3(3.85f, .75f, 3.85f), slate);
+
+            var chimney = Group(parent, "Smoking red-brick factory chimney", new Vector3(39f, baseY, -76f));
+            Box(chimney, "Chimney lower brick stack", new Vector3(0f, 5f, 0f), new Vector3(1.9f, 10f, 1.9f), redBrick);
+            Box(chimney, "Chimney tapered middle stack", new Vector3(0f, 14f, 0f), new Vector3(1.55f, 8f, 1.55f), redBrick);
+            Box(chimney, "Chimney upper brick stack", new Vector3(0f, 21.5f, 0f), new Vector3(1.22f, 7f, 1.22f), redBrick);
+            Box(chimney, "Chimney soot-dark crown", new Vector3(0f, 25.18f, 0f), new Vector3(1.48f, .36f, 1.48f), slate);
+            var smoke = AtmosphereMaterial("SkylineChimneySmoke", "vfx/smoke-plume.png",
+                new Color(.25f, .26f, .27f, .26f), false, .5f, 3020);
+            AtmoQuad(chimney, "Chimney low drifting smoke", new Vector3(0f, 25.32f, 0f), Quaternion.identity,
+                Vector3.one * 4.2f, smoke, true, CrossPlumeMesh());
+            AtmoQuad(chimney, "Chimney high dispersing smoke", new Vector3(1.25f, 27.6f, -.3f), Quaternion.identity,
+                Vector3.one * 5.6f, smoke, true, CrossPlumeMesh());
+        }
+
+        private static void SkylinePyramid(Transform parent, string name, Vector3 position, Vector3 size, Material material)
+        {
+            var mesh = CachedDetailMesh("Campaign_ClosedUnitPyramid", () =>
+            {
+                var m = new Mesh();
+                m.SetVertices(new[]
+                {
+                    new Vector3(-.5f, 0f, .5f), new Vector3(.5f, 0f, .5f), new Vector3(0f, 1f, 0f),
+                    new Vector3(.5f, 0f, .5f), new Vector3(.5f, 0f, -.5f), new Vector3(0f, 1f, 0f),
+                    new Vector3(.5f, 0f, -.5f), new Vector3(-.5f, 0f, -.5f), new Vector3(0f, 1f, 0f),
+                    new Vector3(-.5f, 0f, -.5f), new Vector3(-.5f, 0f, .5f), new Vector3(0f, 1f, 0f),
+                    new Vector3(-.5f, 0f, -.5f), new Vector3(.5f, 0f, -.5f),
+                    new Vector3(.5f, 0f, .5f), new Vector3(-.5f, 0f, .5f),
+                });
+                var uv = new List<Vector2>();
+                foreach (var vertex in m.vertices) uv.Add(new Vector2(vertex.x + .5f, vertex.y));
+                m.SetUVs(0, uv);
+                m.SetTriangles(new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 12, 14, 15 }, 0);
+                m.RecalculateNormals(); m.RecalculateTangents(); m.RecalculateBounds();
+                return m;
+            });
+            var roof = DetailMesh(parent, name, mesh, material, position);
+            roof.transform.localScale = size;
+        }
+
         private static void BuildFacadeBlock(Transform parent, string name, Vector3 position, Vector3 size,
             Material wall, Material trim, Material wood, float yaw, bool japanese)
         {
@@ -141,6 +275,95 @@ namespace ShanghaiVR.EditorTools
                 Box(root, "Facade pier", new Vector3(x - pitch * .48f, size.y * .5f, size.z * .5f + .12f),
                     new Vector3(.20f, size.y, .30f), japanese ? wood : trim);
             }
+        }
+
+        private static void BuildStreetFacadeDepth(Transform parent, int stage, int beat)
+        {
+            var routeRoot = parent.parent != null ? parent.parent : parent;
+            var iron = WorldMaterial("WroughtIron");
+            var canvas = WorldTint("ShopfrontAwningCanvas", "BurlapSack", new Color(.25f, .31f, .28f), .93f);
+            Physics.SyncTransforms();
+            foreach (int side in new[] { -1, 1 })
+            {
+                if (side == 1 && CampaignRoute.Has(stage, beat, RouteFeature.Boat)) continue;
+                foreach (float z in new[] { -12f, -30f })
+                {
+                    if (!TryCampaignStreetWall(routeRoot, side, z, out float wallX, out float wallTop)) continue;
+
+                    // Juliet deck and open iron railing stand clear of window glass and remain outside x +/-5.5.
+                    float railX = wallX - side * .66f;
+                    Box(parent, "Juliet balcony iron deck", new Vector3(wallX - side * .31f, 4f, z),
+                        new Vector3(.68f, .12f, 2.2f), iron);
+                    foreach (float y in new[] { 4.12f, 4.92f })
+                        Box(parent, "Juliet balcony horizontal rail", new Vector3(railX, y, z),
+                            new Vector3(.055f, .055f, 2.24f), iron);
+                    for (int bar = 0; bar < 7; bar++)
+                        Box(parent, "Juliet balcony vertical railing bar", new Vector3(railX, 4.48f, z - 1.02f + bar * .34f),
+                            new Vector3(.045f, .86f, .045f), iron);
+                    foreach (float end in new[] { -1.07f, 1.07f })
+                    {
+                        Box(parent, "Juliet balcony return rail", new Vector3(wallX - side * .33f, 4.92f, z + end),
+                            new Vector3(.68f, .055f, .055f), iron);
+                        Beam(parent, "Juliet balcony cast-iron corbel", new Vector3(wallX, 3.46f, z + end * .72f),
+                            new Vector3(railX, 3.94f, z + end * .72f), .075f, iron);
+                    }
+
+                    // Sloped canvas is wall-led, with two forged struts; its inner edge never enters the corridor.
+                    var awning = Box(parent, "Sloped shopfront canvas awning",
+                        new Vector3(wallX - side * .405f, 3.15f, z), new Vector3(.89f, .075f, 2.65f), canvas);
+                    awning.transform.localRotation = Quaternion.Euler(0f, 0f, side * 12f);
+                    Box(parent, "Awning forged front lip", new Vector3(wallX - side * .85f, 3.055f, z),
+                        new Vector3(.055f, .12f, 2.70f), iron);
+                    foreach (float offset in new[] { -1.06f, 1.06f })
+                    {
+                        Box(parent, "Awning wall cleat", new Vector3(wallX, 2.70f, z + offset),
+                            new Vector3(.10f, .28f, .13f), iron);
+                        Beam(parent, "Awning dark iron support strut", new Vector3(wallX, 2.64f, z + offset),
+                            new Vector3(wallX - side * .80f, 3.07f, z + offset), .055f, iron);
+                    }
+
+                    // A separate stave breaks the flat wall plane without masking the balcony or awning.
+                    float pipeZ = z + 1.62f;
+                    float pipeX = wallX - side * .11f;
+                    float pipeTop = Mathf.Clamp(wallTop - .25f, 4.8f, 11.8f);
+                    CampaignCylinder(parent, "Cast-iron vertical downpipe", new Vector3(pipeX, (pipeTop + .25f) * .5f, pipeZ),
+                        .055f, pipeTop - .25f, iron);
+                    for (float y = .85f; y < pipeTop; y += 2.1f)
+                    {
+                        CampaignCylinder(parent, "Downpipe socket collar", new Vector3(pipeX, y, pipeZ), .068f, .045f, iron);
+                        Box(parent, "Downpipe masonry bracket", new Vector3(wallX - side * .055f, y, pipeZ),
+                            new Vector3(.22f, .045f, .12f), iron);
+                    }
+                    Beam(parent, "Downpipe gutter elbow", new Vector3(pipeX, pipeTop - .08f, pipeZ),
+                        new Vector3(wallX + side * .03f, pipeTop + .13f, pipeZ), .075f, iron);
+                }
+            }
+        }
+
+        private static bool TryCampaignStreetWall(Transform routeRoot, int side, float z, out float wallX, out float wallTop)
+        {
+            wallX = 0f; wallTop = 0f;
+            Vector3 localStart = new Vector3(side * 6.4f, 4f, z);
+            Vector3 worldStart = routeRoot.TransformPoint(localStart);
+            Vector3 worldDir = routeRoot.TransformDirection(Vector3.right * side);
+            RaycastHit? bestHit = null;
+            float bestDistance = float.MaxValue;
+            foreach (var hit in Physics.RaycastAll(worldStart, worldDir, 8f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (!hit.collider.transform.IsChildOf(routeRoot)) continue;
+                if (Vector3.Dot(hit.normal, -worldDir) < .82f) continue;
+                if (hit.collider.bounds.size.y < 5.2f || hit.collider.bounds.size.z < 2.8f) continue;
+                if (hit.distance < bestDistance) { bestDistance = hit.distance; bestHit = hit; }
+            }
+            if (!bestHit.HasValue) return false;
+            Vector3 localHit = routeRoot.InverseTransformPoint(bestHit.Value.point);
+            if (bestHit.Value.collider.name == "WallBlocker") localHit.x -= side * .34f;
+            // The 0.85 m awning plus its lip must leave the complete combat corridor untouched.
+            if (Mathf.Abs(localHit.x) < 6.38f) return false;
+            wallX = localHit.x;
+            var bounds = bestHit.Value.collider.bounds;
+            wallTop = routeRoot.InverseTransformPoint(bounds.center + Vector3.up * bounds.extents.y).y;
+            return true;
         }
 
         private static void BuildCampaignGrounding(Transform parent, int stage, int beat, bool interior)
@@ -402,6 +625,10 @@ namespace ShanghaiVR.EditorTools
             var marble = WorldMaterial("BankMarble");
             var brass = WorldMaterial("AgedBrass");
             var wood = WorldMaterial("InteriorWood");
+            BuildBankWainscot(parent, beat);
+            BuildBankCofferedCeiling(parent, beat);
+            BuildBankChandelierHalos(parent, beat);
+            if (beat == 0) BuildBankColumnMouldings(parent);
             foreach (int side in new[] { -1, 1 })
             {
                 Box(parent, "Marble dado cap", new Vector3(side * (beat == 1 || beat == 3 ? 9.65f : 11.65f), 1.55f, -15f),
@@ -430,6 +657,82 @@ namespace ShanghaiVR.EditorTools
             if (beat == 1)
                 Box(parent, "Broken teller screen rail", new Vector3(6.1f, .18f, -15f), new Vector3(2.2f, .12f, .12f), wood)
                     .transform.localRotation = Quaternion.Euler(8f, 27f, 16f);
+        }
+
+        private static void BuildBankWainscot(Transform parent, int beat)
+        {
+            float halfWidth = beat == 1 || beat == 3 ? 10f : 12f;
+            var walnut = WorldMaterial("WalnutWood");
+            var brass = WorldMaterial("AgedBrass");
+            foreach (int side in new[] { -1, 1 })
+                for (float z = 1f; z >= -35f; z -= 12f)
+                {
+                    // Panels occupy the solid piers between the authored red-door bays, never the doors themselves.
+                    Box(parent, "Bank dark walnut wainscot panel", new Vector3(side * (halfWidth - .37f), .78f, z),
+                        new Vector3(.11f, 1.38f, 8.6f), walnut);
+                    Box(parent, "Bank walnut raised baseboard", new Vector3(side * (halfWidth - .45f), .16f, z),
+                        new Vector3(.15f, .18f, 8.72f), walnut);
+                    Box(parent, "Bank walnut panel top bead", new Vector3(side * (halfWidth - .44f), 1.45f, z),
+                        new Vector3(.13f, .075f, 8.70f), walnut);
+                    Box(parent, "Bank aged-brass chair rail", new Vector3(side * (halfWidth - .47f), 1.61f, z),
+                        new Vector3(.10f, .055f, 8.76f), brass);
+                    for (int stile = 0; stile < 5; stile++)
+                        Box(parent, "Bank walnut wainscot stile", new Vector3(side * (halfWidth - .45f), .80f, z - 4.18f + stile * 2.09f),
+                            new Vector3(.14f, 1.22f, .075f), walnut);
+                }
+        }
+
+        private static void BuildBankColumnMouldings(Transform parent)
+        {
+            var pale = WorldMaterial("BankPaleMarble");
+            var marble = WorldMaterial("BankMarble");
+            foreach (int side in new[] { -1, 1 })
+                for (float z = 10f; z >= -38f; z -= 12f)
+                {
+                    float x = side * 8f;
+                    Box(parent, "Bank column square plinth", new Vector3(x, .08f, z), new Vector3(1.52f, .16f, 1.52f), marble);
+                    Box(parent, "Bank column plinth torus", new Vector3(x, .54f, z), new Vector3(1.38f, .12f, 1.38f), pale);
+                    Box(parent, "Bank column base necking", new Vector3(x, .65f, z), new Vector3(.98f, .14f, .98f), marble);
+                    Box(parent, "Bank capital neck molding", new Vector3(x, 7.91f, z), new Vector3(.96f, .14f, .96f), marble);
+                    Box(parent, "Bank capital echinus", new Vector3(x, 7.99f, z), new Vector3(1.24f, .12f, 1.24f), pale);
+                    Box(parent, "Bank capital molded abacus", new Vector3(x, 8.56f, z), new Vector3(1.68f, .16f, 1.68f), marble);
+                }
+        }
+
+        private static void BuildBankCofferedCeiling(Transform parent, int beat)
+        {
+            float halfWidth = beat == 1 || beat == 3 ? 10f : 12f;
+            float shellHeight = beat == 0 ? 9f : beat == 1 ? 6.5f : beat == 2 ? 11f : 6f;
+            float beamY = shellHeight - .48f;
+            const float innerX = 5.58f;
+            float outerX = halfWidth - .32f;
+            var timber = WorldTint("BankCofferDarkTimber", "WalnutWood", new Color(.40f, .30f, .21f), .81f);
+            foreach (int side in new[] { -1, 1 })
+            {
+                // Side-aisle coffers preserve the central glazed vault and the complete combat footprint below.
+                foreach (float x in new[] { innerX + .09f, (innerX + outerX) * .5f, outerX })
+                    Box(parent, "Bank longitudinal dark-timber coffer beam", new Vector3(side * x, beamY, -14f),
+                        new Vector3(x == innerX + .09f ? .18f : .14f, .20f, 58f), timber);
+                for (float z = 14f; z >= -38f; z -= 8f)
+                    Box(parent, "Bank coffered ceiling cross-beam", new Vector3(side * (innerX + outerX) * .5f, beamY, z),
+                        new Vector3(outerX - innerX, .22f, .24f), timber);
+            }
+        }
+
+        private static void BuildBankChandelierHalos(Transform parent, int beat)
+        {
+            float ceiling = beat == 0 ? 8.3f : beat == 2 ? 10f : 5.8f;
+            float lampY = ceiling - 1.4f;
+            var halo = AtmosphereMaterial("BankChandelierHalo", "vfx/ember-glow.png",
+                new Color(1f, .63f, .26f, .10f), true, .05f, 3045);
+            for (int i = 0; i < 2; i++)
+            {
+                Vector3 p = new Vector3(i == 0 ? -4.8f : 4.8f, lampY, i == 0 ? -12f : -30f);
+                AtmoQuad(parent, "Subtle warm chandelier halo", p, Quaternion.identity,
+                    new Vector3(2.3f, 2.3f, 1f), halo);
+                AtmoQuad(parent, "Subtle warm chandelier halo cross", p, Quaternion.Euler(0f, 90f, 0f),
+                    new Vector3(2.3f, 2.3f, 1f), halo);
+            }
         }
 
         private static void BuildDockDetails(Transform parent, int beat)
@@ -537,6 +840,7 @@ namespace ShanghaiVR.EditorTools
         {
             if (beat == 2)
             {
+                BuildChurchGothicRefinement(parent);
                 var colors = new[]
                 {
                     WorldTint("StainedGlassRuby", "WindowGlass", new Color(.52f, .12f, .10f), .20f),
@@ -559,6 +863,38 @@ namespace ShanghaiVR.EditorTools
                     new Vector3(3.0f, .85f, .75f));
                 BuildBarricade(parent, new Vector3(-6.4f, .12f, -18f), -20f,
                     WorldMaterial("InteriorWood"), WorldMaterial("WroughtIron"));
+            }
+        }
+
+        private static void BuildChurchGothicRefinement(Transform parent)
+        {
+            var timber = WorldTint("ChurchGothicDarkTimber", "WalnutWood", new Color(.32f, .24f, .17f), .90f);
+            var amber = WorldTint("ChurchAmberAccent", "WarmWindowGlass", new Color(.95f, .55f, .16f), .18f);
+            var cobalt = WorldTint("ChurchCobaltAccent", "WarmWindowGlass", new Color(.10f, .24f, .68f), .18f);
+            if (amber.HasProperty("emissiveFactor")) amber.SetColor("emissiveFactor", new Color(.55f, .26f, .05f));
+            if (cobalt.HasProperty("emissiveFactor")) cobalt.SetColor("emissiveFactor", new Color(.035f, .09f, .42f));
+            foreach (int side in new[] { -1, 1 })
+            {
+                for (float z = 5f; z > -40f; z -= 10f)
+                {
+                    // Dark side trusses parallel the existing braces; no new member crosses the nave/combat footprint.
+                    Beam(parent, "Gothic dark-timber principal rafter", new Vector3(side * 5.58f, 11.57f, z + .18f),
+                        new Vector3(side * 12f, 10.5f, z + .18f), .18f, timber);
+                    Beam(parent, "Gothic side tie beam", new Vector3(side * 5.58f, 10.48f, z),
+                        new Vector3(side * 12.25f, 10.48f, z), .18f, timber);
+                    Beam(parent, "Gothic truss vertical strut", new Vector3(side * 8f, 10.48f, z),
+                        new Vector3(side * 8f, 11.19f, z), .14f, timber);
+                    Beam(parent, "Gothic truss knee brace", new Vector3(side * 5.58f, 10.48f, z),
+                        new Vector3(side * 8f, 11.18f, z), .14f, timber);
+                    Box(parent, "Amber stained-glass vertical accent", new Vector3(side * 12.59f, 7.96f, z - .78f),
+                        new Vector3(.035f, 2.28f, .095f), amber);
+                    Box(parent, "Cobalt stained-glass vertical accent", new Vector3(side * 12.59f, 7.96f, z + .78f),
+                        new Vector3(.035f, 2.28f, .095f), cobalt);
+                }
+                Box(parent, "Gothic inner longitudinal purlin", new Vector3(side * 5.68f, 11.55f, -14f),
+                    new Vector3(.16f, .18f, 48f), timber);
+                Box(parent, "Gothic outer longitudinal purlin", new Vector3(side * 10.4f, 10.80f, -14f),
+                    new Vector3(.16f, .18f, 48f), timber);
             }
         }
 

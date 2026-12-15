@@ -6,6 +6,8 @@ namespace ShanghaiVR
     // Runtime cast variants keep the imported rig, PBR maps and animation paths.
     internal sealed class ShanghaiEnemyVisuals
     {
+        // Coordinator supplies the inactive glTFast template with bound ExtVeh PBR maps.
+        public static GameObject VehiclesKitTemplate = null;
         private static readonly Dictionary<string, Material> Materials = new Dictionary<string, Material>();
         private static readonly Dictionary<string, Mesh> CastMeshes = new Dictionary<string, Mesh>();
         private static readonly Dictionary<string, Mesh> DetailMeshes = new Dictionary<string, Mesh>();
@@ -36,6 +38,7 @@ namespace ShanghaiVR
         private Vector3 _warningTarget;
         private static readonly int WarningTint = Shader.PropertyToID("_Tint");
         private readonly List<Mesh> _ownedMeshes = new List<Mesh>();
+        private readonly List<GameObject> _ownedImported = new List<GameObject>();
         private Transform _duelPistol;
         private Vector3 _barrelRest;
         private readonly List<Transform> _wheels = new List<Transform>();
@@ -249,8 +252,68 @@ namespace ShanghaiVR
             t.SetParent(parent, false); t.localPosition = position; return t;
         }
 
+        // Clone one named kit node, never the seven-model container. Visual-only
+        // colliders are disabled immediately; gameplay proxies remain untouched.
+        internal static bool TryInstantiateKit(string name, Transform parent, out Transform visual)
+        {
+            visual = null;
+            if (VehiclesKitTemplate == null || parent == null) return false;
+            var source = Find(VehiclesKitTemplate.transform, name);
+            if (source == null || source.GetComponentInChildren<Renderer>(true) == null) return false;
+            var go = Object.Instantiate(source.gameObject, parent, false);
+            go.name = name;
+            visual = go.transform;
+            visual.localPosition = Vector3.zero;
+            visual.localRotation = Quaternion.identity;
+            visual.localScale = Vector3.one;
+            foreach (var t in go.GetComponentsInChildren<Transform>(true))
+            {
+                t.gameObject.isStatic = false;
+                t.gameObject.layer = parent.gameObject.layer;
+            }
+            foreach (var collider in go.GetComponentsInChildren<Collider>(true))
+            {
+                collider.enabled = false;
+                Object.Destroy(collider);
+            }
+            foreach (var renderer in go.GetComponentsInChildren<Renderer>(true)) renderer.enabled = true;
+            go.SetActive(true);
+            return true;
+        }
+
+        private bool BuildImportedVehicle()
+        {
+            bool tank = _role == EnemyRole.Tank;
+            if (!TryInstantiateKit(tank ? "Vehicle_Tank" : "Vehicle_ArmoredCar", _root, out var visual)) return false;
+            foreach (var renderer in _root.GetComponentsInChildren<Renderer>(true))
+                if (!renderer.transform.IsChildOf(visual)) renderer.enabled = false;
+            _chassis = Anchor("VehicleChassis", _root, Vector3.zero);
+            _ownedImported.Add(_chassis.gameObject);
+            visual.SetParent(_chassis, false);
+            _turret = Find(visual, "VehicleTurret");
+            _barrel = Find(visual, "VehicleBarrel");
+            // These registration points match external_vehicles_meta.json in
+            // Unity metres. The kit has real separate gun/turret geometry.
+            Vector3 turretPivot = tank ? new Vector3(.1349441f, 1.4879669f, .2287715f)
+                : new Vector3(-.0513437f, 1.2773355f, .1772694f);
+            Vector3 barrelPivot = tank ? new Vector3(.0536804f, 1.7191392f, 1.0038316f)
+                : new Vector3(-.0513437f, 1.4728963f, 1.0451434f);
+            Vector3 muzzle = tank ? new Vector3(.0536804f, 1.7191392f, 1.6983104f)
+                : new Vector3(-.0513437f, 1.4728963f, 2.1f);
+            if (_turret == null) _turret = Anchor("ImportedTurretAim", visual, turretPivot);
+            if (_barrel == null) _barrel = Anchor("ImportedRecoilAssembly", _turret, barrelPivot - turretPivot);
+            _barrelRest = _barrel.localPosition;
+            Muzzle = Anchor("VehicleMuzzlePoint", _barrel, muzzle - barrelPivot);
+            BuildWarning(_turret, muzzle - turretPivot + new Vector3(-.12f, .10f, -.06f));
+            _wreck = Part("BurningEngine", _chassis, new Vector3(0f, 1.25f, -1.15f), Vector3.one * .1f,
+                Surface("Ember", new Color(.9f, .19f, .025f)), PrimitiveType.Sphere);
+            _wreck.gameObject.SetActive(false);
+            return true;
+        }
+
         private void BuildVehicle()
         {
+            if (BuildImportedVehicle()) return;
             // Reuse the imported cast's scanned ORM/normal maps; no runtime asset or GLB is added.
             var metalSource = FindImportedMaterial("HelmetMetal");
             var gunSource = FindImportedMaterial("EnemyGunSteel") ?? metalSource;
@@ -850,6 +913,30 @@ namespace ShanghaiVR
             return mesh;
         }
 
+        private bool BuildWeapon(Transform mount, bool blade, bool secondary = false)
+        {
+            if (!TryInstantiateKit(blade ? "Enemy_Katana" : "Enemy_Arisaka", mount, out var visual)) return false;
+            _ownedImported.Add(visual.gameObject);
+            // Keep the existing WeaponMount/palm registration and its mocap
+            // hierarchy; hide old meshes only AFTER a usable clone exists.
+            if (!secondary)
+                foreach (var renderer in mount.GetComponentsInChildren<Renderer>(true))
+                    if (!renderer.transform.IsChildOf(visual)) renderer.enabled = false;
+            if (secondary)
+            {
+                visual.localPosition = new Vector3(-.03f, -.02f, .02f);
+                visual.localRotation = Quaternion.Euler(-14f, 10f, 0f);
+                visual.localScale = Vector3.one * .64f;
+            }
+            else
+            {
+                Vector3 tip = blade ? new Vector3(0f, .0858601f, .9196060f)
+                    : new Vector3(.0011357f, .0556966f, .8026253f);
+                Muzzle = Anchor("ImportedWeaponMuzzle", visual, tip);
+            }
+            return true;
+        }
+
         private void BuildInfantry()
         {
             var chest = Find(_root, "Chest") ?? _root;
@@ -877,14 +964,17 @@ namespace ShanghaiVR
                 if (Ninja) BuildNinjaLayers(chest, head, coat, cloth, eliteSteel, eliteBrass);
             }
 
+            bool externalRifle = !BladeUser && !Bio && _role != EnemyRole.Suicide &&
+                _encounter != EnemyEncounter.Hasegawa && BuildWeapon(weapon ?? hand, false);
             // Sleek receiver-mounted optical scope for Snipers (seated directly on top of Arisaka receiver).
             if (_role == EnemyRole.Sniper && weapon != null)
             {
-                CylinderPart("OpticalScope", weapon, new Vector3(0f, .058f, .14f),
+                float scopeY = externalRifle ? .112f : .058f;
+                CylinderPart("OpticalScope", weapon, new Vector3(0f, scopeY, .14f),
                     new Vector3(.026f, .11f, .026f), eliteSteel, 12).localRotation = Quaternion.Euler(90f, 0f, 0f);
-                Part("ScopeMountFront", weapon, new Vector3(0f, .042f, .20f), new Vector3(.018f, .024f, .014f), eliteSteel);
-                Part("ScopeMountRear", weapon, new Vector3(0f, .042f, .08f), new Vector3(.018f, .024f, .014f), eliteSteel);
-                CylinderPart("ScopeLens", weapon, new Vector3(0f, .058f, .252f),
+                Part("ScopeMountFront", weapon, new Vector3(0f, scopeY - .016f, .20f), new Vector3(.018f, .024f, .014f), eliteSteel);
+                Part("ScopeMountRear", weapon, new Vector3(0f, scopeY - .016f, .08f), new Vector3(.018f, .024f, .014f), eliteSteel);
+                CylinderPart("ScopeLens", weapon, new Vector3(0f, scopeY, .252f),
                     new Vector3(.022f, .005f, .022f), Surface("ScopeGlass", new Color(.14f, .26f, .30f), .65f), 12)
                     .localRotation = Quaternion.Euler(90f, 0f, 0f);
             }
@@ -892,13 +982,18 @@ namespace ShanghaiVR
             if (BladeUser || Bio || _role == EnemyRole.Suicide)
             {
                 if (weapon != null) foreach (var renderer in weapon.GetComponentsInChildren<Renderer>(true)) renderer.enabled = false;
+                bool externalBlade = false;
                 if (BladeUser)
                 {
-                    BuildBladeWeapon(hand, false, polishedBlade, eliteLeather, eliteBrass);
+                    externalBlade = BuildWeapon(weapon ?? hand, true);
+                    if (!externalBlade) BuildBladeWeapon(hand, false, polishedBlade, eliteLeather, eliteBrass);
                     if (_encounter == EnemyEncounter.SwordMaster)
-                        BuildBladeWeapon(Find(_root, "Hand_L") ?? chest, true, polishedBlade, eliteLeather, eliteBrass);
+                    {
+                        var offhand = Find(_root, "Hand_L") ?? chest;
+                        if (!BuildWeapon(offhand, true, true)) BuildBladeWeapon(offhand, true, polishedBlade, eliteLeather, eliteBrass);
+                    }
                 }
-                Muzzle = Anchor("RoleAttackOrigin", hand, new Vector3(0f, 0f, .18f));
+                if (!externalBlade) Muzzle = Anchor("RoleAttackOrigin", hand, new Vector3(0f, 0f, .18f));
             }
             if (_encounter == EnemyEncounter.Hasegawa && weapon != null)
             {
@@ -908,7 +1003,7 @@ namespace ShanghaiVR
             // Scope optics and muzzle telegraphs stay on the original weapon hierarchy.
             bool scope = _role == EnemyRole.Sniper && weapon != null;
             Transform glintParent = scope ? weapon : !BladeUser && Muzzle != null ? Muzzle : hand;
-            BuildWarning(glintParent, scope ? new Vector3(0f, .058f, .265f) : new Vector3(0f, 0f, .018f));
+            BuildWarning(glintParent, scope ? new Vector3(0f, externalRifle ? .112f : .058f, .265f) : new Vector3(0f, 0f, .018f));
         }
 
         private void BuildSwordMasterLayers(Transform chest, Transform head, Material coat, Material cloth, Material brass)
@@ -1549,6 +1644,9 @@ namespace ShanghaiVR
             // detail meshes and materials remain cached for other live actors.
             foreach (var mesh in _ownedMeshes) if (mesh != null) Object.Destroy(mesh);
             _ownedMeshes.Clear();
+            foreach (var instance in _ownedImported)
+                if (instance != null) { instance.SetActive(false); Object.Destroy(instance); }
+            _ownedImported.Clear();
         }
 
         private static Transform Find(Transform parent, string name)

@@ -25,6 +25,8 @@ namespace ShanghaiVR
         [Header("Handheld Models")]
         public GameObject SmgModel;
         public GameObject FoldingCameraModel;
+        public GameObject WeaponsKit;
+        public GameObject VehiclesKit;
         public Transform PlayerMuzzlePoint;
 
         [Header("Enemy & Civilian Prefabs (Imported Character GLBs)")]
@@ -371,8 +373,9 @@ namespace ShanghaiVR
             CacheModelPose(FoldingCameraModel, _cameraLensPoint, out _cameraOffset, out _cameraRotation, out _cameraForward);
             ReticleScale = Mathf.Clamp(PlayerPrefs.GetFloat(ReticleScaleKey, 1f), .7f, 1.6f);
             ReticleVisible = PlayerPrefs.GetInt(ReticleVisibleKey, 1) != 0;
+            ShanghaiEnemyVisuals.VehiclesKitTemplate = VehiclesKit;
             _weaponVisuals = new ShanghaiWeaponVisuals(RightController != null ? RightController : transform,
-                SmgModel, PlayerMuzzlePoint, FoldingCameraModel, _cameraLensPoint, LeftController);
+                SmgModel, PlayerMuzzlePoint, FoldingCameraModel, _cameraLensPoint, LeftController, WeaponsKit);
             _effects = new ShanghaiCombatEffects();
             _spatialAudio = new ShanghaiSpatialAudio();
             _world = FindObjectOfType<ShanghaiCampaignWorld>();
