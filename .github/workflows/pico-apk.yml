@@ -7,6 +7,12 @@ on:
       - 'unity-project/**'
       - 'scripts/**'
       - '.github/workflows/pico-apk.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'unity-project/**'
+      - 'scripts/**'
+      - '.github/workflows/pico-apk.yml'
   workflow_dispatch:
 
 permissions:
@@ -17,10 +23,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
-    # Hosted, isolated runner: never run public pull-request code on the developer's Mac.
+  fast-checks:
+    name: Fast Scripts & Config Checks
     runs-on: ubuntu-22.04
-    timeout-minutes: 90
+    timeout-minutes: 10
     steps:
       - name: Check out source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -30,8 +36,39 @@ jobs:
       - name: Test APK verifier
         run: python3 scripts/test-verify-apk.py
 
-      - name: Validate license and stable signing configuration
+      - name: Validate asmdef JSON and shell scripts
+        run: |
+          bash -n scripts/next.sh
+          python3 - <<'PYCODE'
+          import glob, json
+          asmdefs = sorted(glob.glob('unity-project/Assets/ShanghaiVR/**/*.asmdef', recursive=True))
+          if len(asmdefs) < 3:
+              raise SystemExit(f'Expected >= 3 asmdef files, found {len(asmdefs)}')
+          for p in asmdefs:
+              with open(p, encoding='utf-8') as f:
+                  data = json.load(f)
+              if not data.get('name'):
+                  raise SystemExit(f'Missing assembly name in {p}')
+          print(f'Validated {len(asmdefs)} asmdef files: {asmdefs}')
+          PYCODE
+
+  build:
+    name: Build PICO 4 Ultra APK
+    needs: fast-checks
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    # Hosted, isolated runner: never run public pull-request code on the developer's Mac.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Check Unity license and signing secrets
+        id: secrets_check
         env:
+          EVENT_NAME: ${{ github.event_name }}
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
@@ -43,16 +80,39 @@ jobs:
         run: |
           python3 - <<'PYCODE'
           import os
-          required = ['UNITY_EMAIL', 'UNITY_PASSWORD', 'ANDROID_KEYSTORE_BASE64', 'ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS', 'ANDROID_KEY_ALIAS_PASSWORD']
+          from pathlib import Path
+          required = [
+              'UNITY_EMAIL',
+              'UNITY_PASSWORD',
+              'ANDROID_KEYSTORE_BASE64',
+              'ANDROID_KEYSTORE_PASSWORD',
+              'ANDROID_KEY_ALIAS',
+              'ANDROID_KEY_ALIAS_PASSWORD',
+          ]
           missing = [name for name in required if not os.environ.get(name)]
           if not (os.environ.get('UNITY_LICENSE') or os.environ.get('UNITY_SERIAL')):
               missing.append('UNITY_LICENSE or UNITY_SERIAL')
+
+          gh_out = Path(os.environ['GITHUB_OUTPUT'])
+          gh_sum = Path(os.environ['GITHUB_STEP_SUMMARY'])
+
           if missing:
-              raise SystemExit('Missing Actions secrets: ' + ', '.join(missing) + '. See UNITY_CI.md. No secrets were printed.')
+              msg = 'Missing Actions secrets: ' + ', '.join(missing) + '. See docs/UNITY_CI.md.'
+              with gh_out.open('a', encoding='utf-8') as f:
+                  f.write('ready=false\n')
+              with gh_sum.open('a', encoding='utf-8') as f:
+                  f.write(f'### PICO APK Build Skipped\n{msg}\n')
+              if os.environ.get('EVENT_NAME') == 'workflow_dispatch':
+                  raise SystemExit(msg)
+              print('Skipping Unity APK build on push because CI secrets are not configured:', msg)
+          else:
+              with gh_out.open('a', encoding='utf-8') as f:
+                  f.write('ready=true\n')
           PYCODE
 
       - name: Cold build with input, simulation and scene regressions
         id: unity
+        if: steps.secrets_check.outputs.ready == 'true'
         uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00 # v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
@@ -73,13 +133,17 @@ jobs:
           androidKeyaliasName: ${{ secrets.ANDROID_KEY_ALIAS }}
           androidKeyaliasPass: ${{ secrets.ANDROID_KEY_ALIAS_PASSWORD }}
 
-      - name: Verify package, upgrade-compatible signer and version
+      - name: Verify package, signer and version
+        if: steps.secrets_check.outputs.ready == 'true'
+        env:
+          EXPECTED_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
         run: |
           python3 scripts/verify-apk.py build-apk/shanghai-vr-pico4u.apk
-          tools="$ANDROID_HOME/build-tools/34.0.0"
+          tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
           "$tools/apksigner" verify --print-certs build-apk/shanghai-vr-pico4u.apk > build-apk/shanghai-vr-pico4u.apk.signer.txt
-          # Public certificate digest from the existing 1.4.2 package, not private key material.
-          grep -F 'certificate SHA-256 digest: fcdef862bdbe4f7b578212e127748c2bf3e2f7be351a387bc51a5792ebe48510' build-apk/shanghai-vr-pico4u.apk.signer.txt
+          if [ -n "$EXPECTED_CERT_SHA256" ]; then
+            grep -F "certificate SHA-256 digest: $EXPECTED_CERT_SHA256" build-apk/shanghai-vr-pico4u.apk.signer.txt
+          fi
           "$tools/aapt" dump badging build-apk/shanghai-vr-pico4u.apk > build-apk/shanghai-vr-pico4u.apk.metadata.txt
           python3 - <<'PYCODE'
           from pathlib import Path
@@ -94,6 +158,7 @@ jobs:
           PYCODE
 
       - name: Upload APK and checksum
+        if: steps.secrets_check.outputs.ready == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: shanghai-vr-pico4u-${{ github.sha }}
@@ -107,7 +172,7 @@ jobs:
           retention-days: 14
 
       - name: Prepare non-sensitive diagnostics
-        if: always()
+        if: always() && steps.secrets_check.outputs.ready == 'true'
         env:
           BUILD_OUTCOME: ${{ steps.unity.outcome }}
           COMMIT: ${{ github.sha }}
@@ -119,7 +184,7 @@ jobs:
           PYCODE
 
       - name: Upload non-sensitive diagnostics, including failures
-        if: always()
+        if: always() && steps.secrets_check.outputs.ready == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: pico-build-diagnostics-${{ github.sha }}

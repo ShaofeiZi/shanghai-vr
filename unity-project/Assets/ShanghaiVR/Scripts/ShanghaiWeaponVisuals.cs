@@ -99,9 +99,22 @@ namespace ShanghaiVR
                     var grip = Object.Instantiate(hand.gameObject, pair.Value.Root, false).transform;
                     grip.name = "Hua Chenglong - right hand";
                     grip.localRotation = Quaternion.Euler(0f, 180f, 0f);
-                    grip.localPosition = pair.Key == EquipmentType.HeavyGun ? new Vector3(.095f, .035f, -.15f) :
-                        pair.Key == EquipmentType.Grenade ? new Vector3(0, .073f, .018f) : new Vector3(0f, -.012f, 0f);
+                    grip.localPosition = RightHandGripOffset(pair.Key);
                 }
+            }
+        }
+
+        private static Vector3 RightHandGripOffset(EquipmentType equipment)
+        {
+            switch (equipment)
+            {
+                case EquipmentType.Pistol: return new Vector3(-0.009f, 0.014f, -0.014f);
+                case EquipmentType.Rifle: return new Vector3(-0.006f, 0.016f, -0.018f);
+                case EquipmentType.MachineGun: return new Vector3(-0.008f, 0.012f, -0.006f);
+                case EquipmentType.Rocket: return new Vector3(-0.007f, 0.026f, 0.005f);
+                case EquipmentType.HeavyGun: return new Vector3(0.056f, 0.082f, -0.135f);
+                case EquipmentType.Grenade: return new Vector3(-0.006f, 0.056f, 0.012f);
+                default: return new Vector3(0f, -0.012f, 0f);
             }
         }
 
