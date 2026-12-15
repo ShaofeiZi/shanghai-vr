@@ -807,14 +807,14 @@ namespace ShanghaiVR
                 case EnemyIntent.Cover:
                     e.Crouched = !e.IsVehicle;
                     Move(e, e.CoverPosition, dt);
-                    if (e.IntentTime > 1.3f + e.CoverIndex * .25f && e.Suppression < .45f &&
+                    if (e.IntentTime > CoverPeekDelay(e) && e.Suppression < .45f &&
                         Vector3.Distance(e.Pos, e.CoverPosition) < .1f)
                     {
                         // Choose peek side that stays safely inside +/-4.80m corridor walls.
                         int peekSign = e.CoverPosition.x > 2.2f ? -1 : e.CoverPosition.x < -2.2f ? 1 : (e.Dir == 0 ? 1 : e.Dir);
                         e.Destination = e.Role == EnemyRole.Sniper || e.CoverPosition.y > 0f ||
                             e.Entry == EnemyEntry.Mounted ? e.CoverPosition :
-                            e.CoverPosition + Vector3.right * (peekSign * 1.35f);
+                            e.CoverPosition + Vector3.right * (peekSign * CoverPeekOffset(e));
                         SetIntent(e, EnemyIntent.Aim);
                     }
                     break;
@@ -832,7 +832,7 @@ namespace ShanghaiVR
                     break;
                 case EnemyIntent.Reload:
                     e.Crouched = !e.IsVehicle && e.Role != EnemyRole.Sniper;
-                    if (e.IntentTime > (e.Role == EnemyRole.MachineGunner ? 2.4f : 1.4f)) Reposition(e);
+                    if (e.IntentTime > ReloadPause(e)) Reposition(e);
                     break;
                 case EnemyIntent.Burst:
                     e.Crouched = false; e.Warning = 1f;
@@ -852,7 +852,7 @@ namespace ShanghaiVR
                     if (!e.HasLineOfSight)
                     {
                         e.Warning = 0f;
-                        if (e.IntentTime > 2.2f) Reposition(e);
+                        if (e.IntentTime > BlindAimPatience(e)) Reposition(e);
                         break;
                     }
                     if (e.IntentTime >= windup && e.FireIn <= 0f)
@@ -863,6 +863,17 @@ namespace ShanghaiVR
                     break;
             }
         }
+        // Deterministic per-cycle tactical rhythm: neighbouring soldiers duck, peek and relocate
+        // on mixed cadences instead of a locked robotic unison. Derived purely from existing
+        // enemy state (never a runtime RNG), so seeded runs stay bit-identical and no wave,
+        // route, damage or bounds rule changes.
+        private static int TacticalRhythm(EnemyState e) => (e.AttackCycle * 2 + e.CoverIndex + e.Squad) % 3;
+        private static float CoverPeekDelay(EnemyState e) => 1.05f + e.CoverIndex * .25f + TacticalRhythm(e) * .4f;
+        private static float CoverPeekOffset(EnemyState e) => 1.35f + TacticalRhythm(e) * .15f;
+        private static float ReloadPause(EnemyState e) =>
+            (e.Role == EnemyRole.MachineGunner ? 2.4f : 1.4f) + TacticalRhythm(e) * .35f;
+        private static float BlindAimPatience(EnemyState e) => 1.9f + TacticalRhythm(e) * .3f;
+
         private static void SetIntent(EnemyState e, EnemyIntent intent) { e.Intent = intent; e.IntentTime = 0f; }
         private static void SetIntentIfChanged(EnemyState e, EnemyIntent intent) { if (e.Intent != intent) SetIntent(e, intent); }
         private static void Move(EnemyState e, Vector3 destination, float dt, float speed = 1f)

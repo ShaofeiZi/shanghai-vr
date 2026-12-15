@@ -134,6 +134,27 @@ namespace ShanghaiVR
         private int _lastAimPreviewFrame = -1;
         private Pose _lastAimPreviewPose;
         private EquipmentType _lastAimPreviewEquipment;
+
+        // First-person weapon feel: a zero-GC recoil spring plus a smooth reload tilt.
+        // Render-only state - it is applied after ResolveShot/ActiveMuzzlePoint so the
+        // aim raycast origin/direction always stay laser-accurate.
+        private float _recoilKick;           // metres of backward stock travel
+        private float _recoilPitch;          // degrees, negative = muzzle rise
+        private float _recoilRoll;           // degrees of wrist roll
+        private float _recoilVelocity;       // spring velocity driving _recoilKick
+        private int _recoilRollSign = 1;     // alternates the Thompson's side kick
+        private float _reloadTilt;           // degrees of inward roll while reloading
+        private float _reloadDip;            // metres of downward dip while reloading
+        private float _reloadHapticAt = -1f; // second tap of the reload-complete double tick
+        private const float RecoilKickStiffness = 330f;
+        private const float RecoilKickDamping = 25f;
+        private const float RecoilImpulseGain = 23f;
+        private const float RecoilAngleDecay = 13f;
+        private const float MaxRecoilPitch = 16f;
+        private const float MaxRecoilRoll = 8f;
+        private const float ReloadTiltTarget = 28f;
+        private const float ReloadDipTarget = .045f;
+        private const float ReloadCantRatio = .22f; // upward muzzle cant proportional to tilt
         private readonly List<string> _blastVisible = new List<string>(40);
         private readonly Projectile[] _projectiles = new Projectile[ShanghaiCombatEffects.ProjectileCapacity];
         private const float ProjectileStep = 0.04f;
@@ -346,6 +367,7 @@ namespace ShanghaiVR
         private void Update()
         {
             if (Sim == null) return;
+            TickWeaponFeel(Time.deltaTime);
             if (Time.unscaledTime >= _nextSubsystemRefresh) RefreshTrackingSubsystems();
             PollOpenXRInputs();
 
@@ -369,6 +391,11 @@ namespace ShanghaiVR
                         MoveToCurrentStage();
                         SyncEquipmentVisuals();
                         InvalidateInputs();
+                        continue;
+                    }
+                    if (ev.Kind == "reloaded")
+                    {
+                        OnReloadCompleted();
                         continue;
                     }
                     if (ev.Kind != "stage") continue;
@@ -735,6 +762,7 @@ namespace ShanghaiVR
             _reticleLatched = true;
             _secondaryDownAt = -1f;
             _secondaryLongUsed = false;
+            _reloadHapticAt = -1f;
             CancelLeftGrenade();
         }
 
@@ -948,16 +976,18 @@ namespace ShanghaiVR
                 if (!_xrObserved && RightController != null)
                 {
                     aim = new Pose(RightController.position, RightController.rotation);
-                    ApplyAimPose(aim);
                     UpdateAimPreviewCached(aim);
+                    ApplyAimPose(aim, true);
                     return;
                 }
 #endif
                 _effects?.Aim(Vector3.zero, Vector3.back, Vector3.zero, false, false, _shotPath, 0);
                 return;
             }
-            ApplyAimPose(aim);
+            // Resolve the shot/reticle from the un-recoiled aim first, then layer the purely
+            // visual recoil/reload offset onto the rendered weapon transforms afterwards.
             UpdateAimPreviewCached(aim);
+            ApplyAimPose(aim, true);
         }
 
         private void UpdateAimPreviewCached(Pose aim)
@@ -977,12 +1007,24 @@ namespace ShanghaiVR
             UpdateAimPreview(aim);
         }
 
-        private void ApplyAimPose(Pose aim)
+        private void ApplyAimPose(Pose aim, bool includeVisualKick = false)
         {
-            ApplyModelPose(SmgModel, aim, _smgOffset, _smgRotation);
-            ApplyModelPose(FoldingCameraModel, aim, _cameraOffset, _cameraRotation);
-            _weaponVisuals?.ApplyPose(aim);
-            if (ActiveMuzzlePoint != null) ActiveMuzzlePoint.rotation = aim.rotation;
+            // Raycast queries (ResolveShot/UpdateAimPreview) pass includeVisualKick:false so
+            // ActiveMuzzlePoint and the shot ray stay laser-accurate. Only the rendered weapon
+            // transforms (SmgModel, FoldingCameraModel, weapon visuals) ever receive the offsets.
+            Pose visual = aim;
+            if (includeVisualKick && Sim.Phase == GamePhase.Playing && !SafetyPaused &&
+                (_recoilKick != 0f || _recoilPitch != 0f || _recoilRoll != 0f ||
+                 _reloadTilt != 0f || _reloadDip != 0f))
+            {
+                visual.rotation = aim.rotation * Quaternion.Euler(
+                    _recoilPitch - _reloadTilt * ReloadCantRatio, 0f, _recoilRoll + _reloadTilt);
+                visual.position = aim.position + aim.rotation * new Vector3(0f, -_reloadDip, -_recoilKick);
+            }
+            ApplyModelPose(SmgModel, visual, _smgOffset, _smgRotation);
+            ApplyModelPose(FoldingCameraModel, visual, _cameraOffset, _cameraRotation);
+            _weaponVisuals?.ApplyPose(visual);
+            if (ActiveMuzzlePoint != null) ActiveMuzzlePoint.rotation = visual.rotation;
         }
 
         private static void ApplyModelPose(GameObject model, Pose aim, Vector3 offset, Quaternion rotation)
@@ -1209,7 +1251,8 @@ namespace ShanghaiVR
                 // Explosives apply damage only on impact, never direct damage plus blast damage.
                 if (Sim.TryShoot(explosive ? null : hitEnemyId, headshot, out bool didHit, out bool killed, out _))
                 {
-                    SendHaptics(rightDev, Sim.Equipment == EquipmentType.Rifle ? 0.6f : 0.35f, 0.045f);
+                    SendHaptics(rightDev, FireHapticAmplitude(Sim.Equipment), FireHapticDuration(Sim.Equipment));
+                    AddFireRecoil(Sim.Equipment);
                     var hitKind = ResolveImpactKind(shot, hitEnemyId, headshot);
                     ShowShotEffectsWithKind(shot, hitKind);
                     if (shot.Blocked) return;
@@ -1217,7 +1260,11 @@ namespace ShanghaiVR
                     {
                         _effects?.ConfirmHit(shot.Point, shot.Normal);
                         var hud = GetComponent<ShanghaiVRHud>();
-                        if (headshot) hud?.PlayHeadshot();
+                        if (headshot)
+                        {
+                            hud?.PlayHeadshot();
+                            if (killed) hud?.NotifyHeadshotKill();
+                        }
                         else hud?.PlayHit();
                     }
                     if (explosive)
@@ -1247,6 +1294,96 @@ namespace ShanghaiVR
             }
         }
 
+        // Authentic weapon-tailored recoil impulses. Injected only after TryShoot actually
+        // consumed a round, and applied exclusively to rendered transforms (never the aim ray).
+        private void AddFireRecoil(EquipmentType equipment)
+        {
+            float kick, pitch, roll;
+            switch (equipment)
+            {
+                case EquipmentType.Pistol:      // Mauser C96: crisp snappy kick with a slight roll
+                    kick = .024f; pitch = -6.5f; roll = 1.6f; break;
+                case EquipmentType.Gun:         // Thompson: punchy rapid controllable climb, alternating roll
+                    kick = .018f; pitch = -4.2f;
+                    roll = 3.1f * _recoilRollSign;
+                    _recoilRollSign = -_recoilRollSign;
+                    break;
+                case EquipmentType.Rifle:       // Mauser bolt-action: heavy shoulder kick
+                    kick = .042f; pitch = -10.5f; roll = 0f; break;
+                case EquipmentType.MachineGun:  // ZB-26: rhythmic heavy chug
+                    kick = .022f; pitch = -3.8f; roll = 0f; break;
+                case EquipmentType.Rocket:      // Bazooka: deep backblast jolt
+                    kick = .055f; pitch = -7.5f; roll = 0f; break;
+                case EquipmentType.HeavyGun:    // Mounted Maxim: tight tripod vibration
+                    kick = .012f; pitch = -1.8f; roll = 0f; break;
+                default:                        // Camera capture and grenade throws have no firearm tail
+                    return;
+            }
+            _recoilVelocity += kick * RecoilImpulseGain;
+            _recoilPitch = Mathf.Max(_recoilPitch + pitch, -MaxRecoilPitch);
+            if (roll != 0f) _recoilRoll = Mathf.Clamp(_recoilRoll + roll, -MaxRecoilRoll, MaxRecoilRoll);
+        }
+
+        private static float FireHapticAmplitude(EquipmentType equipment)
+        {
+            switch (equipment)
+            {
+                case EquipmentType.Rifle: return .75f;
+                case EquipmentType.Rocket: return .85f;
+                case EquipmentType.HeavyGun: return .55f;
+                case EquipmentType.MachineGun: return .45f;
+                case EquipmentType.Gun: return .4f;
+                default: return .35f; // pistol snap and grenade thump
+            }
+        }
+
+        private static float FireHapticDuration(EquipmentType equipment)
+        {
+            switch (equipment)
+            {
+                case EquipmentType.Rifle: return .07f;
+                case EquipmentType.Rocket: return .09f;
+                case EquipmentType.HeavyGun: return .05f;
+                default: return .04f;
+            }
+        }
+
+        // Reload finished: the fresh magazine seats with a crisp tactile bolt-rack kick
+        // and a double-tap haptic tick on the controller.
+        private void OnReloadCompleted()
+        {
+            _recoilVelocity += .02f * RecoilImpulseGain;
+            _recoilPitch = Mathf.Max(_recoilPitch - 3.5f, -MaxRecoilPitch);
+            SendHaptics(InputDevices.GetDeviceAtXRNode(XRNode.RightHand), .55f, .025f);
+            _reloadHapticAt = Time.unscaledTime + .07f;
+        }
+
+        // Zero-GC per-frame integration of the recoil spring and reload tilt/dip.
+        private void TickWeaponFeel(float delta)
+        {
+            if (delta <= 0f || float.IsNaN(delta) || float.IsInfinity(delta)) return;
+            float dt = Mathf.Min(delta, .05f);
+            // Semi-implicit spring: the stock kicks back and settles without allocations.
+            _recoilVelocity += (-RecoilKickStiffness * _recoilKick - RecoilKickDamping * _recoilVelocity) * dt;
+            _recoilKick = Mathf.Max(0f, _recoilKick + _recoilVelocity * dt);
+            if (_recoilKick == 0f && _recoilVelocity < 0f) _recoilVelocity = 0f;
+            if (_recoilKick <= .00002f && _recoilVelocity <= .001f) { _recoilKick = 0f; _recoilVelocity = 0f; }
+            _weaponVisuals?.SetBoltKick(Mathf.Clamp01(_recoilKick / .024f));
+            float decay = Mathf.Exp(-RecoilAngleDecay * dt);
+            _recoilPitch *= decay;
+            _recoilRoll *= decay;
+            if (Mathf.Abs(_recoilPitch) < .01f) _recoilPitch = 0f;
+            if (Mathf.Abs(_recoilRoll) < .01f) _recoilRoll = 0f;
+            bool reloading = Sim.ReloadLeft > 0f;
+            _reloadTilt = Mathf.MoveTowards(_reloadTilt, reloading ? ReloadTiltTarget : 0f, dt * 210f);
+            _reloadDip = Mathf.MoveTowards(_reloadDip, reloading ? ReloadDipTarget : 0f, dt * .34f);
+            if (_reloadHapticAt >= 0f && Time.unscaledTime >= _reloadHapticAt)
+            {
+                _reloadHapticAt = -1f;
+                SendHaptics(InputDevices.GetDeviceAtXRNode(XRNode.RightHand), .3f, .04f);
+            }
+        }
+
         // Sole preview/fire entry: callers can supply a real Pose for Physics QA without a fake XR device.
         private ShotSolution ResolveShot(Pose aim)
         {
@@ -1259,7 +1396,8 @@ namespace ShanghaiVR
                 });
             aim.rotation = aim.rotation.normalized;
             SyncEquipmentVisuals();
-            ApplyAimPose(aim);
+            // Never let the visual recoil/reload offsets corrupt the raycast aim origin/direction.
+            ApplyAimPose(aim, includeVisualKick: false);
             Physics.SyncTransforms();
             Vector3 origin = ActiveMuzzlePoint != null ? ActiveMuzzlePoint.position : aim.position;
             Vector3 direction = aim.rotation * Vector3.forward;

@@ -12,6 +12,8 @@ namespace ShanghaiVR
         private const float StatusUIScale = 0.00044f;
         private const float HealthBarWidth = 176f;
         private const float ReloadBarWidth = 204f;
+        private const float DamageFlashSeconds = 0.45f;
+        private const float DamageFlashPeak = 0.55f;
         private static readonly string[] ChapterStories =
         {
             "1937年，上海。市民华成龙投身抗敌，从保住一封求救电报开始，赶往银行与码头。",
@@ -46,10 +48,13 @@ namespace ShanghaiVR
         private static readonly Color Muted = new Color(0.62f, 0.67f, 0.68f);
         private static readonly Color Danger = new Color(0.95f, 0.36f, 0.22f);
         private static readonly Color Track = new Color(0.16f, 0.19f, 0.21f, 0.85f);
+        private static readonly Color DamageCrimson = new Color(0.76f, 0.018f, 0.035f, 0f);
         private VRPlayerController _player;
         // Keep the legacy field for scene checks; it now denotes the compact sight-side ammo display.
         private Canvas _menu, _wrist, _statusHud, _feedback, _story;
         private Canvas _grenadeWrist;
+        private Canvas _damageVignette;
+        private Image[] _damageEdges;
         private Text _grenadeText;
         private Text _eyebrow, _title, _missionHeader, _body, _action, _stats, _safety, _footer;
         private Text _journal, _storyHeading, _storyBody;
@@ -71,6 +76,7 @@ namespace ShanghaiVR
         private int _bossPhase;
         private GamePhase? _visiblePhase;
         private float _refreshAt, _toastUntil, _warningAt, _reloadLeft, _stageTime, _elapsed;
+        private float _damagePulseStartedAt = -DamageFlashSeconds;
         private int _shots, _photos, _hits, _kills, _captures, _healthValue, _ammo, _stage;
         private int _grenadeThrows;
         private int _noticePriority;
@@ -109,6 +115,8 @@ namespace ShanghaiVR
             if (_wrist != null) SetActive(_wrist.gameObject, false);
             if (_statusHud != null) SetActive(_statusHud.gameObject, false);
             if (_grenadeWrist != null) SetActive(_grenadeWrist.gameObject, false);
+            if (_damageVignette != null) SetActive(_damageVignette.gameObject, false);
+            _damagePulseStartedAt = -DamageFlashSeconds;
             if (_story != null) SetActive(_story.gameObject, false);
             _poseReady = false;
         }
@@ -129,6 +137,7 @@ namespace ShanghaiVR
         {
             if (_audio != null) _audio.Stop();
             _storyAudio?.SetPaused(true);
+            if (_damageVignette != null) SetActive(_damageVignette.gameObject, false);
             if (_story != null) SetActive(_story.gameObject, false);
         }
 
@@ -143,6 +152,7 @@ namespace ShanghaiVR
 
             BuildMenu();
             BuildWeaponDisplay();
+            BuildDamageVignette();
             BuildStoryDisplay();
             _audio = gameObject.AddComponent<AudioSource>();
             _audio.playOnAwake = false;
@@ -267,9 +277,30 @@ namespace ShanghaiVR
             _grenadeText = Label(_grenadeWrist.transform, "Grenade Count", new Vector2(156, 52), Vector2.zero, 16, Paper);
         }
 
+        private void BuildDamageVignette()
+        {
+            // Four peripheral-only quads: the centre remains completely open for aiming and HUD reading.
+            const float width = 1400f, height = 1400f, border = 36f;
+            _damageVignette = CanvasAt("Damage Vignette", _player.HeadCamera,
+                new Vector3(0, 0, 0.58f), new Vector2(width, height), 0.00085f);
+            _damageEdges = new[]
+            {
+                Panel(_damageVignette.transform, "Top Edge", new Vector2(width, border),
+                    new Vector2(0, (height - border) * 0.5f), DamageCrimson),
+                Panel(_damageVignette.transform, "Bottom Edge", new Vector2(width, border),
+                    new Vector2(0, -(height - border) * 0.5f), DamageCrimson),
+                Panel(_damageVignette.transform, "Left Edge", new Vector2(border, height - border * 2f),
+                    new Vector2(-(width - border) * 0.5f, 0), DamageCrimson),
+                Panel(_damageVignette.transform, "Right Edge", new Vector2(border, height - border * 2f),
+                    new Vector2((width - border) * 0.5f, 0), DamageCrimson)
+            };
+            SetActive(_damageVignette.gameObject, false);
+        }
+
         private void LateUpdate()
         {
             if (!IsInitialized || _player.Sim == null) return;
+            UpdateDamageVignette();
             ObserveFeedback();
             TickStory();
             _storyReel.Tick(_player,UIFont,Time.unscaledDeltaTime);
@@ -333,7 +364,7 @@ namespace ShanghaiVR
         {
             if (_grenadeWrist == null || _player.LeftController == null) return;
             Transform left = _player.LeftController, head = _player.HeadCamera;
-            Vector3 position = left.position + left.up * .13f - left.forward * .035f;
+            Vector3 position = left.position + left.up * 0.165f - left.right * 0.055f - left.forward * 0.03f;
             Vector3 away = position - head.position;
             if (away.sqrMagnitude < .0001f) return;
             _grenadeWrist.transform.SetPositionAndRotation(position, Quaternion.LookRotation(away, head.up));
@@ -397,7 +428,8 @@ namespace ShanghaiVR
             SetActive(_statusHud.gameObject, playing);
             SetActive(_feedback.gameObject, playing && Time.unscaledTime < _toastUntil);
             SetActive(_grenadeWrist.gameObject, playing && _player.LeftController != null &&
-                sim.Equipment != EquipmentType.Grenade && sim.IsWeaponAvailable(EquipmentType.Grenade));
+                !_player.LeftGrenadeHeld && sim.Equipment != EquipmentType.Grenade &&
+                sim.IsWeaponAvailable(EquipmentType.Grenade));
             bool storySafe = playing && !_player.SafetyPaused && _appFocused && !_appPaused && _storyLeft > 0;
             if (storySafe)
             {
@@ -408,6 +440,48 @@ namespace ShanghaiVR
                     Vector3.Cross(fromHead, aim.normalized).sqrMagnitude > 0.19f;
             }
             SetActive(_story.gameObject, storySafe);
+            UpdateDamageVignette();
+        }
+
+        private void UpdateDamageVignette()
+        {
+            if (_damageVignette == null) return;
+            var sim = _player.Sim;
+            bool canShow = sim != null && sim.Phase == GamePhase.Playing &&
+                !_player.SafetyPaused && _appFocused && !_appPaused;
+            if (!canShow)
+            {
+                _damagePulseStartedAt = -DamageFlashSeconds;
+                SetDamageVignetteAlpha(0f);
+                return;
+            }
+
+            float alpha = 0f;
+            if (_observed && sim.Health < _healthValue)
+                _damagePulseStartedAt = Time.unscaledTime;
+            float age = Time.unscaledTime - _damagePulseStartedAt;
+            if (age >= 0f && age < DamageFlashSeconds)
+            {
+                // One smooth 0 -> 0.55 -> 0 damage pulse, completed in 0.45 seconds.
+                float pulse = Mathf.Sin(age / DamageFlashSeconds * Mathf.PI);
+                alpha = DamageFlashPeak * pulse * pulse;
+            }
+            if (sim.Health > 0 && sim.Health <= 30)
+            {
+                float wave = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * (Mathf.PI * 2f / 1.2f));
+                float heartbeat = Mathf.Lerp(0.08f, 0.24f, wave * wave);
+                alpha = Mathf.Max(alpha, heartbeat);
+            }
+            SetDamageVignetteAlpha(alpha);
+        }
+
+        private void SetDamageVignetteAlpha(float alpha)
+        {
+            if (alpha <= 0.005f) alpha = 0f;
+            Color color = DamageCrimson;
+            color.a = alpha;
+            for (int i = 0; i < _damageEdges.Length; i++) SetColor(_damageEdges[i], color);
+            SetActive(_damageVignette.gameObject, alpha > 0.005f);
         }
 
         public void RefreshNow()
@@ -817,6 +891,7 @@ namespace ShanghaiVR
         public void PlayHeadshot() => Play(Sound.Headshot, 0.92f);
         public void PlayHit() => Play(Sound.Hit, 0.65f);
         public void PlayShell() => Play(Sound.Shell, 0.38f);
+        public void NotifyHeadshotKill() => Notice("爆头击倒！", 2);
 
         private void Play(Sound sound, float scale = -1f)
         {
@@ -1021,6 +1096,7 @@ namespace ShanghaiVR
             if (_wrist != null) Destroy(_wrist.gameObject);
             if (_statusHud != null) Destroy(_statusHud.gameObject);
             if (_grenadeWrist != null) Destroy(_grenadeWrist.gameObject);
+            if (_damageVignette != null) Destroy(_damageVignette.gameObject);
             if (_story != null) Destroy(_story.gameObject);
             if (_audio != null) Destroy(_audio);
             _storyAudio?.Dispose();

@@ -22,12 +22,20 @@ namespace ShanghaiVR
         private readonly Vector3 _hipsRest;
         private readonly Quaternion _hipsRestRotation;
         private Vector3 _hipsPosition;
+        private Quaternion _hipsRotation;
         private bool _poseApplied;
         public bool PoseApplied => _poseApplied;
         private float _crouch, _recoil, _landing, _entryPose, _draw, _warningLevel, _lifePhase;
         private bool _surrender, _falling, _moving, _pistolDrawn, _charging;
-        private float _peekDir;
-        private Transform _turret, _barrel, _warning, _wreck;
+        private float _peekDir, _hitKick, _hitSway, _hitSide, _fireKick;
+        private float _turretYaw, _turretYawVelocity, _vehicleRecoilLeft, _warningPhase;
+        private Transform _chassis, _turret, _barrel, _warning, _wreck;
+        private Renderer _warningRenderer;
+        private readonly MaterialPropertyBlock _warningBlock = new MaterialPropertyBlock();
+        private readonly Transform _warningView;
+        private Vector3 _warningTarget;
+        private static readonly int WarningTint = Shader.PropertyToID("_Tint");
+        private readonly List<Mesh> _ownedMeshes = new List<Mesh>();
         private Transform _duelPistol;
         private Vector3 _barrelRest;
         private readonly List<Transform> _wheels = new List<Transform>();
@@ -43,6 +51,8 @@ namespace ShanghaiVR
         public ShanghaiEnemyVisuals(Transform root, EnemyState state)
         {
             _root = root; _role = state != null ? state.Role : EnemyRole.Rifleman;
+            var view = Camera.main;
+            _warningView = view != null ? view.transform : null;
             _encounter = state != null ? state.Encounter : EnemyEncounter.None;
             _entry = state != null ? state.Entry : EnemyEntry.OnFoot;
             _stage = Mathf.Clamp(ParseStage(state != null ? state.Id : null), 0, GameSimulation.Stages.Length - 1);
@@ -249,6 +259,7 @@ namespace ShanghaiVR
             // The imported soldier is never scaled into armor: hide it and use a separate chassis.
             foreach (var renderer in _root.GetComponentsInChildren<Renderer>(true)) renderer.enabled = false;
             var body = Anchor("VehicleChassis", _root, Vector3.zero);
+            _chassis = body;
             bool tank = _role == EnemyRole.Tank;
             // Authentic 1937-1940 IJA weathered 3-tone khaki-olive / earth-brown / ochre disruptive armor palette
             var armor = Scanned(metalSource, tank ? "ChiHaScannedArmor" : "ArmoredCarScannedArmor",
@@ -479,8 +490,7 @@ namespace ShanghaiVR
             CollapseVisuals(barrelDetail, tank ? "57mm cannon" : "Turret machine gun");
             Muzzle = Anchor("VehicleMuzzlePoint", _barrel, new Vector3(0f, 0f, tank ? 2.08f : 1.34f));
             Part("MuzzleBore", Muzzle, Vector3.zero, new Vector3(tank ? .17f : .08f, tank ? .17f : .08f, .035f), Rubber);
-            _warning = Part("AttackWarningLamp", _turret, new Vector3(-.45f, .08f, .746f),
-                new Vector3(.12f, .10f, .035f), Surface("Warning", new Color(1f, .38f, .06f)));
+            BuildWarning(_turret, new Vector3(-.45f, .08f, .78f));
             _wreck = Part("BurningEngine", body, new Vector3(0f, 1.45f, -1f), Vector3.one * .1f,
                 Surface("Ember", new Color(.9f, .19f, .025f)), PrimitiveType.Sphere);
             _wreck.gameObject.SetActive(false);
@@ -540,7 +550,7 @@ namespace ShanghaiVR
         }
 
         // Merge only decorative descendants. Animated anchors are always their parents, never collapsed.
-        private static void CollapseVisuals(Transform root, string name)
+        private void CollapseVisuals(Transform root, string name)
         {
             var groups = new Dictionary<Material, List<CombineInstance>>();
             var order = new List<Material>();
@@ -571,6 +581,7 @@ namespace ShanghaiVR
             foreach (var material in order)
             {
                 var mesh = new Mesh { name = name + " - " + material.name };
+                _ownedMeshes.Add(mesh);
                 mesh.CombineMeshes(groups[material].ToArray(), true, true);
                 mesh.RecalculateBounds();
                 var go = new GameObject(name + " / " + material.name);
@@ -894,10 +905,10 @@ namespace ShanghaiVR
                 foreach (var renderer in weapon.GetComponentsInChildren<Renderer>(true)) renderer.enabled = false;
                 BuildDuelPistol(hand, eliteSteel, eliteLeather, eliteBrass);
             }
-            // Subtle diegetic optical/muzzle threat glint near the weapon instead of a glowing chest orb.
-            Transform glintParent = !BladeUser && Muzzle != null ? Muzzle : hand;
-            _warning = Part("ThreatCue", glintParent, Vector3.zero,
-                Vector3.one * .045f, Surface("Warning", new Color(1f, .78f, .35f), 0.2f), PrimitiveType.Sphere);
+            // Scope optics and muzzle telegraphs stay on the original weapon hierarchy.
+            bool scope = _role == EnemyRole.Sniper && weapon != null;
+            Transform glintParent = scope ? weapon : !BladeUser && Muzzle != null ? Muzzle : hand;
+            BuildWarning(glintParent, scope ? new Vector3(0f, .058f, .265f) : new Vector3(0f, 0f, .018f));
         }
 
         private void BuildSwordMasterLayers(Transform chest, Transform head, Material coat, Material cloth, Material brass)
@@ -1205,19 +1216,100 @@ namespace ShanghaiVR
             _duelPistol.gameObject.SetActive(false);
         }
 
-        public void Fire() { _recoil = 1f; }
+        private void BuildWarning(Transform parent, Vector3 position)
+        {
+            const string key = "TacticalWarningStar";
+            if (!Materials.TryGetValue(key, out var material) || material == null)
+            {
+                // Existing stereo/instancing shader: depth-tested, so the cue never sees through cover.
+                var shader = Resources.Load<Shader>("ShanghaiVR/WarAtmosphereUnlit") ??
+                    Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Standard");
+                material = new Material(shader) { name = "Enemy_TacticalWarningStar", enableInstancing = true };
+                material.SetColor("_BaseColor", new Color(1f, .88f, .65f, 1f));
+                if (material.HasProperty("_SrcBlend")) material.SetFloat("_SrcBlend", 5f);
+                if (material.HasProperty("_DstBlend")) material.SetFloat("_DstBlend", 1f);
+                if (material.HasProperty("_FogStrength")) material.SetFloat("_FogStrength", .12f);
+                if (material.HasProperty("_Cull")) material.SetFloat("_Cull", 0f);
+                Materials[key] = material;
+            }
+            var mesh = CachedDetail(key, () =>
+            {
+                // Eight needle rays with a warm-white center; no texture/bloom dependency.
+                const int rays = 16;
+                var vertices = new Vector3[rays + 1];
+                var colors = new Color[rays + 1];
+                var triangles = new int[rays * 3];
+                colors[0] = new Color(1.4f, 1.35f, 1.2f, 1f);
+                for (int i = 0; i < rays; i++)
+                {
+                    float angle = i * Mathf.PI * 2f / rays;
+                    float radius = (i & 1) != 0 ? .15f : (i & 3) == 0 ? 1f : .55f;
+                    vertices[i + 1] = new Vector3(Mathf.Cos(angle) * radius, Mathf.Sin(angle) * radius, 0f);
+                    colors[i + 1] = (i & 1) != 0 ? new Color(1f, .84f, .48f, 1f) : new Color(1f, .58f, .16f, .45f);
+                    triangles[i * 3] = 0;
+                    triangles[i * 3 + 1] = i + 1;
+                    triangles[i * 3 + 2] = (i + 1) % rays + 1;
+                }
+                var star = new Mesh { name = "Enemy eight-ray warning glint" };
+                star.vertices = vertices; star.colors = colors; star.triangles = triangles;
+                star.uv = new Vector2[vertices.Length];
+                star.RecalculateBounds();
+                return star;
+            });
+            _warning = MeshPart("ThreatCue", parent, position, Vector3.one * .045f, material, mesh);
+            _warningRenderer = _warning.GetComponent<Renderer>();
+            _warningRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            _warningRenderer.receiveShadows = false;
+            _warning.gameObject.SetActive(false);
+        }
+
+        public void SetWarning(float warning)
+        {
+            _warningLevel = Mathf.Clamp01(warning);
+            if (_warning == null) return;
+            bool visible = _warningLevel > .001f && !_surrender;
+            if (_warning.gameObject.activeSelf != visible) _warning.gameObject.SetActive(visible);
+            if (!visible) return;
+            // Soft 1.5 Hz pulse, never an on/off strobe; warning strength remains monotonic.
+            float pulse = .92f + .08f * Mathf.Sin(_warningPhase);
+            float radius = Mathf.Lerp(.025f, Vehicle ? .19f : .14f, Mathf.Sqrt(_warningLevel)) * pulse;
+            _warning.localScale = Vector3.one * radius;
+            float energy = Mathf.Lerp(.40f, 1.6f, _warningLevel) * pulse;
+            _warningBlock.SetColor(WarningTint, new Color(energy, energy, energy, 1f));
+            _warningRenderer.SetPropertyBlock(_warningBlock);
+        }
+
+        private void FaceWarning()
+        {
+            if (_warning == null || !_warning.gameObject.activeSelf) return;
+            Vector3 towardView = (_warningView != null ? _warningView.position : _warningTarget) - _warning.position;
+            if (towardView.sqrMagnitude > .0001f) _warning.rotation = Quaternion.LookRotation(towardView);
+        }
+
+        public void SetCombatPresentation(float crouch, float peek, float hitKick, float hitSway, float hitSide, float fireKick)
+        {
+            _crouch = crouch; _peekDir = peek;
+            _hitKick = hitKick; _hitSway = hitSway; _hitSide = hitSide; _fireKick = fireKick;
+        }
+
+        public void Fire()
+        {
+            _recoil = 1f;
+            if (Vehicle) _vehicleRecoilLeft = .65f;
+        }
+
         public void Tick(EnemyState state, float dt)
         {
             RestorePose();
-            _crouch = Mathf.MoveTowards(_crouch, state.Crouched ? 1f : 0f, dt * 6f);
+            dt = Mathf.Max(0f, dt);
             _recoil = Mathf.Max(0f, _recoil - dt * (BladeUser ? 3.2f : 5f));
+            _vehicleRecoilLeft = Mathf.Max(0f, _vehicleRecoilLeft - dt);
             _surrender = state.Encounter == EnemyEncounter.Hasegawa && state.PhaseLeft > 0f;
             _moving = state.Moving;
             _charging = state.Intent == EnemyIntent.Charge;
-            _warningLevel = state.Warning;
-            _peekDir = Mathf.MoveTowards(_peekDir,
-                !state.Crouched && !state.Moving && !BladeUser ? Mathf.Clamp(state.Dir, -1f, 1f) : 0f, dt * 4f);
             _lifePhase += dt * (state.Moving ? 4.2f : 2.1f);
+            _warningPhase = Mathf.Repeat(_warningPhase + dt * 9f, Mathf.PI * 2f);
+            _warningTarget = new Vector3(0f, 1.65f, CampaignRoute.Z(_stage, state.Wave));
             if (_entry == EnemyEntry.Drop)
             {
                 bool falling = state.Pos.y > .04f;
@@ -1234,17 +1326,22 @@ namespace ShanghaiVR
                 _duelPistol.gameObject.SetActive(_pistolDrawn && !_surrender);
                 _draw = Mathf.MoveTowards(_draw, _pistolDrawn && !_surrender ? 1f : 0f, dt * 7f);
             }
-            if (_warning != null) _warning.gameObject.SetActive(state.Warning > .35f && state.IsPresent);
+            SetWarning(state.IsPresent ? state.Warning : 0f);
             if (!Vehicle) return;
             if (_turret != null)
             {
-                // Turret tracks the player independently from the moving chassis.
-                var aim = new Vector3(0f, _turret.position.y, CampaignRoute.Z(_stage, state.Wave)) - _turret.position;
-                if (aim.sqrMagnitude > .001f) _turret.rotation = Quaternion.Slerp(_turret.rotation, Quaternion.LookRotation(aim), dt * 4f);
+                // Spring-smoothed traverse in chassis space avoids fighting hull recoil.
+                var aim = _warningTarget - _turret.position;
+                aim.y = 0f;
+                var localAim = _root.InverseTransformDirection(aim);
+                if (localAim.sqrMagnitude > .001f && dt > 0f)
+                    _turretYaw = Mathf.SmoothDampAngle(_turretYaw, Mathf.Atan2(localAim.x, localAim.z) * Mathf.Rad2Deg,
+                        ref _turretYawVelocity, .22f, _role == EnemyRole.Tank ? 75f : 110f, dt);
+                _turret.localRotation = Quaternion.Euler(0f, _turretYaw, 0f);
             }
-            if (_barrel != null) _barrel.localPosition = _barrelRest - Vector3.forward * (_recoil * .16f);
             if (state.Moving) foreach (var wheel in _wheels) wheel.Rotate(Vector3.up, dt * state.Pace * 130f, Space.Self);
         }
+
         private static int ParseStage(string id)
         {
             int separator = id == null ? -1 : id.IndexOf('-');
@@ -1254,21 +1351,59 @@ namespace ShanghaiVR
         public void RestorePose()
         {
             if (!_poseApplied) return;
-            if (_hips != null) _hips.localPosition = _hipsPosition;
+            if (Vehicle)
+            {
+                if (_chassis != null) { _chassis.localPosition = Vector3.zero; _chassis.localRotation = Quaternion.identity; }
+                if (_barrel != null) _barrel.localPosition = _barrelRest;
+                _poseApplied = false;
+                return;
+            }
+            if (_hips != null) { _hips.localPosition = _hipsPosition; _hips.localRotation = _hipsRotation; }
             for (int i = 0; i < _poseBones.Length; i++)
                 if (_poseBones[i] != null) _poseBones[i].localRotation = _poseRotations[i];
             _poseApplied = false;
         }
-        public void ApplyPose()
+        public void ApplyPose() => ApplyPose(false, false);
+        public void ApplyPhysicsPose(bool crouched) => ApplyPose(true, crouched);
+
+        private void ApplyPose(bool physicsPose, bool crouched)
         {
+            if (_poseApplied) return;
+            if (Vehicle)
+            {
+                if (!physicsPose && _vehicleRecoilLeft > 0f)
+                {
+                    float age = .65f - _vehicleRecoilLeft;
+                    float kick = Mathf.Exp(-age * 11f) * Mathf.Clamp01(_vehicleRecoilLeft / .08f);
+                    float rock = Mathf.Sin(age * 15f) * Mathf.Exp(-age * 6f) * Mathf.Clamp01(_vehicleRecoilLeft / .08f);
+                    if (_barrel != null) _barrel.localPosition = _barrelRest - Vector3.forward * (kick * (_role == EnemyRole.Tank ? .30f : .11f));
+                    if (_chassis != null)
+                    {
+                        float weight = _role == EnemyRole.Tank ? 1f : .65f;
+                        // Resolve the cannon impulse along turret traverse, not always hull-forward.
+                        float yaw = _turretYaw * Mathf.Deg2Rad;
+                        _chassis.localRotation = Quaternion.Euler(-rock * 2.8f * weight * Mathf.Cos(yaw), 0f,
+                            rock * 2.8f * weight * Mathf.Sin(yaw));
+                        _chassis.localPosition = Vector3.down * (.018f * Mathf.Abs(rock) * weight);
+                    }
+                }
+                _poseApplied = true;
+                if (!physicsPose) FaceWarning();
+                return;
+            }
             bool riding = _entry == EnemyEntry.Motorbike || _entry == EnemyEntry.Ride || _entry == EnemyEntry.Mounted;
-            if (_poseApplied || Vehicle || _hips == null) return;
+            if (_hips == null) { if (!physicsPose) FaceWarning(); return; }
             // Apply procedural combat life, crouching, peeking, and true katana slashing after legacy clips.
             _hipsPosition = _hips.localPosition;
+            _hipsRotation = _hips.localRotation;
             float entryBend = Mathf.Max(_landing * .45f, _entryPose * .28f);
-            float bend = Mathf.Max(_crouch, riding ? .40f : entryBend);
+            float crouchAmount = physicsPose ? (crouched ? 1f : 0f) : _crouch;
+            float bend = Mathf.Max(crouchAmount, riding ? .40f : entryBend);
             float breathe = Mathf.Sin(_lifePhase) * 0.014f;
             _hips.localPosition = _hipsPosition - Vector3.up * (.53f * bend + breathe);
+            if (!physicsPose)
+                _hips.localPosition += new Vector3(_peekDir * .045f + _hitSide * _hitSway * .045f,
+                    -Mathf.Abs(_hitSway) * .022f, -_hitKick * .035f - _fireKick * .012f);
             for (int i = 0; i < _poseBones.Length; i++)
             {
                 if (_poseBones[i] == null) continue;
@@ -1309,7 +1444,7 @@ namespace ShanghaiVR
                     float forwardLean = Bio ? 12f : _falling ? 12f : entryBend * 20f;
                     if (BladeUser && (_charging || _moving)) forwardLean += 12f;
                     float slashTwist = BladeUser ? Mathf.Lerp(-18f * _warningLevel, 34f, Mathf.Sin(_recoil * Mathf.PI)) : 0f;
-                    float peekRoll = _peekDir * 7.5f;
+                    float peekRoll = physicsPose ? 0f : -_peekDir * 4.5f;
                     _poseBones[i].localRotation *= Quaternion.Euler(forwardLean + Mathf.Sin(_lifePhase) * 2.5f, slashTwist, peekRoll);
                 }
                 else if (i == 9) // Chest subtle breathing expansion
@@ -1321,8 +1456,65 @@ namespace ShanghaiVR
                     _poseBones[i].localRotation *= Quaternion.Euler(headPitch, headYaw, 0f);
                 }
             }
+            // Additive offsets are applied after all sparse Legacy curves and role poses.
+            // The physics branch never receives these cosmetic impulses.
+            if (!physicsPose)
+            {
+                AddBoneKick(8, -_hitKick * 5f - _fireKick * 1.2f, _hitSide * _hitKick * 4f, _hitSide * _hitSway * 3f);
+                AddBoneKick(9, -_hitKick * 9f - _fireKick * 2.5f, _hitSide * _hitKick * 8f, -_hitSide * _hitKick * 4f);
+                AddBoneKick(10, _hitKick * 4f, -_hitSide * _hitKick * 3f, 0f);
+                AddBoneKick(4, -_fireKick * 6f - _hitKick * (_hitSide > 0f ? 12f : 3f), 0f, -_hitKick * 3f);
+                AddBoneKick(6, -_fireKick * 3f - _hitKick * (_hitSide < 0f ? 12f : 3f), 0f, _hitKick * 3f);
+                AddBoneKick(5, -_fireKick * 3f, 0f, 0f);
+                FaceWarning();
+            }
             _poseApplied = true;
         }
+
+        private void AddBoneKick(int index, float pitch, float yaw, float roll)
+        {
+            if (_poseBones[index] != null) _poseBones[index].localRotation *= Quaternion.Euler(pitch, yaw, roll);
+        }
+
+        public void ApplyDeathPose(float t, bool hasClip, float side, float crouch, float groundY)
+        {
+            if (_poseApplied || Vehicle || _hips == null) return;
+            _hipsPosition = _hips.localPosition;
+            _hipsRotation = _hips.localRotation;
+            for (int i = 0; i < _poseBones.Length; i++)
+                if (_poseBones[i] != null) _poseRotations[i] = _poseBones[i].localRotation;
+            float drop = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - .12f) / .66f));
+            float stumble = Mathf.Sin(Mathf.Clamp01(t / .68f) * Mathf.PI) * (1f - drop);
+            float settle = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - .72f) / .28f));
+            float bounce = Mathf.Sin(settle * Mathf.PI) * .022f;
+            _hips.localPosition -= Vector3.up * (.53f * crouch * (1f - drop));
+            if (hasClip)
+            {
+                // The authored hips translation/rotation supplies the actual collapse.
+                _hips.localPosition += new Vector3(side * .025f * stumble, bounce, -.035f * stumble);
+                _hips.localRotation *= Quaternion.Euler(-3f * stumble, 0f, side * 4f * stumble);
+            }
+            else
+            {
+                // Articulated fallback: knees give way, then the upper body drops sideways.
+                _hips.localPosition = new Vector3(_hipsPosition.x + side * .20f * drop,
+                    Mathf.Lerp(_hipsPosition.y - .53f * crouch, .18f, drop) + bounce,
+                    _hipsPosition.z - .42f * drop);
+                _hips.localRotation *= Quaternion.Euler(-78f * drop, side * 9f * drop, side * 18f * drop);
+                AddBoneKick(0, -24f * drop, 0f, 0f); AddBoneKick(1, -38f * drop, 0f, 0f);
+                AddBoneKick(2, 48f * drop, 0f, 0f); AddBoneKick(3, 62f * drop, 0f, 0f);
+            }
+            AddBoneKick(9, -6f * stumble, side * 7f * stumble, side * 4f * (1f - settle));
+            AddBoneKick(4, 9f * drop, 0f, -10f * drop);
+            AddBoneKick(6, 13f * drop, 0f, 14f * drop);
+            // Gentle vertical contact correction only: do not rotate/re-flatten a prone clip.
+            float contactY = _hips.position.y;
+            if (_poseBones[9] != null) contactY = Mathf.Min(contactY, _poseBones[9].position.y);
+            if (_poseBones[10] != null) contactY = Mathf.Min(contactY, _poseBones[10].position.y);
+            _hips.position += Vector3.up * (Mathf.Clamp(groundY + .12f - contactY, -.07f, .18f) * settle);
+            _poseApplied = true;
+        }
+
         public void Terminal(float t)
         {
             RestorePose();
@@ -1332,19 +1524,33 @@ namespace ShanghaiVR
                 _wreck.gameObject.SetActive(true);
                 _wreck.localScale = Vector3.one * Mathf.Lerp(.2f, .8f, t);
             }
-            if (Vehicle && _turret != null) _turret.localRotation = Quaternion.Euler(t * 12f, 0f, t * 9f);
+            if (Vehicle && _turret != null) _turret.localRotation = Quaternion.Euler(t * 12f, _turretYaw, t * 9f);
         }
         public void Reset()
         {
             RestorePose(); _crouch = _recoil = 0f;
-            _surrender = _falling = _moving = _pistolDrawn = false;
-            _landing = _entryPose = _draw = 0f;
+            _surrender = _falling = _moving = _pistolDrawn = _charging = false;
+            _landing = _entryPose = _draw = _peekDir = 0f;
+            _hitKick = _hitSway = _hitSide = _fireKick = 0f;
+            _turretYaw = _turretYawVelocity = _vehicleRecoilLeft = _warningPhase = 0f;
+            SetWarning(0f);
+            if (_chassis != null) { _chassis.localPosition = Vector3.zero; _chassis.localRotation = Quaternion.identity; }
+            if (_turret != null) _turret.localRotation = Quaternion.identity;
+            if (_barrel != null) _barrel.localPosition = _barrelRest;
             if (_duelPistol != null) _duelPistol.gameObject.SetActive(false);
             if (_hips != null) { _hips.localPosition = _hipsRest; _hips.localRotation = _hipsRestRotation; }
             for (int i = 0; i < _poseBones.Length; i++)
                 if (_poseBones[i] != null) _poseBones[i].localRotation = _restRotations[i];
             if (_wreck != null) _wreck.gameObject.SetActive(false);
         }
+        public void Dispose()
+        {
+            // Per-instance combined geometry is not an imported/shared asset. Shared cast,
+            // detail meshes and materials remain cached for other live actors.
+            foreach (var mesh in _ownedMeshes) if (mesh != null) Object.Destroy(mesh);
+            _ownedMeshes.Clear();
+        }
+
         private static Transform Find(Transform parent, string name)
         {
             if (parent.name == name) return parent;

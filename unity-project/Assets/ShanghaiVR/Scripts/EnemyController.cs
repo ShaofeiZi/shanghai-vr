@@ -5,7 +5,8 @@ namespace ShanghaiVR
 {
     /// <summary>
     /// Attached to bone-driven invisible colliders (HeadHitAnchor / TorsoHitAnchor / Hips)
-    /// for accurate headshot vs body hit detection synced with skeletal animation.
+    /// for headshot/body detection in the authoritative animated physics pose.
+    /// Cosmetic interpolation and impact offsets must never displace these proxies.
     /// </summary>
     public class EnemyHitProxy : MonoBehaviour
     {
@@ -73,6 +74,16 @@ namespace ShanghaiVR
         private bool _recovering;
         private int _physicsPoseDepth;
         private bool _restorePhysicsPose;
+        private readonly Vector3[] _proxyLocalPositions = new Vector3[3];
+        private readonly Vector3[] _proxyWorldPositions = new Vector3[3];
+        private readonly Quaternion[] _proxyWorldRotations = new Quaternion[3];
+        private bool _hasPhysicsPose;
+        private float _visualCrouch, _visualPeekOffset;
+        private float _hitFlinchLeft, _hitFlinchSide, _fireRecoilLeft;
+        private float _deathSide, _deathCrouch;
+        private const float CoverBlendDuration = .16f;
+        private const float HitFlinchDuration = .34f;
+        private const float FireRecoilDuration = .18f;
         private Vector3 CastScale => _visuals != null ? Vector3.Scale(_defaultScale, _visuals.BodyScale) : _defaultScale;
 
         public void Initialize(EnemyState state)
@@ -167,35 +178,107 @@ namespace ShanghaiVR
             }
         }
 
-        public void TriggerHit() => PlayOneShot("hit");
+        public void TriggerHit()
+        {
+            if (_paused || State == null || !State.IsPresent) return;
+            PlayOneShot("hit");
+            // Alternate shoulders without touching simulation RNG or the authoritative pose.
+            _hitFlinchSide = _hitFlinchSide > 0f ? -1f : 1f;
+            _hitFlinchLeft = HitFlinchDuration;
+            UpdateCombatPresentation(0f);
+        }
         public void TriggerFire()
         {
             if (_paused || State == null || !State.IsPresent) return;
             _visuals?.Fire();
             PlayOneShot("fire");
+            _fireRecoilLeft = FireRecoilDuration;
+            UpdateCombatPresentation(0f);
         }
 
         private void Update()
         {
-            if (!_paused) _visuals?.RestorePose();
+            if (!_paused)
+            {
+                _visuals?.RestorePose();
+                RestoreProxyWorldPose();
+            }
         }
 
         private void LateUpdate()
         {
-            if (State != null && State.IsPresent && (State.PhaseLeft <= 0f || State.Encounter == EnemyEncounter.Hasegawa) &&
-                _terminal == TerminalVisual.None) _visuals?.ApplyPose();
+            if (_physicsPoseDepth > 0 || State == null) return;
+            if (_terminal == TerminalVisual.Death)
+            {
+                _visuals?.ApplyDeathPose(Mathf.Clamp01(_terminalAge / _terminalDuration),
+                    _terminalHasClip, _deathSide, _deathCrouch, State.Pos.y);
+                return;
+            }
+            if (!CanPose) return;
+            SyncPhysicsPose();
+            ApplyPresentationPose();
+        }
+
+        private bool CanPose => State != null && State.IsPresent &&
+            (State.PhaseLeft <= 0f || State.Encounter == EnemyEncounter.Hasegawa) && _terminal == TerminalVisual.None;
+
+        // Keep existing bone parents/anchor paths, but pin the three proxies to the exact
+        // simulation crouch pose before adding render-only lean, flinch and recoil.
+        public void SyncPhysicsPose()
+        {
+            if (!CanPose) return;
+            _visuals?.RestorePose();
+            transform.position = State.Pos;
+            transform.localScale = CastScale;
+            for (int i = 0; i < _hitColliders.Count; i++)
+            {
+                if (_hitColliders[i] == null) continue;
+                var proxy = _hitColliders[i].transform;
+                proxy.localPosition = _proxyLocalPositions[i];
+                proxy.localRotation = Quaternion.identity;
+            }
+            _visuals?.ApplyPhysicsPose(State.Crouched);
+            for (int i = 0; i < _hitColliders.Count; i++)
+            {
+                if (_hitColliders[i] == null) continue;
+                var proxy = _hitColliders[i].transform;
+                _proxyWorldPositions[i] = proxy.position;
+                _proxyWorldRotations[i] = proxy.rotation;
+            }
+            _hasPhysicsPose = true;
+        }
+
+        private void RestoreProxyWorldPose()
+        {
+            if (!_hasPhysicsPose || !CanPose) return;
+            for (int i = 0; i < _hitColliders.Count; i++)
+                if (_hitColliders[i] != null)
+                    _hitColliders[i].transform.SetPositionAndRotation(_proxyWorldPositions[i], _proxyWorldRotations[i]);
+        }
+
+        private void ApplyPresentationPose()
+        {
+            _visuals?.RestorePose();
+            _visuals?.ApplyPose();
+            RestoreProxyWorldPose();
         }
 
         public void BeginPhysicsPose()
         {
-            if (_physicsPoseDepth++ == 0) _restorePhysicsPose = _visuals != null && !_visuals.PoseApplied;
-            LateUpdate();
+            if (_physicsPoseDepth++ != 0) return;
+            _restorePhysicsPose = _visuals != null && !_visuals.PoseApplied;
+            SyncPhysicsPose();
         }
 
         public void EndPhysicsPose()
         {
-            if (_physicsPoseDepth > 0 && --_physicsPoseDepth == 0 && _restorePhysicsPose)
+            if (_physicsPoseDepth <= 0 || --_physicsPoseDepth != 0 || !CanPose) return;
+            if (_restorePhysicsPose)
+            {
                 _visuals?.RestorePose();
+                RestoreProxyWorldPose();
+            }
+            else ApplyPresentationPose();
         }
 
         public void Sync(float dt, bool paused)
@@ -241,9 +324,14 @@ namespace ShanghaiVR
                     transform.localScale = CastScale * Mathf.Lerp(1f, 0.04f, shrink);
                     transform.position += Vector3.up * (0.28f * shrink);
                 }
-                else if (!_terminalHasClip && !_visuals.Vehicle)
+                else if (!_visuals.Vehicle)
                 {
-                    transform.rotation = _terminalRotation * Quaternion.Euler(-75f * t, 0f, 0f);
+                    // The clip owns the fall. Never tip an already prone clip a second time.
+                    float stumble = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / .55f));
+                    float settle = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - .60f) / .40f));
+                    transform.position += _terminalRotation * new Vector3(_deathSide * .12f * stumble,
+                        0f, -.18f * stumble - .035f * settle);
+                    transform.rotation = _terminalRotation * Quaternion.Euler(0f, _deathSide * 7f * stumble, 0f);
                 }
                 if (_terminalAge >= _terminalDuration) Hide();
                 return;
@@ -305,15 +393,41 @@ namespace ShanghaiVR
             Quaternion targetRotation = facing.sqrMagnitude > .001f ? Quaternion.LookRotation(facing) : _defaultRotation;
             transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, Mathf.Min(1f, dt * 10f));
             _visuals?.Tick(State, dt);
+            UpdateCombatPresentation(dt);
             bool bladeMelee = State.Role == EnemyRole.Ronin || State.Encounter == EnemyEncounter.BladeOfficer ||
                 State.Encounter == EnemyEncounter.SwordMaster || State.Encounter == EnemyEncounter.Hattori;
             PlayBaseClip(moving ? "walk" : bladeMelee ? "idle" : "aim");
+            // Sync may precede or follow Update; immediate queries must see exact crouch.
+            SyncPhysicsPose();
+            _visuals?.RestorePose();
+            RestoreProxyWorldPose();
+        }
+
+        private void UpdateCombatPresentation(float dt)
+        {
+            if (State == null || _visuals == null) return;
+            _visualCrouch = Mathf.MoveTowards(_visualCrouch, State.Crouched ? 1f : 0f, dt / CoverBlendDuration);
+            bool gunner = State.Role != EnemyRole.Ronin && State.Role != EnemyRole.Ninja &&
+                State.Role != EnemyRole.Suicide && State.Encounter != EnemyEncounter.BladeOfficer &&
+                State.Encounter != EnemyEncounter.SwordMaster && State.Encounter != EnemyEncounter.Hattori &&
+                State.Encounter != EnemyEncounter.BioSoldier && State.Encounter != EnemyEncounter.BioLeader;
+            float peekTarget = gunner && !State.IsVehicle && !State.Moving && State.Warning > .1f
+                ? (State.Dir < 0 ? -1f : 1f) * Mathf.InverseLerp(.1f, 1f, State.Warning) : 0f;
+            _visualPeekOffset = Mathf.Lerp(_visualPeekOffset, peekTarget, 1f - Mathf.Exp(-dt * 4f / CoverBlendDuration));
+            _hitFlinchLeft = Mathf.Max(0f, _hitFlinchLeft - dt);
+            _fireRecoilLeft = Mathf.Max(0f, _fireRecoilLeft - dt);
+            float hit = _hitFlinchLeft / HitFlinchDuration;
+            float fire = _fireRecoilLeft / FireRecoilDuration;
+            float sway = Mathf.Sin((1f - hit) * Mathf.PI * 2f) * hit * hit;
+            _visuals.SetCombatPresentation(Mathf.SmoothStep(0f, 1f, _visualCrouch), _visualPeekOffset,
+                hit * hit * hit, sway, _hitFlinchSide, gunner ? fire * fire : 0f);
         }
 
         private void SetPaused(bool paused)
         {
             if (_paused == paused) return;
             _visuals?.RestorePose();
+            RestoreProxyWorldPose();
             _paused = paused;
             if (_shuttingDown || _legacyAnim == null) return;
             if (paused)
@@ -342,6 +456,7 @@ namespace ShanghaiVR
                 state.speed = paused ? 0f : snapshot.Speed;
             }
             if (paused && _legacyAnim != null && gameObject.activeSelf) _legacyAnim.Sample();
+            RestoreProxyWorldPose();
         }
 
         private void PlayBaseClip(string clipName)
@@ -388,11 +503,13 @@ namespace ShanghaiVR
             _visuals?.RestorePose();
             _terminalAge = 0f;
             _terminalRotation = transform.rotation;
+            _deathSide = _hitFlinchSide != 0f ? _hitFlinchSide : State != null && State.Dir < 0 ? -1f : 1f;
+            _deathCrouch = Mathf.SmoothStep(0f, 1f, _visualCrouch);
             _oneShotClip = _baseClip = "";
             var clip = _legacyAnim != null ? _legacyAnim.GetClip(terminal == TerminalVisual.Death ? "death" : "capture") : null;
             _terminalHasClip = clip != null;
             _terminalDuration = terminal == TerminalVisual.Death
-                ? Mathf.Max(_visuals.Vehicle ? 1.3f : .72f, clip != null ? clip.length + 0.04f : 0f)
+                ? Mathf.Max(_visuals.Vehicle ? 1.3f : 1.05f, clip != null ? clip.length + 0.22f : 0f)
                 : Mathf.Max(0.55f, clip != null ? clip.length : 0f);
             _terminalClipStarted = false;
             if (!_paused) StartTerminalClip();
@@ -449,10 +566,23 @@ namespace ShanghaiVR
             _terminalAge = _oneShotAge = 0f;
             _terminalClipStarted = false;
             _hasPrevPos = false;
+            _hasPhysicsPose = false;
+            _physicsPoseDepth = 0;
+            _restorePhysicsPose = false;
+            _visualCrouch = State != null && State.Crouched ? 1f : 0f;
+            _visualPeekOffset = _hitFlinchLeft = _hitFlinchSide = _fireRecoilLeft = 0f;
+            for (int i = 0; i < _hitColliders.Count; i++)
+                if (_hitColliders[i] != null)
+                {
+                    _hitColliders[i].transform.localPosition = _proxyLocalPositions[i];
+                    _hitColliders[i].transform.localRotation = Quaternion.identity;
+                }
             transform.rotation = _defaultRotation;
         }
 
         private void OnApplicationQuit() => _shuttingDown = true;
+
+        private void OnDestroy() => _visuals?.Dispose();
 
         private SphereCollider AttachSphereProxy(Transform parent, Vector3 offset)
         {
@@ -483,6 +613,7 @@ namespace ShanghaiVR
             var proxy = go.AddComponent<EnemyHitProxy>();
             proxy.EnemyId = State != null ? State.Id : "";
             proxy.IsHeadshot = headshot;
+            _proxyLocalPositions[_hitColliders.Count] = offset;
             return go;
         }
 

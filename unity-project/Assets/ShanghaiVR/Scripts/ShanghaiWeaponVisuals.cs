@@ -29,6 +29,8 @@ namespace ShanghaiVR
         private readonly Transform _parent;
         private readonly Mesh _rounded;
         private Transform _tripod;
+        private Transform _pistolBolt;
+        private Transform _pistolHammer;
         private Transform _leftGrenade;
         private Transform _leftIdleHand;
         private bool _weaponsVisible;
@@ -493,14 +495,16 @@ namespace ShanghaiVR
 
             // Exposed brushed cylindrical bolt, recessed ejection port, extractor, compact cocking ears & hollow ring hammer
             Box(p, "Ejection port opening", new Vector3(0f, 0.062f, 0.068f), new Vector3(0.016f, 0.0045f, 0.052f), _black);
-            Tube(p, "Brushed steel bolt body", new Vector3(0f, 0.052f, 0.038f), 0.0088f, 0.106f, _steel);
-            Box(p, "Top extractor bar", new Vector3(0.0105f, 0.060f, 0.056f), new Vector3(0.0035f, 0.0045f, 0.054f), _steel);
+            _pistolBolt = NewRoot("Mauser C96 bolt kick", p);
+            Tube(_pistolBolt, "Brushed steel bolt body", new Vector3(0f, 0.052f, 0.038f), 0.0088f, 0.106f, _steel);
+            Box(_pistolBolt, "Top extractor bar", new Vector3(0.0105f, 0.060f, 0.056f), new Vector3(0.0035f, 0.0045f, 0.054f), _steel);
             foreach (int side in new[] { -1, 1 })
-                Box(p, "Serrated bolt ear", new Vector3(side * 0.0155f, 0.052f, -0.022f), new Vector3(0.0055f, 0.012f, 0.014f), _steel);
-            var hammer = Ring(p, "Hollow ring hammer", Vector3.zero, 0.0095f, 0.0050f, 0.0055f, _steel, 16);
+                Box(_pistolBolt, "Serrated bolt ear", new Vector3(side * 0.0155f, 0.052f, -0.022f), new Vector3(0.0055f, 0.012f, 0.014f), _steel);
+            _pistolHammer = NewRoot("Mauser C96 hammer kick", p);
+            var hammer = Ring(_pistolHammer, "Hollow ring hammer", Vector3.zero, 0.0095f, 0.0050f, 0.0055f, _steel, 16);
             hammer.localPosition = new Vector3(0f, 0.047f, -0.043f);
             hammer.localRotation = Quaternion.Euler(0f, 90f, 0f);
-            Box(p, "Hammer neck", new Vector3(0f, 0.038f, -0.038f), new Vector3(0.006f, 0.014f, 0.012f), _bluedSteel, 24f);
+            Box(_pistolHammer, "Hammer neck", new Vector3(0f, 0.038f, -0.038f), new Vector3(0.006f, 0.014f, 0.012f), _bluedSteel, 24f);
             Box(p, "Thumb safety lever", new Vector3(-0.017f, 0.036f, -0.034f), new Vector3(0.012f, 0.0055f, 0.012f), _steel);
 
             // Authentic low-profile Mauser C96 graduated tangent rear sight (sleek, never bulky!)
@@ -776,7 +780,18 @@ namespace ShanghaiVR
         private void BuildGrenade()
         {
             var p = Begin(EquipmentType.Grenade, "Stick grenade - 0.35m", new Vector3(0f, 0.03f, 0.27f));
-            GrenadeGeometry(p);
+            BuildGrenadeBody(p);
+        }
+
+        private void BuildGrenadeBody(Transform parent)
+        {
+            // Tilt only the mesh: release/muzzle anchors retain their controller-local trajectory contract.
+            var body = NewRoot("GrenadeBody", parent);
+            body.localRotation = Quaternion.Euler(-65f, 0f, 0f);
+            // Seat the authored handle centre (y = .03) inside the yaw-corrected pistol fist.
+            body.localPosition = new Vector3(0f, .027f, .038f) -
+                body.localRotation * new Vector3(0f, .03f, 0f);
+            GrenadeGeometry(body);
         }
 
         private void GrenadeGeometry(Transform p)
@@ -866,7 +881,7 @@ namespace ShanghaiVR
         {
             if (leftParent == null) return;
             _leftGrenade = NewRoot("Left hand independent grenade", leftParent);
-            GrenadeGeometry(_leftGrenade);
+            BuildGrenadeBody(_leftGrenade);
             LeftGrenadeRelease = new GameObject("LeftGrenadeRelease").transform;
             LeftGrenadeRelease.SetParent(_leftGrenade, false);
             LeftGrenadeRelease.localPosition = new Vector3(0f, .03f, .18f);
@@ -878,7 +893,7 @@ namespace ShanghaiVR
                 var leftHand = Object.Instantiate(hand.gameObject, mirror, false).transform;
                 leftHand.name = "Hua Chenglong - left grenade hand";
                 leftHand.localRotation = Quaternion.Euler(0f, 180f, 0f);
-                leftHand.localPosition = new Vector3(0f, -.025f, -.01f);
+                leftHand.localPosition = new Vector3(0f, .073f, .018f);
 
                 // Persistent tactical left hand: always visible on LeftController when not armed with a grenade,
                 // eliminating the disembodied floating grenade HUD plaque and giving true dual-hand VR presence.
@@ -887,8 +902,10 @@ namespace ShanghaiVR
                 idleMirror.localScale = new Vector3(-1f, 1f, 1f);
                 var idleHand = Object.Instantiate(hand.gameObject, idleMirror, false).transform;
                 idleHand.name = "Hua Chenglong - left hand";
-                idleHand.localRotation = Quaternion.Euler(22f, 158f, -38f);
-                idleHand.localPosition = new Vector3(0.005f, -0.038f, 0.005f);
+                // The mirror reverses roll: keep the palm relaxed/inward and the sleeve low-left,
+                // well below the wrist HUD instead of raising the empty C-grip into the sight line.
+                idleHand.localRotation = Quaternion.Euler(-8f, 164f, 18f);
+                idleHand.localPosition = new Vector3(.025f, -.095f, .018f);
                 _leftIdleHand.gameObject.SetActive(false);
             }
             _leftGrenade.gameObject.SetActive(false);
@@ -1081,6 +1098,15 @@ namespace ShanghaiVR
         {
             _mountPosition = new Vector3(0f, 1.3f, rigZ - 0.65f);
             _tripod.position = _mountPosition;
+        }
+
+        // Absolute visual offsets: no accumulation, hierarchy lookup, or managed allocations per shot.
+        // Leaving this optional helper uncalled preserves the original closed-bolt geometry.
+        public void SetBoltKick(float amount01)
+        {
+            float kick = float.IsNaN(amount01) ? 0f : Mathf.Clamp01(amount01);
+            if (_pistolBolt != null) _pistolBolt.localPosition = Vector3.back * (.014f * kick);
+            if (_pistolHammer != null) _pistolHammer.localPosition = Vector3.back * (.006f * kick);
         }
 
         public void SetEquipment(EquipmentType equipment, bool visible)
