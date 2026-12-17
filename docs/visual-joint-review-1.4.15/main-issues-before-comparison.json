@@ -1,0 +1,23 @@
+{
+  "reviewer": "main assistant",
+  "formed_before_reading_gemini_findings": true,
+  "independent_originals_opened": 84,
+  "visual_status": "REOPENED",
+  "issues": [
+    {"id":"M01","priority":"P1","title":"开镜画面超出镜片","status":"截图确认，源码佐证","images":["r20-scope-on.png","r20-scope-aim-target.png"],"acceptance":"正常 ADS 及左右偏视下，显示面片限制在目镜边界内；保留正常放大和准心。"},
+    {"id":"M02","priority":"P1","title":"刀柄握持不成立","status":"截图确认","images":["r20-blade-approach.png","r20-blade-windup.png","r20-blade-slash.png"],"acceptance":"手指包住刀柄，刀柄与掌部贴合；覆盖接近、蓄势、挥刀与恢复，核验骨骼和挂载。"},
+    {"id":"M03","priority":"P1","title":"下蹲姿态与裤部表面异常","status":"截图确认，原因待定位","images":["r20-crouch-ground-crouching.png","r20-crouch-deck-crouching.png","r20-crouch-ground-standing.png","r20-crouch-deck-standing.png","r20-crouch-deck-restored.png"],"acceptance":"站蹲恢复六姿态无过度外张/扭曲或突兀浅色三角面；动态确认靴底与碰撞体。"},
+    {"id":"M04","priority":"P2","title":"角色持械姿态僵硬","status":"截图确认；持续悬空未证实","images":["03_officer_18m.png","huangpu-enemy-closeup.png"],"acceptance":"近距人物手臂、掌部和枪械支撑关系自然；用连续帧确认地面接触，不把行走抬脚当作持续悬空。"},
+    {"id":"M05","priority":"P2","title":"轿车模型与材质不足","status":"截图确认","images":["round20-building-shikumen-grey-closeup.png","r20-vehicle-car-before.png","route-12-1.png"],"acceptance":"改善车体曲面、轮组、玻璃和材质；近景与实际交战距离均复查。"},
+    {"id":"M06","priority":"P2","title":"剧情卡被手或枪遮挡","status":"截图中重叠确认，常态影响需动态验证","images":["round20-hud-merged-normal.png","round20-hud-merged-low-health.png","r20-hostage-before.png","bank-sample-close-cover.png"],"acceptance":"正常持枪、抬手和瞄准中，重要剧情文字可阅读；核验卡片完整边界与手/枪体积，而非仅一条瞄准射线。"},
+    {"id":"M07","priority":"P2","title":"摩托车与木箱相交","status":"截图确认，源码佐证","images":["r20-moto-seq-2-rider-dead.png","r20-moto-seq-3-others.png"],"acceptance":"骑行与滑停中不穿入掩体；骑手倒下后减速停住，用连续帧与位置速度记录复查。"},
+    {"id":"M08","priority":"P2","title":"高台两名士兵相互穿插","status":"截图确认，取景代码支持自然重定位","images":["r20-deck-position-b.png"],"acceptance":"自然重定位后角色保持可接受间距，不出现躯干和武器穿入另一角色；站蹲与连续帧复查。"},
+    {"id":"M09","priority":"P1","title":"近眼弹道警示出现高亮竖条","status":"截图确认，源码佐证；持续时间与真机效果未测","images":["r20-v09-grenade-warning-near-eye.png","r20-rear-wall-blocked.png","route-16-4.png"],"acceptance":"敌方弹道靠近眼部时不出现占满画面高度的红条，落点与方向提示仍有效；覆盖正常视点与 PICO 双目。"},
+    {"id":"M10","priority":"P2","title":"电车、窗户与部分道具过于简化","status":"截图确认的美术差距","images":["round20-v05-tram-stage12-closeup.png","round20-v06-bank-arch-seam-closeup.png","round20-building-generic-recessed-3q.png","route-07-1.png","route-16-1.png","final-duel-room.png"],"acceptance":"增加电车轮组和窗内层次、玻璃/建筑细节、灯具轮廓与室内布景；保持移动端性能预算。"},
+    {"id":"M11","priority":"P2","title":"战术提示证据不足","status":"补证项，不等同于已确认游戏逻辑故障","images":["r21-hud-s0b1-supply-progress.png","r21-hud-squad-arrival.png","r21-hud-tactical-interrupt.png","r22-hud-officer-cue.png","r22-hud-officer-broken.png"],"acceptance":"用正常玩家机位同时展示事件、敌人和可读提示，连续拍摄触发到消退；真机确认文字。"},
+    {"id":"M12","priority":"待复查","title":"场景远端亮色边界","status":"截图可见，正常视点影响未证实","images":["r20-vehicle-truck-before.png","r20-vehicle-truck-after.png"],"acceptance":"正常玩家高度与可到达视点检查几何边界；若不可见则只记录取景限制，不泛化为游戏漏景。"},
+    {"id":"M13","priority":"待复查","title":"轿车轮胎与地面间隙","status":"单帧疑点","images":["route-12-1.png"],"acceptance":"核对模型原点、车辆放置和路面高度；连续帧确认是否持续离地。"},
+    {"id":"M14","priority":"P2","title":"部分武器与爆炸效果仍显简化","status":"截图可见的美术差距，完整效果待动态审查","images":["weapon-Gun.png","weapon-MachineGun.png","huangpu-explosion.png"],"acceptance":"复查枪体轮廓与近距材质、爆炸火焰烟尘和碎片形状；完整播放再判断效果与节奏。"}
+  ],
+  "not_verified": ["PICO 双目、帧率、追踪、触觉", "连续动画与真实完整试玩", "真人好玩程度", "完整独立逐张覆盖239张"]
+}

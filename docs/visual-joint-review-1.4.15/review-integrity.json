@@ -1,0 +1,158 @@
+{
+  "purpose": "Review artifact identity, coverage, source and link checks; not visual acceptance or runtime validation.",
+  "gemini_independent_originals": 239,
+  "main_independent_originals": 84,
+  "main_followup_originals": 35,
+  "main_new_originals_during_comparison": 24,
+  "main_total_unique_originals": 108,
+  "first_comparison_items": 14,
+  "first_comparison_status_counts": {
+    "agree": 4,
+    "partial": 7,
+    "needs_runtime": 2,
+    "disagree": 1
+  },
+  "final_alignment_items": 12,
+  "final_alignment_status_counts": {
+    "agree": 2,
+    "disagree": 0,
+    "needs_runtime": 2,
+    "partial": 8
+  },
+  "four_user_examples_checked": 4,
+  "matching_release_source_files": 8,
+  "document_links_checked": 58,
+  "known_original_report_corrections": [
+    "Gemini independent user_examples empty due to exporter key mismatch; dedicated four-image report and comparison mapping retained.",
+    "First comparison M03 misnames S082; correct name is r20-scope-camera-zoom.png.",
+    "Final alignment retracts tank disappearance, full-HUD unreadability, persistent pause unreadability and tram barricade intersection claims."
+  ],
+  "visual_quality_accepted": false,
+  "fixes_completed": false,
+  "runtime_or_headset_validation_completed": false,
+  "report_sha256": "abdbe7a207621466c5f578d6a1ef5111a870ddbfafb48d318bfb7ec90c20506e",
+  "release_review_state_sha256": "dc5b340892be9555c47df13d329c5465fc7f0b805b676285dc14a9c7948b9b23",
+  "archive_files": [
+    {
+      "file": "docs/visual-joint-review-1.4.15/comparison-request.txt",
+      "sha256": "4f4d31503ac10fb832a53450ad982f02b5ce317a79ef91928c4db3becfbe39dd",
+      "matches_temporary_original": true
+    },
+    {
+      "file": "docs/visual-joint-review-1.4.15/gemini-comparison.json",
+      "sha256": "1e19533634cd5cdb67271aaec5c4e75e7cb6c6e1f580638ef6961c9cff5a293f",
+      "matches_temporary_original": true
+    },
+    {
+      "file": "docs/visual-joint-review-1.4.15/gemini-comparison.md",
+      "sha256": "3f3320d40a702d72bbacd5f87d01fcd2e05cac13f283c8a1cde5eafe5dd5b288",
+      "matches_temporary_original": true
+    },
+    {
+      "file": "docs/visual-joint-review-1.4.15/gemini-final-alignment.json",
+      "sha256": "59e74e93d6c99d07e47239062f043c3225ad5bd095cff8ffb3423c8c61d2194e",
+      "matches_temporary_original": true
+    },
+    {
+      "file": "docs/visual-joint-review-1.4.15/gemini-final-alignment.md",
+      "sha256": "9b8d5145d73dc0bcbb6542ad5462137111e256b1107878f013a1e9dd088b4bb9",
+      "matches_temporary_original": true
+    },
+    {
+      "file": "docs/visual-joint-review-1.4.15/gemini-four-images.json",
+      "sha256": "e5dfae315ad25eb91451af6f9a3f34d6e281f60b094967b956a936539ca31b7a",
+      "matches_temporary_original": true
+    },
+    {
+      "file": "docs/visual-joint-review-1.4.15/gemini-four-images.md",
+      "sha256": "5a5a605a13047beda1f798ca9f667dc10f49389aa1dad5b77ada6fa70a4a3797",
+      "matches_temporary_original": true
+    },
+    {
+      "file": "docs/visual-joint-review-1.4.15/gemini-independent.json",
+      "sha256": "b0fc75a0ee3c3968619feda1d9243a5cfadf6acb2e12cc56ca713a9b4d81618d",
+      "matches_temporary_original": true
+    },
+    {
+      "file": "docs/visual-joint-review-1.4.15/gemini-independent.md",
+      "sha256": "6d03992de642319eccc39029ebff7df62387cacaa017b2d9f9d68307193fd61b",
+      "matches_temporary_original": true
+    },
+    {
+      "file": "docs/visual-joint-review-1.4.15/gemini-records-integrity.json",
+      "sha256": "f2de65815787081d44e04a9000406d634b8d8ecde10f380056d309b687af6326",
+      "matches_temporary_original": true
+    },
+    {
+      "file": "docs/visual-joint-review-1.4.15/input-integrity.json",
+      "sha256": "d9bdb7b05dfa269b3ced8241ad59e1d87e62f932d96bee0c59fc3896db03335b",
+      "matches_temporary_original": true
+    },
+    {
+      "file": "docs/visual-joint-review-1.4.15/main-after-gemini-observations.json",
+      "sha256": "ad16e8b466a3b61bdb5b47e091f6320d20ee7acd993d3812515fbefe08008e16",
+      "matches_temporary_original": true
+    },
+    {
+      "file": "docs/visual-joint-review-1.4.15/main-after-gemini.json",
+      "sha256": "0e4156dd0068484922c206e9233c9d578d8b909264e79b10ea6480725cce84f1",
+      "matches_temporary_original": true
+    },
+    {
+      "file": "docs/visual-joint-review-1.4.15/main-before-gemini.md",
+      "sha256": "ac5e8db50157933c55f1a5785d23e252c9573554103367ec0eaf2ec515f289b2",
+      "matches_temporary_original": true
+    },
+    {
+      "file": "docs/visual-joint-review-1.4.15/main-before-gemini.sha256",
+      "sha256": "0289b5efca4eb62a1f32311703b485dab050f53c68da29c7d2b71284956734d2",
+      "matches_temporary_original": true
+    },
+    {
+      "file": "docs/visual-joint-review-1.4.15/main-comparison-inputs.json",
+      "sha256": "c755339ab7a6bc7b667a85e55ff13d99cca482b2acb648b3a950bf502d24f4e4",
+      "matches_temporary_original": true
+    },
+    {
+      "file": "docs/visual-joint-review-1.4.15/main-extra-images.json",
+      "sha256": "ab1c340232a3309c483f351e0faf3dd3c371e03943d1765c73e561784d86999e",
+      "matches_temporary_original": true
+    },
+    {
+      "file": "docs/visual-joint-review-1.4.15/main-issues-before-comparison.json",
+      "sha256": "f1e60adaa36a7d507901b4f726456bfa3af949b20ab53abf69e05439761822b4",
+      "matches_temporary_original": true
+    },
+    {
+      "file": "docs/visual-joint-review-1.4.15/main-route-sample.json",
+      "sha256": "99646e45f0569f8d1470bd95c7e0ccb3d4c5824dd34c2dbb0b50b8b3ed06b731",
+      "matches_temporary_original": true
+    },
+    {
+      "file": "docs/visual-joint-review-1.4.15/main-second-sample.json",
+      "sha256": "09db5d075b35889329bc6d3c272931c4c6831387877a0237c79eed7a24fb9d1b",
+      "matches_temporary_original": true
+    },
+    {
+      "file": "docs/visual-joint-review-1.4.15/main-source-notes.json",
+      "sha256": "f688b3e4ed50406faa418475db911d390d86d78ad4c0cf6cc666aaf3f4fc8785",
+      "matches_temporary_original": true
+    },
+    {
+      "file": "docs/visual-joint-review-1.4.15/main-third-sample.json",
+      "sha256": "c2f4a27c61b02285624872f85737f89e0444990b327680fdbdb56ec562763fb2",
+      "matches_temporary_original": true
+    },
+    {
+      "file": "docs/visual-joint-review-1.4.15/neutral-inputs.json",
+      "sha256": "84473c9a4aa647ca0f4778819d555ccd33128f8f459706bd35c3397b82c5a02a",
+      "matches_temporary_original": true
+    },
+    {
+      "file": "docs/visual-joint-review-1.4.15/records.jsonl",
+      "sha256": "edd4ed249a5993b0da1d948577883298ae7b29557a0b74c7e7ae377c3c0d141f",
+      "matches_temporary_original": true
+    }
+  ],
+  "failures": []
+}

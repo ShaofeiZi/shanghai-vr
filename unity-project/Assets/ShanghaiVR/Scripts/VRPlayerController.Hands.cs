@@ -57,16 +57,73 @@ namespace ShanghaiVR
                     aim = new Pose(RightController.position, RightController.rotation);
                     UpdateAimPreviewCached(aim);
                     ApplyAimPose(aim, true);
+                    _weaponVisuals?.SetScopeActive(false, false);
                     return;
                 }
 #endif
                 _effects?.Aim(Vector3.zero, Vector3.back, Vector3.zero, false, false, _shotPath, 0);
+                _weaponVisuals?.SetScopeActive(false, false);
                 return;
             }
             // Resolve the shot/reticle from the un-recoiled aim first, then layer the purely
             // visual recoil/reload offset onto the rendered weapon transforms afterwards.
+            aim = ApplyTwoHandStabilization(aim);
             UpdateAimPreviewCached(aim);
             ApplyAimPose(aim, true);
+            bool ads = Sim.Phase == GamePhase.Playing && !SafetyPaused && Sim.Equipment == EquipmentType.Rifle && _rifleAdsActive;
+            _weaponVisuals?.SetScopeActive(ads, ads);
+            if (ads) _weaponVisuals?.AlignScopeCamera(AimPoint);
+        }
+
+        private static bool SupportsTwoHandStabilization(EquipmentType equipment)
+        {
+            return equipment == EquipmentType.Gun || equipment == EquipmentType.Rifle ||
+                equipment == EquipmentType.MachineGun || equipment == EquipmentType.Rocket;
+        }
+
+        public bool TwoHandStabilized { get; private set; }
+
+        private Pose ApplyTwoHandStabilization(Pose rightAim)
+        {
+            bool canBrace = Sim != null && Sim.Phase == GamePhase.Playing && !SafetyPaused &&
+                !_leftGrenadeHeld && LeftController != null && _leftInput.Tracked &&
+                SupportsTwoHandStabilization(Sim.Equipment);
+            if (!canBrace)
+            {
+                _twoHandStabilized = false;
+                _hasStabilizedAim = false;
+                _stabilizedFrame = -1;
+                return rightAim;
+            }
+
+            Vector3 foregrip = rightAim.position + rightAim.rotation * new Vector3(0f, 0.02f, 0.24f);
+            bool engaged = (LeftController.position - foregrip).sqrMagnitude <= 0.24f * 0.24f;
+            TwoHandStabilized = engaged;
+            if (!engaged)
+            {
+                _twoHandStabilized = false;
+                _hasStabilizedAim = false;
+                _stabilizedFrame = -1;
+                return rightAim;
+            }
+
+            if (!_twoHandStabilized)
+                SendHaptics(_leftInput.Device, 0.14f, 0.03f);
+            _twoHandStabilized = true;
+
+            if (!_hasStabilizedAim)
+            {
+                _stabilizedAimRot = rightAim.rotation;
+                _hasStabilizedAim = true;
+                _stabilizedFrame = Time.frameCount;
+            }
+            else if (_stabilizedFrame != Time.frameCount)
+            {
+                float alpha = 1f - Mathf.Exp(-18f * Mathf.Max(0.001f, Time.unscaledDeltaTime));
+                _stabilizedAimRot = Quaternion.Slerp(_stabilizedAimRot, rightAim.rotation, alpha);
+                _stabilizedFrame = Time.frameCount;
+            }
+            return new Pose(rightAim.position, _stabilizedAimRot);
         }
 
         private void UpdateAimPreviewCached(Pose aim)
@@ -92,7 +149,7 @@ namespace ShanghaiVR
             // ActiveMuzzlePoint and the shot ray stay laser-accurate. Only the rendered weapon
             // transforms (SmgModel, FoldingCameraModel, weapon visuals) ever receive the offsets.
             Pose visual = aim;
-            if (includeVisualKick && Sim.Phase == GamePhase.Playing && !SafetyPaused &&
+            if (includeVisualKick && (Sim.Phase == GamePhase.Playing || Sim.Phase == GamePhase.Paused) && !SafetyPaused &&
                 (_recoilKick != 0f || _recoilPitch != 0f || _recoilRoll != 0f ||
                  _reloadTilt != 0f || _reloadDip != 0f))
             {
@@ -168,14 +225,23 @@ namespace ShanghaiVR
                 CancelLeftGrenade();
                 return;
             }
-            if (pressed && Sim.Equipment != EquipmentType.Grenade && Sim.GrenadeCount > 0)
+            bool canUseLeftGrenade = Sim.IsWeaponAvailable(EquipmentType.Grenade) && (Sim.CheatNoReload || Sim.GrenadeCount > 0);
+            if (pressed && Sim.Equipment != EquipmentType.Grenade)
             {
-                _leftGrenadeHeld = true;
-                _leftMotion.Clear();
-                SendHaptics(InputDevices.GetDeviceAtXRNode(XRNode.LeftHand), .12f, .035f);
+                if (canUseLeftGrenade)
+                {
+                    _leftGrenadeHeld = true;
+                    _leftMotion.Clear();
+                    SendHaptics(InputDevices.GetDeviceAtXRNode(XRNode.LeftHand), .14f, .035f);
+                }
+                else
+                {
+                    SendHaptics(InputDevices.GetDeviceAtXRNode(XRNode.LeftHand), .15f, .04f);
+                    GetComponent<ShanghaiVRHud>()?.NotifyNoGrenade();
+                }
             }
             if (!_leftGrenadeHeld) return;
-            if (Sim.Equipment == EquipmentType.Grenade || Sim.GrenadeCount <= 0)
+            if (Sim.Equipment == EquipmentType.Grenade || !canUseLeftGrenade)
             {
                 CancelLeftGrenade();
                 return;
@@ -191,8 +257,15 @@ namespace ShanghaiVR
 
             ShotSolution throwShot = _leftGrenadeShot;
             Vector3 velocity = _leftGrenadeVelocity;
+            bool blocked = throwShot.Blocked;
             CancelLeftGrenade();
-            if (throwShot.Blocked) return;
+            if (blocked)
+            {
+                // Never fail silently: the player must learn why nothing left the hand.
+                GetComponent<ShanghaiVRHud>()?.NotifyGrenadeBlocked();
+                SendHaptics(InputDevices.GetDeviceAtXRNode(XRNode.LeftHand), .22f, .05f);
+                return;
+            }
             int slot = FreeProjectileSlot();
             if (slot < 0 || !Sim.TryThrowGrenadeIndependent()) return;
             var grenade = GameSimulation.GetWeapon(EquipmentType.Grenade);
@@ -227,8 +300,10 @@ namespace ShanghaiVR
         private static Vector3 LeftThrowVelocity(Pose pose, Vector3 recentVelocity)
         {
             Vector3 forward = pose.rotation * Vector3.forward;
-            Vector3 velocity = recentVelocity * 1.05f + forward * 2.2f + Vector3.up * .8f;
-            if (recentVelocity.sqrMagnitude < .12f) velocity += forward * 2f;
+            // Lofted default arc: a relaxed release from behind chest-high cover clears the sandbags in front of the
+            // player instead of hitting them. A real throwing motion still dominates through recentVelocity.
+            Vector3 velocity = recentVelocity * 1.05f + forward * 2.6f + Vector3.up * 2.6f;
+            if (recentVelocity.sqrMagnitude < .12f) velocity += forward * 1.6f;
             return Vector3.ClampMagnitude(velocity, LeftThrowSpeedLimit);
         }
 

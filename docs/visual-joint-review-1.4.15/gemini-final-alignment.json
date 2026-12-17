@@ -1,0 +1,191 @@
+{
+  "phase": "final_bilateral_alignment",
+  "reviewer": "Gemini",
+  "release": "1.4.15 / build 21",
+  "inputs_referenced": {
+    "main_after_gemini": "/tmp/shanghai-independent-review-1.4.15/main-after-gemini.json",
+    "gemini_independent": "/tmp/shanghai-independent-review-1.4.15/gemini-independent.json (unmodified)",
+    "gemini_comparison": "/tmp/shanghai-independent-review-1.4.15/gemini-comparison.json (unmodified)",
+    "reverified_originals_this_turn": [
+      "S085 (r20-tank-death.png)",
+      "S222 (weapon-Gun.png)",
+      "S224 (weapon-MachineGun.png)",
+      "S232 (weapon-pause-settled.png)",
+      "S142 (round20-v05-tram-stage12-closeup.png)"
+    ]
+  },
+  "frozen_files_unmodified": true,
+  "summary": {
+    "total_alignment_points": 12,
+    "status_counts": {
+      "agree": 2,
+      "partial": 8,
+      "disagree": 0,
+      "needs_runtime": 2
+    },
+    "explicit_evidence_corrections_by_gemini": [
+      "S085 (r20-tank-death.png)：复看原图确认九七式坦克仍在广场中央清晰可见，撤回此前将其归入“凭空消失”的错误描述。",
+      "S222 (weapon-Gun.png) & S224 (weapon-MachineGun.png)：复看原图确认“手雷 06”位于简报下方且无压边、近侧弹药牌可读，撤回“简报压住手雷牌”与“全 HUD 不可读”的泛化（但右侧波次状态牌确被枪身遮挡）。",
+      "S232 (weapon-pause-settled.png)：复看原图确认暂停稳定帧文字与按钮清晰可读，前景手/枪仅位于底部空边，撤回“持续不可读/关键按钮遮挡”判定。",
+      "S142 (round20-v05-tram-stage12-closeup.png)：复看原图确认电车左前棕色结构非尖刺木拒马，单视角不能确证穿模，更正为归属与相交待核对。",
+      "S168/S169：接受更正为“支撑关系薄弱的交战高台”而非“雨棚”。"
+    ],
+    "preserved_disagreements": [
+      "A04（场景亮白边界）：双方均确认正常视角可见需修复，但分级保留分歧（主线程 P2 / Gemini P1）。",
+      "A06（S233/S116 五角星枪口火光）：双方均确认需改写实火光，但分级保留分歧（主线程 P2 / Gemini P1）。",
+      "A10（街角红光黑箱残骸）：双方均确认需改善造型与光色，但分级保留分歧（主线程 P2 / Gemini P1）。",
+      "A05（贴墙露蓝天 S098–S105/S129）：主线程本轮未完整补看，保留为 Gemini 独立意见，不宣称双方已共同确认。"
+    ]
+  },
+  "alignment_points": [
+    {
+      "id": "A01",
+      "references": [
+        "M05",
+        "ISS-04"
+      ],
+      "status": "agree",
+      "narrowest_confirmed_fact": "S126（round20-building-shikumen-grey-closeup.png）、S011 及 S215/S216 静态原图明确证实：建筑木柱垂直贯穿绿色老爷车车顶、木箱嵌入车身侧面，属已确认静态几何穿模；轿车本身模型方块化与材质细节不足属独立美术差距。",
+      "gemini_preserved_opinion": "双方完全一致，无分歧。建议排查全图所有静态老爷车放置锚点（含 S008/S009/S011/S013–S015/S020–S021/S126/S215/S216）一并修正。",
+      "evidence_corrections": "无。",
+      "recommended_priority": "P1（木柱/木箱贯穿车身穿模）+ P2（轿车模型与材质精度）",
+      "acceptance_method": "调整全图老爷车锚点使车体与建筑立柱、电线杆、木箱保持清晰安全间距（零穿模），再升级车体曲面、车窗与轮组 PBR 材质并在近景与常规交战距离复拍。"
+    },
+    {
+      "id": "A02",
+      "references": [
+        "M06",
+        "M14",
+        "G-ONLY-05"
+      ],
+      "status": "partial",
+      "narrowest_confirmed_fact": "S131/S132 等帧存在手枪遮挡任务简报正文，S222（weapon-Gun.png）、S224（weapon-MachineGun.png）及多张 route-* 帧中右侧持握武器直接遮挡右侧小波次状态牌；但在复核 S222/S224 原图后确认：近侧弹药牌（30/50）清晰可读，且“手雷 06”牌位于简报卡片下方并有清晰间距，并未被简报压住。",
+      "gemini_preserved_opinion": "1）承认并撤回“S222/S224 简报压住手雷牌”及“所有8种武器全部 HUD 不可读”的过度泛化；2）保留意见：右侧波次 HUD 被枪身遮挡在全量 239 图中并非孤例，而是普遍出现在绝大多数 route-* 与 weapon-* 帧中的系统性锚点冲突，应按 P1 系统性重构右侧波次牌位置；同时正常头显操作与全部 8 种武器的动态可读性需运行时复测。",
+      "evidence_corrections": "复看 S222、S224 原图后更正：两图中“手雷 06 / 握把取雷·举手弹雷”清晰位于简报下方无压边，近侧弹药牌亦清晰可读；实际被枪身遮挡的是右侧波次状态牌。",
+      "recommended_priority": "P1（重要战斗 HUD/简报被枪身遮挡）；全武器动态可读性列待复查",
+      "acceptance_method": "按手+枪完整包围盒重新规划右侧波次状态牌与左侧简报锚点，核验 8 种武器在正常持握与抬手瞄准时右侧波次牌与关键文本零遮挡，并在 PICO 真机验证。"
+    },
+    {
+      "id": "A03",
+      "references": [
+        "M10",
+        "ISS-04"
+      ],
+      "status": "partial",
+      "narrowest_confirmed_fact": "S142（round20-v05-tram-stage12-closeup.png）中绿色有轨电车造型方块化、材质简化，属已确认 P2 美术差距；电车左前方的棕色木板结构并非尖刺状“木拒马”，单视角静帧无法确认其是否与电车车身真实网格穿插。",
+      "gemini_preserved_opinion": "1）接受更正：复看 S142 原图后确认左前方棕色结构为矩形木板挡板/掩体或车体周边构件，原报告称之为“木拒马”不准确，且单帧景深不能直接断定穿模；2）保留：该棕色结构与电车左前角在画面上紧贴重叠，需通过场景层级/多角度核对确认其归属及是否存在几何相交。",
+      "evidence_corrections": "复看 S142 原图后撤回“木拒马穿插电车”的定性，更正为“电车左前角与棕色木板结构存在视角重叠，归属与是否穿模待核对”。",
+      "recommended_priority": "P2（电车美术品质）；棕色结构归属与是否穿模列待复查",
+      "acceptance_method": "在场景层级与多视角下核对电车左前棕色结构坐标，若存在穿插则移正；同步提升电车轮组、车窗透视与车身 PBR 材质。"
+    },
+    {
+      "id": "A04",
+      "references": [
+        "M12",
+        "ISS-10"
+      ],
+      "status": "partial",
+      "narrowest_confirmed_fact": "不仅在 S096/S097 载具测试帧，在 S235、S238、S160、S216、S149 等多张正常街景与路线取景中均明确可见建筑/山墙或远端地面边界处的亮色/白色缝隙，已确认为正常视角可见的场景边界视觉缺陷。",
+      "gemini_preserved_opinion": "1）接受主线程严谨指正：仅凭静态截图不能断言全部亮带均属单一“墙基漏缝”成因，也不应预先限定“必须统一下沉 0.3m”的唯一修法；2）保留分级分歧：主线程定为 P2，Gemini 认为该亮白边界在多张正常路线与街景帧高频出现且十分刺眼，倾向维持 P1（或高优 P2）优先封堵。",
+      "evidence_corrections": "收窄成因表述：不预先断定统一墙基漏缝或硬性下沉 0.3m，以实际场景几何排查为准。",
+      "recommended_priority": "分歧保留：主线程 P2 / Gemini P1（双方均确认需修复）",
+      "acceptance_method": "逐一排查 S149、S160、S167、S181、S187、S199、S216、S234、S235、S238 对应街区的建筑底边与山墙接缝，封堵亮白透空并在正常玩家视点复拍验收。"
+    },
+    {
+      "id": "A05",
+      "references": [
+        "G-ONLY-01"
+      ],
+      "status": "partial",
+      "narrowest_confirmed_fact": "S220（weapon-Camera.png）与 S221（weapon-Grenade.png）中右前臂截断并露出明显黑色椭圆封口，破坏第一人称肢体连接，双方一致确认为 P1 视觉体验缺陷。",
+      "gemini_preserved_opinion": "1）同意单帧中长枪与马克沁（S223）左手自由不等于双手输入失效，副手吸附/双手交互方案应列设计与运行时验证；2）保留意见：S223 马克沁双铲形握把左柄完全空置且左手悬在旁边压近弹药牌边缘，仍属明显第一人称视觉观感瑕疵（建议作为视觉/交互联动优化项）；3）保留 S098–S105、S129 贴掩体/砖墙穿帮露蓝天的独立发现，待主线程后续按需核验，不宣称主线程已确认。",
+      "evidence_corrections": "明确区分已双方确认的 S220/S221 前臂黑截面（P1）、待设计的双手持握方案（待复查）及仅 Gemini 审阅的贴墙穿帮图（保留意见）。",
+      "recommended_priority": "P1（S220/S221 前臂黑截面）；双手握持方案与贴墙防穿墙列待设计/运行验证",
+      "acceptance_method": "修复相机与手榴弹装备态下的前臂长度/袖口封口，确保正常视野内零黑色截面暴露；在 PICO 真机验证长枪/重机枪副手握持与贴近掩体时的防穿墙裁剪。"
+    },
+    {
+      "id": "A06",
+      "references": [
+        "G-ONLY-02"
+      ],
+      "status": "partial",
+      "narrowest_confirmed_fact": "S233（weapon-tracer.png）与 S116（reticle-hit.png）中枪口出现明显纯黄色五角星形火光，与 1937 写实射击目标不符，双方一致确认应替换为写实火光；连续射击闪烁频率与头显强光舒适度未验证。",
+      "gemini_preserved_opinion": "保留分级分歧：主线程将其归为 P2 美术差距；Gemini 认为枪口火光在射击游戏每次开火时均位于中心主视野，卡通五角星对写实沉浸感破坏远大于普通静态道具简化，保留 P1 建议。双方改进目标一致。",
+      "evidence_corrections": "明确单帧不证明射击功能失效或连续闪烁。",
+      "recommended_priority": "分歧保留：主线程 P2 / Gemini P1（双方均要求替换为写实火光）",
+      "acceptance_method": "替换星形火光网格为写实多层火药焰与硝烟粒子，并在全自动连续射击录像及 PICO 头显下核验观感与强光舒适度。"
+    },
+    {
+      "id": "A07",
+      "references": [
+        "G-ONLY-03"
+      ],
+      "status": "partial",
+      "narrowest_confirmed_fact": "S207（route-16-2.png）与 S208（route-16-3.png）中掩体后忍者呈明显双臂平张的 T 形僵硬姿态，双方一致确认为 P1 姿态缺陷；静态单帧不能确证动画剪辑缺失。",
+      "gemini_preserved_opinion": "1）接受“原作明确包含浪人、忍者角色种类，不应仅因角色种类要求删除”以及“单帧不证明动画剪辑缺失”；2）保留两项意见：S207/S208 的 T 形张臂必须按 P1 修复并做连续动画验证；白发蒙眼奇幻浪人的服装/视觉写实度与 1937 历史氛围一致性仍建议作为 P2 美术设计改进项评估。",
+      "evidence_corrections": "撤回“删除浪人/忍者角色”及“动画剪辑缺失已证实”的表述，收窄为“T-pose 静态姿态已证实（P1），动画状态机待运行核查；浪人造型写实度一致性列 P2 设计改进”。",
+      "recommended_priority": "P1（S207/S208 忍者 T 形张臂）；P2（浪人服装造型写实一致性）；动画状态机列待复查",
+      "acceptance_method": "检查忍者动画控制器与默认姿态，录制关 16-2/16-3 忍者出场、掩体待机与攻击连续帧确认零 T-pose；按需微调浪人服装/材质以贴合 1937 写实基调。"
+    },
+    {
+      "id": "A08",
+      "references": [
+        "G-ONLY-04"
+      ],
+      "status": "agree",
+      "narrowest_confirmed_fact": "主菜单/结算“已完成任务清除 0/2676”文案口径含糊，双方一致确认为 P2；复看 S232（weapon-pause-settled.png）原图后确认，暂停稳定帧的标题、全部按钮与底部指引均清晰可读，前景双手与手枪仅位于面板底部空白边角，未遮挡关键按钮或核心文本；S228 低透明度仅系首帧过渡，不证明持续不可读。",
+      "gemini_preserved_opinion": "接受撤回“暂停菜单持续不可读/P1 菜单故障”的判定；仅保留轻微 P2 视觉润色建议：主菜单（S210–S213）与暂停稳定帧（S232）中前景手/枪仍叠加在弹窗底部边缘，可顺手优化渲染层级或隐藏武器以提升整洁度；暂停淡入过渡时序与是否闪烁列待复查。",
+      "evidence_corrections": "复看 S232 原图后明确更正：S232 菜单文字与按钮清晰可读，前景手/枪未遮挡关键按钮或核心文案。",
+      "recommended_priority": "P2（0/2676 文案澄清与菜单前景手部层级润色）；暂停淡入过渡列待复查",
+      "acceptance_method": "拆分关卡进度与累计歼敌文案；录制暂停打开到稳定的连续帧验证过渡平滑无闪烁，并视需隐藏菜单前景武器。"
+    },
+    {
+      "id": "A09",
+      "references": [
+        "G-ONLY-06"
+      ],
+      "status": "needs_runtime",
+      "narrowest_confirmed_fact": "复看 S085（r20-tank-death.png）原图后确认：九七式坦克仍在广场中央清晰可见（并非凭空消失），仅车体后部上方有一处小暗红标记；S090/S092/S094/S096 静态对照帧仅能说明该帧原位已无载具，不能证明爆炸全程无烟无残骸；S148 右侧风衣人物身份与简报所述“女子”是否同一人、S205 坦克是否延迟刷出，均无法仅凭单帧确证。",
+      "gemini_preserved_opinion": "1）完全承认并撤回“S085 坦克凭空消失”及“五类载具均凭空消失”的错误归纳；2）同意整组归入运行与配置补证项（待复查），不列为已证实逻辑故障；3）保留待核查疑点：S085 标称 tank-death 但坦克外观几乎完好无明显损毁/燃烧表现，建议运行时一并核验坦克击毁视觉反馈是否足够明确。",
+      "evidence_corrections": "复看 S085 原图后更正：九七式坦克仍在画面中央，未消失；撤回此前将 S085 归入“凭空消失无残骸”的错误记录。",
+      "recommended_priority": "待复查（运行补证：坦克击毁视觉表现、四类载具摧毁全过程、S148 人物身份与 S205 刷出时序）",
+      "acceptance_method": "录制五类载具从命中、爆炸到残骸/消退的完整视频确认反馈明确；核查 S148 关卡配置中人质实体与简报文案；录制 S205 关 15-4 完整触发时序确认坦克刷出与简报同步。"
+    },
+    {
+      "id": "A10",
+      "references": [
+        "G-ONLY-07"
+      ],
+      "status": "partial",
+      "narrowest_confirmed_fact": "全图大量街角放置的程序化燃烧残骸（S065、S125、S214 等）在静态帧中表现为简化倾斜黑箱配合偏饱和红光，写实感不足；单帧无法证明运行时缺少火焰动态动画。",
+      "gemini_preserved_opinion": "保留分级分歧：主线程定为 P2 美术改进；Gemini 因其在近 90 张街景/路线帧的主视野街角反复出现且红光溢色突兀，仍倾向视作高优改进项（原 P1）。双方均认可应改善残骸造型与光色饱和度，并承认动态火焰需运行确认。",
+      "evidence_corrections": "明确单帧不证明缺失火焰动画。",
+      "recommended_priority": "分歧保留：主线程 P2 / Gemini P1（双方均确认需改善造型与光色）",
+      "acceptance_method": "替换黑箱残骸为写实破损木板/砖瓦几何并降低点光源红光饱和度，运行时复查火焰与烟雾动态效果。"
+    },
+    {
+      "id": "A11",
+      "references": [
+        "G-ONLY-08"
+      ],
+      "status": "partial",
+      "narrowest_confirmed_fact": "河面材质反射弱（S017）、室内贴图重复粗糙（S192）、路面高光噪点/摩尔纹、S168/S169 右上交战高台视觉支撑薄弱及 S160 山墙边界均为已确认 P2 视觉品质差距；S040/S221 手雷弧线投影间隔与 S131 低血量竖直红条在静帧可见，但发射挂点故障与动态 Z-fighting/闪烁不能由单帧确证。",
+      "gemini_preserved_opinion": "1）接受更正：S168/S169 右上棕色结构上有敌兵站立，更准确的表述应为“支撑关系薄弱的交战高台”，撤回“雨棚”命名；同意水面单帧不证明零波动、路面单帧不证明动态 Z-fighting；2）保留意见：S131 低血量生硬竖直红条与 S040/S221 抛物线首段视觉脱节发生在主动战斗界面，建议优先随 P2/战斗反馈一并优化，发射挂点与路面闪烁在运行时/真机核验。",
+      "evidence_corrections": "更正 S168/S169 命名为“交战高台”（非雨棚）；收窄水面波动、抛物线挂点与路面 Z-fighting 为运行时待复查。",
+      "recommended_priority": "P2（水面/室内/高台支撑/山墙边界/低血量条带美术品质）；抛物线挂点与动态闪烁列待复查",
+      "acceptance_method": "补齐交战高台支撑与山墙边界，优化水面/室内材质与低血量暗角表现；运行时核验手雷抛物线发射原点及头显移动视角下的路面抗锯齿与闪烁。"
+    },
+    {
+      "id": "A12",
+      "references": [
+        "G-ONLY-09"
+      ],
+      "status": "needs_runtime",
+      "narrowest_confirmed_fact": "S235（45° 侧视）中军官头顶未见橙色菱形标记，S238（压制隐藏态）中标记隐藏而人物仍呈直立持枪姿态，S239（墙体遮挡态）中军官被墙体遮挡但墙面可见一处小红十字；上述现象的连续可见性、压制 AI 行为及红十字来源均需运行时核对。",
+      "gemini_preserved_opinion": "接受“橙色战术标记本身属于可辨识度设计，不应仅因写实题材要求必删”及“S239 红十字来源未明，不能直接判作军官标记穿墙”；保留意见：需在运行时连续帧验证 45° 等斜角下标记是否异常丢失、受压制过程中军官是否出现可感知的躲避/蹲伏动作，并查明 S239 墙面小红十字来源。",
+      "evidence_corrections": "不再要求因写实定位强制删除橙色战术标记，也不将 S239 红十字直接归因为标记穿墙。",
+      "recommended_priority": "待复查（运行核验斜角标记可见性、压制姿态过渡与 S239 红点来源）",
+      "acceptance_method": "录制军官在正面、45° 侧视、远距、受压制全过程及掩体遮挡下的连续视频，确认标记逻辑稳定、压制反馈明确并排查消除 S239 异常红点。"
+    }
+  ]
+}

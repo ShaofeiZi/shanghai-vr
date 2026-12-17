@@ -1,0 +1,49 @@
+{
+  "documents": [
+    {
+      "file": "/Users/bytedance/hub/shanghai-vr/docs/picture-atlas-1.4.15/shanghai-vr-1.4.15-重点速览.pdf",
+      "pages": 26,
+      "images": 24,
+      "bytes": 32377425,
+      "sha256": "d9a247ed0bbacd613fd9bbfaca348810de90ef77830a3f43d0d223d930264c08",
+      "checks": [
+        "Chinese titles extract correctly",
+        "All source screenshots included exactly once",
+        "1280x720 images preserved",
+        "No image cropping or overflow",
+        "Directory links and image return links valid",
+        "All 24 featured images embedded losslessly"
+      ]
+    },
+    {
+      "file": "/Users/bytedance/hub/shanghai-vr/docs/picture-atlas-1.4.15/shanghai-vr-1.4.15-完整画面图册.pdf",
+      "pages": 241,
+      "images": 239,
+      "bytes": 96071660,
+      "sha256": "361503790952f4eaf553bb1be0f87116c54cce073c46f4f995989d49464f2204",
+      "checks": [
+        "Chinese titles extract correctly",
+        "All source screenshots included exactly once",
+        "1280x720 images preserved",
+        "No image cropping or overflow",
+        "Directory links and image return links valid",
+        "All 24 featured images embedded losslessly"
+      ]
+    }
+  ],
+  "source_images": 239,
+  "source_hashes_unchanged": true,
+  "headset_images": false,
+  "human_gameplay_fun_tested": false,
+  "visual_layout_review": {
+    "quick_pdf_pages_viewed": 26,
+    "full_pdf_sample_pages_viewed": [
+      54,
+      103,
+      241
+    ],
+    "method": "Rendered PDF pages; all quick pages inspected in seven contact sheets, with full-page inspection of cover, directory and a military-officer page.",
+    "scope": "Document layout only; does not add game or headset validation.",
+    "outcome": "No visible Chinese garbling, image cropping, missing images or overlapping headings."
+  }
+}

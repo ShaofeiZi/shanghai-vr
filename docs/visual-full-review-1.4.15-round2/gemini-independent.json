@@ -1,0 +1,1838 @@
+{
+  "review_metadata": {
+    "reviewer": "gemini-independent",
+    "project": "血战上海滩 VR",
+    "version": "1.4.15",
+    "build": 21,
+    "review_date": "2026-12-17",
+    "protocol_compliance": {
+      "opened_all_239_originals_full_res": true,
+      "resolution": "1280x720",
+      "viewed_before_caption_check": true,
+      "read_only_no_code_edit_no_unity": true,
+      "strictly_independent_no_other_reports_or_source": true,
+      "retained_ninja_and_ronin_character_types": true
+    }
+  },
+  "coverage": {
+    "full_pdf_pages_total": 241,
+    "full_pdf_pages_checked": 241,
+    "cover_and_toc_checked": true,
+    "originals_total": 239,
+    "originals_opened_and_recorded": 239,
+    "unique_records_in_jsonl": 239,
+    "records_with_visible_issues": 213,
+    "records_clean_no_visible_issue": 26,
+    "raw_issue_instances": {
+      "P0": 2,
+      "P1": 163,
+      "P2": 134
+    },
+    "deduplicated_issue_counts": {
+      "P0": 1,
+      "P1": 13,
+      "P2": 6
+    }
+  },
+  "independence_statement": "本独立视觉复核严格遵守 REVIEW_PROTOCOL.md：全程仅读取 inputs/neutral-inputs.json、REVIEW_PROTOCOL.md、封面与目录渲染图（page_0001/0002.png）、239 张 1280×720 无损原图及预提取的 241 页 PDF 文本；坚持“先看全尺寸原图形成独立判断，再核对 PDF 配文”的顺序；未读取任何旧审查报告、PASS 报告、其他会话、本轮主线程记录（main/）、项目源码或 .env；未修改代码、未启动 Unity、未执行构建；未因原作含忍者/浪人角色而提出删改角色建议。",
+  "cover_toc_and_caption_audit": {
+    "cover_page_0001": "封面标题“血战上海滩 VR 画面图册 1.4.15”、标注“239 张完整图册 / 2026.12.17 / BUILD 21”，明确披露为 Unity 桌面取景且未做 PICO 真机验证，嵌入 S234 预览图。信息准确诚实。",
+    "toc_page_0002": "目录共 10 个章节，页码覆盖第 3–241 页共计 239 张原图，与实际文件数量与页码完全一致；脚注如实披露保留原始测试背景与 1280×720 无裁切原图。",
+    "caption_discrepancies": [
+      {
+        "atlas_numbers": [
+          2
+        ],
+        "summary": "配文称“查看菱形朝向与完整形状”，但 6 米 45° 斜角原图中军官头顶琥珀色菱形标记完全缺失（P1）。"
+      },
+      {
+        "atlas_numbers": [
+          193,
+          194,
+          195
+        ],
+        "summary": "配文分别标注“战斗提示：结束/淡出/开始”，但三张原图几乎无肉眼可见差异，画面中无清晰可读的战斗提示横幅且右侧战术卡被手枪遮挡约 85%（P1）。"
+      },
+      {
+        "atlas_numbers": [
+          231,
+          232,
+          233,
+          234
+        ],
+        "summary": "配文为“第 1–4 章故事卡”，但四张图中故事卡主体均被中央主菜单弹窗居中遮挡约 95% 无法阅读（P1）。"
+      },
+      {
+        "atlas_numbers": [
+          156,
+          172
+        ],
+        "summary": "配文为装甲车/九七式坦克“终结状态”，但对照完好模型 #181/#182 车身外观几乎无损毁/焦黑/残骸反馈（P1）。"
+      },
+      {
+        "atlas_numbers": [
+          192
+        ],
+        "summary": "配文为“手雷用尽”，HUD 显示 00，但右手仍握持完整木柄手榴弹模型（P1）。"
+      },
+      {
+        "atlas_numbers": [
+          229
+        ],
+        "summary": "配文为“长按返回首页：战斗 / 正常”，但底部仍残留约 58% 进度的“长按 B/Y 返回主菜单”条，与 #228 中段几乎一致（P2）。"
+      },
+      {
+        "atlas_numbers": [
+          14,
+          19,
+          26,
+          28,
+          80,
+          105,
+          138,
+          185,
+          211,
+          212,
+          219,
+          220,
+          221,
+          222,
+          226,
+          227,
+          228
+        ],
+        "summary": "游戏内剧情/状态文案与画面细节存在多处不符：晴天白天配“夜街”、男性平民模型配“女子/她”、无池广场配“司令部池边”、终章结算配“任务 01/16”、开火曳光弹配“枪口受阻”（P2）。"
+      }
+    ]
+  },
+  "deduplicated_issues": [
+    {
+      "issue_id": "G-P0-01",
+      "severity": "P0",
+      "category": "scope_reticle_hud",
+      "title": "毛瑟狙击步枪开镜画面未裁切在圆形目镜内，呈巨型矩形贴片悬于镜筒外侧并大面积遮挡HUD",
+      "evidence": "在开镜截图 #17 (S084, p.19) 与 #123 (S081, p.125) 中，开镜放大画面渲染为一个显著超出圆形瞄准镜筒边界的巨大正方形/矩形平面贴片，且严重偏移悬浮于镜筒左侧，直接覆盖左下随枪状态牌、手雷牌与左侧剧情卡；对照 #124 (S082, p.126) 原始镜内相机画面本身成像正常，说明问题出在开镜目镜遮罩/挂载尺寸与位置。",
+      "affected_count": 2,
+      "affected_frames": [
+        {
+          "atlas_number": 17,
+          "id": "S084",
+          "full_pdf_page": 19,
+          "name": "r20-scope-on.png"
+        },
+        {
+          "atlas_number": 123,
+          "id": "S081",
+          "full_pdf_page": 125,
+          "name": "r20-scope-aim-target.png"
+        }
+      ],
+      "acceptance_criteria": "开镜渲染严格裁切并贴合在狙击镜圆形目镜筒内壁，边缘无矩形溢出或偏移悬浮；镜外视野与左下/左侧HUD不被目镜贴片遮挡，且在桌面视角与PICO双目视差下均保持中心准心与放大画面对齐。"
+    },
+    {
+      "issue_id": "G-P1-01",
+      "severity": "P1",
+      "category": "scope_reticle_hud",
+      "title": "常规第一人称战斗视角下右侧战术状态牌被右手武器系统性严重遮挡（60%–100%）",
+      "evidence": "在 79 张常规第一人称战斗及武器展示原图中（覆盖全部 16 关路线巡检 #19/#25-#87、#105、全部武器展示 #147-#154、战斗HUD #185/#192/#193-#195/#226-#229/#237-#238），右侧半透明战术状态牌正好位于右手持握的毛瑟手枪、汤姆森冲锋枪、捷克轻机枪、毛瑟步枪、巴祖卡火箭筒、复古相机或手榴弹正后方，被遮挡约 60%–100% 导致关段、余敌、战绩与提示文字无法完整阅读。",
+      "affected_count": 79,
+      "affected_frames": [
+        {
+          "atlas_number": 19,
+          "id": "S146",
+          "full_pdf_page": 21,
+          "name": "route-01-1.png"
+        },
+        {
+          "atlas_number": 25,
+          "id": "S147",
+          "full_pdf_page": 27,
+          "name": "route-01-2.png"
+        },
+        {
+          "atlas_number": 26,
+          "id": "S148",
+          "full_pdf_page": 28,
+          "name": "route-01-3.png"
+        },
+        {
+          "atlas_number": 27,
+          "id": "S149",
+          "full_pdf_page": 29,
+          "name": "route-01-4.png"
+        },
+        {
+          "atlas_number": 28,
+          "id": "S150",
+          "full_pdf_page": 30,
+          "name": "route-02-1.png"
+        },
+        {
+          "atlas_number": 29,
+          "id": "S151",
+          "full_pdf_page": 31,
+          "name": "route-02-2.png"
+        },
+        {
+          "atlas_number": 30,
+          "id": "S152",
+          "full_pdf_page": 32,
+          "name": "route-02-3.png"
+        },
+        {
+          "atlas_number": 31,
+          "id": "S153",
+          "full_pdf_page": 33,
+          "name": "route-02-4.png"
+        },
+        {
+          "atlas_number": 32,
+          "id": "S154",
+          "full_pdf_page": 34,
+          "name": "route-03-1.png"
+        },
+        {
+          "atlas_number": 33,
+          "id": "S155",
+          "full_pdf_page": 35,
+          "name": "route-03-2.png"
+        },
+        {
+          "atlas_number": 34,
+          "id": "S156",
+          "full_pdf_page": 36,
+          "name": "route-03-3.png"
+        },
+        {
+          "atlas_number": 35,
+          "id": "S157",
+          "full_pdf_page": 37,
+          "name": "route-03-4.png"
+        },
+        {
+          "atlas_number": 36,
+          "id": "S158",
+          "full_pdf_page": 38,
+          "name": "route-04-1.png"
+        },
+        {
+          "atlas_number": 37,
+          "id": "S159",
+          "full_pdf_page": 39,
+          "name": "route-04-2.png"
+        },
+        {
+          "atlas_number": 38,
+          "id": "S160",
+          "full_pdf_page": 40,
+          "name": "route-04-3.png"
+        },
+        {
+          "atlas_number": 39,
+          "id": "S161",
+          "full_pdf_page": 41,
+          "name": "route-04-4.png"
+        },
+        {
+          "atlas_number": 40,
+          "id": "S162",
+          "full_pdf_page": 42,
+          "name": "route-05-1.png"
+        },
+        {
+          "atlas_number": 41,
+          "id": "S163",
+          "full_pdf_page": 43,
+          "name": "route-05-2.png"
+        },
+        {
+          "atlas_number": 42,
+          "id": "S164",
+          "full_pdf_page": 44,
+          "name": "route-05-3.png"
+        },
+        {
+          "atlas_number": 43,
+          "id": "S165",
+          "full_pdf_page": 45,
+          "name": "route-05-4.png"
+        },
+        {
+          "atlas_number": 44,
+          "id": "S166",
+          "full_pdf_page": 46,
+          "name": "route-06-1.png"
+        },
+        {
+          "atlas_number": 45,
+          "id": "S167",
+          "full_pdf_page": 47,
+          "name": "route-06-2.png"
+        },
+        {
+          "atlas_number": 46,
+          "id": "S168",
+          "full_pdf_page": 48,
+          "name": "route-06-3.png"
+        },
+        {
+          "atlas_number": 47,
+          "id": "S169",
+          "full_pdf_page": 49,
+          "name": "route-06-4.png"
+        },
+        {
+          "atlas_number": 48,
+          "id": "S170",
+          "full_pdf_page": 50,
+          "name": "route-07-1.png"
+        },
+        {
+          "atlas_number": 49,
+          "id": "S171",
+          "full_pdf_page": 51,
+          "name": "route-07-2.png"
+        },
+        {
+          "atlas_number": 50,
+          "id": "S172",
+          "full_pdf_page": 52,
+          "name": "route-07-3.png"
+        },
+        {
+          "atlas_number": 51,
+          "id": "S173",
+          "full_pdf_page": 53,
+          "name": "route-07-4.png"
+        },
+        {
+          "atlas_number": 52,
+          "id": "S174",
+          "full_pdf_page": 54,
+          "name": "route-08-1.png"
+        },
+        {
+          "atlas_number": 53,
+          "id": "S175",
+          "full_pdf_page": 55,
+          "name": "route-08-2.png"
+        },
+        {
+          "atlas_number": 54,
+          "id": "S176",
+          "full_pdf_page": 56,
+          "name": "route-08-3.png"
+        },
+        {
+          "atlas_number": 55,
+          "id": "S177",
+          "full_pdf_page": 57,
+          "name": "route-08-4.png"
+        },
+        {
+          "atlas_number": 56,
+          "id": "S178",
+          "full_pdf_page": 58,
+          "name": "route-09-1.png"
+        },
+        {
+          "atlas_number": 57,
+          "id": "S179",
+          "full_pdf_page": 59,
+          "name": "route-09-2.png"
+        },
+        {
+          "atlas_number": 58,
+          "id": "S180",
+          "full_pdf_page": 60,
+          "name": "route-09-3.png"
+        },
+        {
+          "atlas_number": 59,
+          "id": "S181",
+          "full_pdf_page": 61,
+          "name": "route-09-4.png"
+        },
+        {
+          "atlas_number": 60,
+          "id": "S182",
+          "full_pdf_page": 62,
+          "name": "route-10-1.png"
+        },
+        {
+          "atlas_number": 61,
+          "id": "S183",
+          "full_pdf_page": 63,
+          "name": "route-10-2.png"
+        },
+        {
+          "atlas_number": 62,
+          "id": "S184",
+          "full_pdf_page": 64,
+          "name": "route-10-3.png"
+        },
+        {
+          "atlas_number": 63,
+          "id": "S185",
+          "full_pdf_page": 65,
+          "name": "route-10-4.png"
+        },
+        {
+          "atlas_number": 64,
+          "id": "S186",
+          "full_pdf_page": 66,
+          "name": "route-11-1.png"
+        },
+        {
+          "atlas_number": 65,
+          "id": "S187",
+          "full_pdf_page": 67,
+          "name": "route-11-2.png"
+        },
+        {
+          "atlas_number": 66,
+          "id": "S188",
+          "full_pdf_page": 68,
+          "name": "route-11-3.png"
+        },
+        {
+          "atlas_number": 67,
+          "id": "S189",
+          "full_pdf_page": 69,
+          "name": "route-11-4.png"
+        },
+        {
+          "atlas_number": 68,
+          "id": "S190",
+          "full_pdf_page": 70,
+          "name": "route-12-1.png"
+        },
+        {
+          "atlas_number": 69,
+          "id": "S191",
+          "full_pdf_page": 71,
+          "name": "route-12-2.png"
+        },
+        {
+          "atlas_number": 70,
+          "id": "S192",
+          "full_pdf_page": 72,
+          "name": "route-12-3.png"
+        },
+        {
+          "atlas_number": 71,
+          "id": "S193",
+          "full_pdf_page": 73,
+          "name": "route-12-4.png"
+        },
+        {
+          "atlas_number": 72,
+          "id": "S194",
+          "full_pdf_page": 74,
+          "name": "route-13-1.png"
+        },
+        {
+          "atlas_number": 73,
+          "id": "S195",
+          "full_pdf_page": 75,
+          "name": "route-13-2.png"
+        },
+        {
+          "atlas_number": 74,
+          "id": "S196",
+          "full_pdf_page": 76,
+          "name": "route-13-3.png"
+        },
+        {
+          "atlas_number": 75,
+          "id": "S197",
+          "full_pdf_page": 77,
+          "name": "route-13-4.png"
+        },
+        {
+          "atlas_number": 76,
+          "id": "S198",
+          "full_pdf_page": 78,
+          "name": "route-14-1.png"
+        },
+        {
+          "atlas_number": 77,
+          "id": "S199",
+          "full_pdf_page": 79,
+          "name": "route-14-2.png"
+        },
+        {
+          "atlas_number": 78,
+          "id": "S200",
+          "full_pdf_page": 80,
+          "name": "route-14-3.png"
+        },
+        {
+          "atlas_number": 79,
+          "id": "S201",
+          "full_pdf_page": 81,
+          "name": "route-14-4.png"
+        },
+        {
+          "atlas_number": 80,
+          "id": "S202",
+          "full_pdf_page": 82,
+          "name": "route-15-1.png"
+        },
+        {
+          "atlas_number": 81,
+          "id": "S203",
+          "full_pdf_page": 83,
+          "name": "route-15-2.png"
+        },
+        {
+          "atlas_number": 82,
+          "id": "S204",
+          "full_pdf_page": 84,
+          "name": "route-15-3.png"
+        },
+        {
+          "atlas_number": 83,
+          "id": "S205",
+          "full_pdf_page": 85,
+          "name": "route-15-4.png"
+        },
+        {
+          "atlas_number": 84,
+          "id": "S206",
+          "full_pdf_page": 86,
+          "name": "route-16-1.png"
+        },
+        {
+          "atlas_number": 85,
+          "id": "S207",
+          "full_pdf_page": 87,
+          "name": "route-16-2.png"
+        },
+        {
+          "atlas_number": 86,
+          "id": "S208",
+          "full_pdf_page": 88,
+          "name": "route-16-3.png"
+        },
+        {
+          "atlas_number": 87,
+          "id": "S209",
+          "full_pdf_page": 89,
+          "name": "route-16-4.png"
+        },
+        {
+          "atlas_number": 105,
+          "id": "S025",
+          "full_pdf_page": 107,
+          "name": "huangpu-explosion.png"
+        },
+        {
+          "atlas_number": 147,
+          "id": "S220",
+          "full_pdf_page": 149,
+          "name": "weapon-Camera.png"
+        },
+        {
+          "atlas_number": 148,
+          "id": "S221",
+          "full_pdf_page": 150,
+          "name": "weapon-Grenade.png"
+        },
+        {
+          "atlas_number": 149,
+          "id": "S222",
+          "full_pdf_page": 151,
+          "name": "weapon-Gun.png"
+        },
+        {
+          "atlas_number": 150,
+          "id": "S224",
+          "full_pdf_page": 152,
+          "name": "weapon-MachineGun.png"
+        },
+        {
+          "atlas_number": 151,
+          "id": "S225",
+          "full_pdf_page": 153,
+          "name": "weapon-Pistol.png"
+        },
+        {
+          "atlas_number": 152,
+          "id": "S226",
+          "full_pdf_page": 154,
+          "name": "weapon-Rifle.png"
+        },
+        {
+          "atlas_number": 153,
+          "id": "S227",
+          "full_pdf_page": 155,
+          "name": "weapon-Rocket.png"
+        },
+        {
+          "atlas_number": 154,
+          "id": "S233",
+          "full_pdf_page": 156,
+          "name": "weapon-tracer.png"
+        },
+        {
+          "atlas_number": 185,
+          "id": "S028",
+          "full_pdf_page": 187,
+          "name": "hud-Playing.png"
+        },
+        {
+          "atlas_number": 192,
+          "id": "S036",
+          "full_pdf_page": 194,
+          "name": "hud-r18-reticle-off-grenade-empty.png"
+        },
+        {
+          "atlas_number": 193,
+          "id": "S037",
+          "full_pdf_page": 195,
+          "name": "hud-r19-notice-end.png"
+        },
+        {
+          "atlas_number": 194,
+          "id": "S038",
+          "full_pdf_page": 196,
+          "name": "hud-r19-notice-fade.png"
+        },
+        {
+          "atlas_number": 195,
+          "id": "S039",
+          "full_pdf_page": 197,
+          "name": "hud-r19-notice-start.png"
+        },
+        {
+          "atlas_number": 226,
+          "id": "S058",
+          "full_pdf_page": 228,
+          "name": "quit-hold-playing-cancel.png"
+        },
+        {
+          "atlas_number": 227,
+          "id": "S059",
+          "full_pdf_page": 229,
+          "name": "quit-hold-playing-early.png"
+        },
+        {
+          "atlas_number": 228,
+          "id": "S060",
+          "full_pdf_page": 230,
+          "name": "quit-hold-playing-mid.png"
+        },
+        {
+          "atlas_number": 229,
+          "id": "S061",
+          "full_pdf_page": 231,
+          "name": "quit-hold-playing-normal.png"
+        },
+        {
+          "atlas_number": 237,
+          "id": "S230",
+          "full_pdf_page": 239,
+          "name": "weapon-pause-pre.png"
+        },
+        {
+          "atlas_number": 238,
+          "id": "S231",
+          "full_pdf_page": 240,
+          "name": "weapon-pause-resumed.png"
+        }
+      ],
+      "acceptance_criteria": "将右侧战术状态牌上移或侧移至所有武器（含重机枪/火箭筒/装填倾角）轮廓之外的安全视区，并提升半透明底板不透明度，确保在雨湿高反光路面与全部 7 类武器持握下 100% 无遮挡可读。"
+    },
+    {
+      "issue_id": "G-P1-02",
+      "severity": "P1",
+      "category": "scope_reticle_hud",
+      "title": "第 1–4 章故事卡被中央主菜单弹窗居中遮挡约 95%，插画与正文几乎完全不可读",
+      "evidence": "在 #231 (S210, p.233)、#232 (S211, p.234)、#233 (S212, p.235)、#234 (S213, p.236) 四张章节故事卡原图中，章节故事卡均位于屏幕正中央“血战上海滩 · 华成龙”主菜单弹窗正后方，约 95% 区域被深色主菜单盖住，仅在按钮缝隙间露出极少残字。",
+      "affected_count": 4,
+      "affected_frames": [
+        {
+          "atlas_number": 231,
+          "id": "S210",
+          "full_pdf_page": 233,
+          "name": "story-chapter-1.png"
+        },
+        {
+          "atlas_number": 232,
+          "id": "S211",
+          "full_pdf_page": 234,
+          "name": "story-chapter-2.png"
+        },
+        {
+          "atlas_number": 233,
+          "id": "S212",
+          "full_pdf_page": 235,
+          "name": "story-chapter-3.png"
+        },
+        {
+          "atlas_number": 234,
+          "id": "S213",
+          "full_pdf_page": 236,
+          "name": "story-chapter-4.png"
+        }
+      ],
+      "acceptance_criteria": "调整章节故事卡与主菜单的相对水平偏移或切换展示状态，确保第 1–4 章故事卡插画与全部正文完整无遮挡可见，不与中央主菜单重叠。"
+    },
+    {
+      "issue_id": "G-P1-03",
+      "severity": "P1",
+      "category": "scope_reticle_hud",
+      "title": "战斗提示（开始/淡出/结束）三态画面几乎无肉眼可辨差异，提示条不可读或被手枪遮挡",
+      "evidence": "在 #193 (S037, p.195 结束)、#194 (S038, p.196 淡出)、#195 (S039, p.197 开始) 中，标称“开始”与“淡出”的画面中均看不到任何清晰可读的战斗提示横幅，三帧整体几乎完全一致，且右侧战术状态卡区域被毛瑟手枪遮挡约 85%。",
+      "affected_count": 3,
+      "affected_frames": [
+        {
+          "atlas_number": 193,
+          "id": "S037",
+          "full_pdf_page": 195,
+          "name": "hud-r19-notice-end.png"
+        },
+        {
+          "atlas_number": 194,
+          "id": "S038",
+          "full_pdf_page": 196,
+          "name": "hud-r19-notice-fade.png"
+        },
+        {
+          "atlas_number": 195,
+          "id": "S039",
+          "full_pdf_page": 197,
+          "name": "hud-r19-notice-start.png"
+        }
+      ],
+      "acceptance_criteria": "将战斗提示条放置在屏幕中上或无武器遮挡的安全视区，实机与截图均能清晰区分“开始（高亮完整）→淡出（半透明过渡）→结束（消失）”三态变化。"
+    },
+    {
+      "issue_id": "G-P1-04",
+      "severity": "P1",
+      "category": "scope_reticle_hud",
+      "title": "多组战斗/准心/转场视角下左下随枪状态牌被屏幕边缘裁切，且手持武器遮挡左侧剧情卡与手雷牌",
+      "evidence": "在 #7/#8/#16/#24/#88/#121/#122/#136-#146/#167/#209/#211/#212/#219/#220 等原图中，左下角“毛瑟半自动手枪 / 狙击步枪”状态牌频繁被画面底边/左边（及 #88 顶边）裁切导致生命值与按键提示残缺；同时手枪/狙击枪/相机直接横挡在左侧剧情卡正文中央及“手雷 06”提示牌前方。",
+      "affected_count": 24,
+      "affected_frames": [
+        {
+          "atlas_number": 7,
+          "id": "S110",
+          "full_pdf_page": 9,
+          "name": "r22-hud-officer-cue.png"
+        },
+        {
+          "atlas_number": 8,
+          "id": "S109",
+          "full_pdf_page": 10,
+          "name": "r22-hud-officer-broken.png"
+        },
+        {
+          "atlas_number": 16,
+          "id": "S083",
+          "full_pdf_page": 18,
+          "name": "r20-scope-off.png"
+        },
+        {
+          "atlas_number": 24,
+          "id": "S080",
+          "full_pdf_page": 26,
+          "name": "r20-rear-wall-blocked.png"
+        },
+        {
+          "atlas_number": 88,
+          "id": "S007",
+          "full_pdf_page": 90,
+          "name": "bank-sample-close-cover.png"
+        },
+        {
+          "atlas_number": 121,
+          "id": "S040",
+          "full_pdf_page": 123,
+          "name": "left-grenade-arc.png"
+        },
+        {
+          "atlas_number": 122,
+          "id": "S041",
+          "full_pdf_page": 124,
+          "name": "left-grenade-held-right-pistol.png"
+        },
+        {
+          "atlas_number": 136,
+          "id": "S114",
+          "full_pdf_page": 138,
+          "name": "reticle-clear-off.png"
+        },
+        {
+          "atlas_number": 137,
+          "id": "S115",
+          "full_pdf_page": 139,
+          "name": "reticle-clear.png"
+        },
+        {
+          "atlas_number": 138,
+          "id": "S116",
+          "full_pdf_page": 140,
+          "name": "reticle-hit.png"
+        },
+        {
+          "atlas_number": 139,
+          "id": "S117",
+          "full_pdf_page": 141,
+          "name": "reticle-oblique-off.png"
+        },
+        {
+          "atlas_number": 140,
+          "id": "S118",
+          "full_pdf_page": 142,
+          "name": "reticle-oblique.png"
+        },
+        {
+          "atlas_number": 141,
+          "id": "S119",
+          "full_pdf_page": 143,
+          "name": "reticle-size-100-off.png"
+        },
+        {
+          "atlas_number": 142,
+          "id": "S120",
+          "full_pdf_page": 144,
+          "name": "reticle-size-100.png"
+        },
+        {
+          "atlas_number": 143,
+          "id": "S121",
+          "full_pdf_page": 145,
+          "name": "reticle-size-160-off.png"
+        },
+        {
+          "atlas_number": 144,
+          "id": "S122",
+          "full_pdf_page": 146,
+          "name": "reticle-size-160.png"
+        },
+        {
+          "atlas_number": 145,
+          "id": "S123",
+          "full_pdf_page": 147,
+          "name": "reticle-size-70-off.png"
+        },
+        {
+          "atlas_number": 146,
+          "id": "S124",
+          "full_pdf_page": 148,
+          "name": "reticle-size-70.png"
+        },
+        {
+          "atlas_number": 167,
+          "id": "S075",
+          "full_pdf_page": 169,
+          "name": "r20-hostage-before.png"
+        },
+        {
+          "atlas_number": 209,
+          "id": "S129",
+          "full_pdf_page": 211,
+          "name": "round20-hud-merged-camera.png"
+        },
+        {
+          "atlas_number": 211,
+          "id": "S131",
+          "full_pdf_page": 213,
+          "name": "round20-hud-merged-low-health.png"
+        },
+        {
+          "atlas_number": 212,
+          "id": "S132",
+          "full_pdf_page": 214,
+          "name": "round20-hud-merged-normal.png"
+        },
+        {
+          "atlas_number": 219,
+          "id": "S003",
+          "full_pdf_page": 221,
+          "name": "anim-route-blink-clear.png"
+        },
+        {
+          "atlas_number": 220,
+          "id": "S004",
+          "full_pdf_page": 222,
+          "name": "anim-route-blink-mid.png"
+        }
+      ],
+      "acceptance_criteria": "统一随枪合并状态牌与手雷牌的锚点偏移与视口边距，保证在 1280×720 桌面取景与 PICO 视场内均不发生边缘裁切，且与左侧剧情卡、武器模型保持清晰分离。"
+    },
+    {
+      "issue_id": "G-P1-05",
+      "severity": "P1",
+      "category": "hand_and_weapon_grip",
+      "title": "第一人称手臂在画面内裸露平整截断断面悬空或直接穿插截断进沙袋掩体",
+      "evidence": "（1）手持复古相机（#147, #189, #209）、木柄手榴弹（#148, #192）及部分手枪视角（#167）时，右前臂袖口未延伸出画面底边，直接以平整黑色截面悬空浮在画面内侧；（2）在沙袋掩体视角（#88, #210-#214）中，空手前臂中段直接斜插截断进前景沙袋掩体内部。",
+      "affected_count": 12,
+      "affected_frames": [
+        {
+          "atlas_number": 88,
+          "id": "S007",
+          "full_pdf_page": 90,
+          "name": "bank-sample-close-cover.png"
+        },
+        {
+          "atlas_number": 147,
+          "id": "S220",
+          "full_pdf_page": 149,
+          "name": "weapon-Camera.png"
+        },
+        {
+          "atlas_number": 148,
+          "id": "S221",
+          "full_pdf_page": 150,
+          "name": "weapon-Grenade.png"
+        },
+        {
+          "atlas_number": 167,
+          "id": "S075",
+          "full_pdf_page": 169,
+          "name": "r20-hostage-before.png"
+        },
+        {
+          "atlas_number": 189,
+          "id": "S033",
+          "full_pdf_page": 191,
+          "name": "hud-r18-reticle-off-camera-winding.png"
+        },
+        {
+          "atlas_number": 192,
+          "id": "S036",
+          "full_pdf_page": 194,
+          "name": "hud-r18-reticle-off-grenade-empty.png"
+        },
+        {
+          "atlas_number": 209,
+          "id": "S129",
+          "full_pdf_page": 211,
+          "name": "round20-hud-merged-camera.png"
+        },
+        {
+          "atlas_number": 210,
+          "id": "S130",
+          "full_pdf_page": 212,
+          "name": "round20-hud-merged-empty-ammo.png"
+        },
+        {
+          "atlas_number": 211,
+          "id": "S131",
+          "full_pdf_page": 213,
+          "name": "round20-hud-merged-low-health.png"
+        },
+        {
+          "atlas_number": 212,
+          "id": "S132",
+          "full_pdf_page": 214,
+          "name": "round20-hud-merged-normal.png"
+        },
+        {
+          "atlas_number": 213,
+          "id": "S133",
+          "full_pdf_page": 215,
+          "name": "round20-hud-merged-reloading.png"
+        },
+        {
+          "atlas_number": 214,
+          "id": "S134",
+          "full_pdf_page": 216,
+          "name": "round20-hud-merged-rifle.png"
+        }
+      ],
+      "acceptance_criteria": "延长第一人称手臂模型并修正相机/手榴弹持握枢轴与掩体前距，确保任何武器姿态下均不露出悬空断臂截面，且空手前臂不穿插截断进沙袋。"
+    },
+    {
+      "issue_id": "G-P1-06",
+      "severity": "P1",
+      "category": "hand_and_weapon_grip",
+      "title": "左手持手榴弹与右手持毛瑟手枪严重重叠穿模，及手榴弹用尽态仍显示手持完整手榴弹模型",
+      "evidence": "（1）在 #121 (S040, p.123) 与 #122 (S041, p.124) 中，左手握持的木柄手榴弹与右手毛瑟手枪完全重叠穿插，木柄直接穿切枪身；（2）在 #192 (S036, p.194) 中，HUD 明确提示“00 / 备用 0 / 投掷物用尽”，但右手仍显示握持一枚完整木柄手榴弹模型。",
+      "affected_count": 3,
+      "affected_frames": [
+        {
+          "atlas_number": 121,
+          "id": "S040",
+          "full_pdf_page": 123,
+          "name": "left-grenade-arc.png"
+        },
+        {
+          "atlas_number": 122,
+          "id": "S041",
+          "full_pdf_page": 124,
+          "name": "left-grenade-held-right-pistol.png"
+        },
+        {
+          "atlas_number": 192,
+          "id": "S036",
+          "full_pdf_page": 194,
+          "name": "hud-r18-reticle-off-grenade-empty.png"
+        }
+      ],
+      "acceptance_criteria": "拉大左右手默认/测试持械水平间距以彻底消除双持手雷与手枪穿模；当手榴弹库存归零时隐藏手持手榴弹模型或自动切回主武器。"
+    },
+    {
+      "issue_id": "G-P1-07",
+      "severity": "P1",
+      "category": "hand_and_weapon_grip",
+      "title": "马克沁二四式重机枪双手握持脱节，左手悬空脱离握把、右手仅微露指尖",
+      "evidence": "在 #15 (S223, p.17) 马克沁二四式重机枪展示中，双木握把均未见正常握持——左手脱离左握把悬空在左下方，右握把仅露出极少指尖。",
+      "affected_count": 1,
+      "affected_frames": [
+        {
+          "atlas_number": 15,
+          "id": "S223",
+          "full_pdf_page": 17,
+          "name": "weapon-HeavyGun.png"
+        }
+      ],
+      "acceptance_criteria": "校准重机枪左右手握持挂点与手指包握姿势，确保双手完整贴合双木握把无悬空或穿模。"
+    },
+    {
+      "issue_id": "G-P1-08",
+      "severity": "P1",
+      "category": "hand_and_weapon_grip",
+      "title": "浪人角色持刀手部绑定缺陷：五指完全张开未握柄、刀身悬浮穿腕或左手直接抓握钢制刀刃",
+      "evidence": "保留浪人角色设定前提下，其武器握持绑定存在明显错误：#18 (S065, p.20) 挥刀时左手直接抓握并穿透金属刀身中段、右手虚贴刀尾；#157 (S064, p.159)、#158 (S066, p.160)、#171 (S079, p.173)、#175 (S092, p.177) 接近/蓄势/奔跑姿态下浪人右手五指完全摊开未握合，武士刀柄悬浮贴附或横向贯穿手腕/掌心。",
+      "affected_count": 5,
+      "affected_frames": [
+        {
+          "atlas_number": 18,
+          "id": "S065",
+          "full_pdf_page": 20,
+          "name": "r20-blade-slash.png"
+        },
+        {
+          "atlas_number": 157,
+          "id": "S064",
+          "full_pdf_page": 159,
+          "name": "r20-blade-approach.png"
+        },
+        {
+          "atlas_number": 158,
+          "id": "S066",
+          "full_pdf_page": 160,
+          "name": "r20-blade-windup.png"
+        },
+        {
+          "atlas_number": 171,
+          "id": "S079",
+          "full_pdf_page": 173,
+          "name": "r20-moto-seq-3-others.png"
+        },
+        {
+          "atlas_number": 175,
+          "id": "S092",
+          "full_pdf_page": 177,
+          "name": "r20-vehicle-car-after.png"
+        }
+      ],
+      "acceptance_criteria": "保留浪人角色与武士刀，但修复其手部握拳骨骼曲线与武器挂点，确保单/双手均稳固握于刀柄（柄卷）位置，不抓刀刃、不开掌悬空穿腕。"
+    },
+    {
+      "issue_id": "G-P1-09",
+      "severity": "P1",
+      "category": "pose_and_proportion",
+      "title": "敌兵下蹲与军官跪姿存在严重蒙皮网格畸变（大腿/衣摆压扁拉尖、灰色三角拖曳至地、裆部露白）",
+      "evidence": "（1）在 #159 (S067, p.161) 与 #162 (S070, p.164) 中，日军士兵下蹲时大腿与军装下摆被严重压扁拉扯成锯齿状尖角，同时裆部穿出白色内衬网格；（2）在 #73 (S195, p.75) 中，跪姿军官大衣后腰处拉出一片明显的灰色三角形蒙皮畸变直拖地面。",
+      "affected_count": 3,
+      "affected_frames": [
+        {
+          "atlas_number": 73,
+          "id": "S195",
+          "full_pdf_page": 75,
+          "name": "route-13-2.png"
+        },
+        {
+          "atlas_number": 159,
+          "id": "S067",
+          "full_pdf_page": 161,
+          "name": "r20-crouch-deck-crouching.png"
+        },
+        {
+          "atlas_number": 162,
+          "id": "S070",
+          "full_pdf_page": 164,
+          "name": "r20-crouch-ground-crouching.png"
+        }
+      ],
+      "acceptance_criteria": "重刷日军士兵下蹲动作与军官跪姿的髋部/大腿/大衣下摆蒙皮权重，消除锯齿压扁、拖地三角面与裆部露白穿模。"
+    },
+    {
+      "issue_id": "G-P1-10",
+      "severity": "P1",
+      "category": "scene_intersection_and_layout",
+      "title": "绿色复古轿车在多个街区场景中被骑楼木立柱/电线杆垂直贯穿车顶或车头，且木箱嵌入车身",
+      "evidence": "在 11 张街区/环视/特写原图中（#22, #89, #90, #92, #94, #95, #96, #101, #102, #118, #119），停放的绿色复古轿车被骑楼木柱或高大木电线杆从车顶/驾驶室/车头垂直贯穿，且路边木箱直接嵌入轿车翼子板或后轮车体。",
+      "affected_count": 11,
+      "affected_frames": [
+        {
+          "atlas_number": 22,
+          "id": "S126",
+          "full_pdf_page": 24,
+          "name": "round20-building-shikumen-grey-closeup.png"
+        },
+        {
+          "atlas_number": 89,
+          "id": "S008",
+          "full_pdf_page": 91,
+          "name": "bank-sample-view-180.png"
+        },
+        {
+          "atlas_number": 90,
+          "id": "S009",
+          "full_pdf_page": 92,
+          "name": "bank-sample-view-270.png"
+        },
+        {
+          "atlas_number": 92,
+          "id": "S011",
+          "full_pdf_page": 94,
+          "name": "chapter-0-view-180.png"
+        },
+        {
+          "atlas_number": 94,
+          "id": "S013",
+          "full_pdf_page": 96,
+          "name": "chapter-0-view-90.png"
+        },
+        {
+          "atlas_number": 95,
+          "id": "S014",
+          "full_pdf_page": 97,
+          "name": "chapter-1-view-180.png"
+        },
+        {
+          "atlas_number": 96,
+          "id": "S015",
+          "full_pdf_page": 98,
+          "name": "chapter-1-view-270.png"
+        },
+        {
+          "atlas_number": 101,
+          "id": "S020",
+          "full_pdf_page": 103,
+          "name": "chapter-3-view-180.png"
+        },
+        {
+          "atlas_number": 102,
+          "id": "S021",
+          "full_pdf_page": 104,
+          "name": "chapter-3-view-270.png"
+        },
+        {
+          "atlas_number": 118,
+          "id": "S215",
+          "full_pdf_page": 120,
+          "name": "street-1.png"
+        },
+        {
+          "atlas_number": 119,
+          "id": "S216",
+          "full_pdf_page": 121,
+          "name": "street-2.png"
+        }
+      ],
+      "acceptance_criteria": "调整各街区绿色复古轿车与周边木箱的摆放坐标，使车身完全避开骑楼立柱、电线杆与木箱碰撞体，四周留出合理间隙。"
+    },
+    {
+      "issue_id": "G-P1-11",
+      "severity": "P1",
+      "category": "scene_intersection_and_layout",
+      "title": "挎斗摩托车在三段实战序列中完全贯穿融合进深色大木箱；另见灯笼穿篷、电车脱轨顶门、空中浮板",
+      "evidence": "（1）在 #169 (S077, p.171)、#170 (S078, p.172)、#171 (S079, p.173) 整个摩托车行驶/骑手倒地序列中，三轮挎斗摩托完全穿插嵌入前景深色大木箱内部（而静态测试帧 #178 中无此碰撞，说明系行驶路径或木箱摆放冲突）；（2）#107 (S128, p.109) 右侧悬挂灯笼下半部被粉白遮阳篷顶面截切穿模；（3）#115 (S142, p.117) 电车完全脱离中央轨道斜停紧抵商铺门面并轻穿木掩体；（4）#46/#47 (S168/S169, p.48-49) 右上方多块看台遮阳棚板无支撑悬空漂浮。",
+      "affected_count": 7,
+      "affected_frames": [
+        {
+          "atlas_number": 46,
+          "id": "S168",
+          "full_pdf_page": 48,
+          "name": "route-06-3.png"
+        },
+        {
+          "atlas_number": 47,
+          "id": "S169",
+          "full_pdf_page": 49,
+          "name": "route-06-4.png"
+        },
+        {
+          "atlas_number": 107,
+          "id": "S128",
+          "full_pdf_page": 109,
+          "name": "round20-building-shikumen-red-closeup.png"
+        },
+        {
+          "atlas_number": 115,
+          "id": "S142",
+          "full_pdf_page": 117,
+          "name": "round20-v05-tram-stage12-closeup.png"
+        },
+        {
+          "atlas_number": 169,
+          "id": "S077",
+          "full_pdf_page": 171,
+          "name": "r20-moto-seq-1-riding.png"
+        },
+        {
+          "atlas_number": 170,
+          "id": "S078",
+          "full_pdf_page": 172,
+          "name": "r20-moto-seq-2-rider-dead.png"
+        },
+        {
+          "atlas_number": 171,
+          "id": "S079",
+          "full_pdf_page": 173,
+          "name": "r20-moto-seq-3-others.png"
+        }
+      ],
+      "acceptance_criteria": "修正摩托车行驶路径或移开路径上的深色大木箱；抬高灯笼挂点避开遮阳篷；将电车对齐回中央轨道；为看台遮阳棚补齐立柱或清理多余浮板。"
+    },
+    {
+      "issue_id": "G-P1-12",
+      "severity": "P1",
+      "category": "scope_reticle_hud",
+      "title": "手雷近眼危险提示渲染为贯穿全屏中轴的极粗纯红实心尖刺，缺乏手雷图标且阻挡中心视线",
+      "evidence": "在 #126 (S089, p.128) 及 #87 (S209, p.89) 中，近眼危险指示呈现为一条贯穿屏幕纵向中轴的极粗纯红实心垂直长条/尖刺，无任何手雷图形标识，严重割裂并遮挡中心瞄准视野。",
+      "affected_count": 2,
+      "affected_frames": [
+        {
+          "atlas_number": 87,
+          "id": "S209",
+          "full_pdf_page": 89,
+          "name": "route-16-4.png"
+        },
+        {
+          "atlas_number": 126,
+          "id": "S089",
+          "full_pdf_page": 128,
+          "name": "r20-v09-grenade-warning-near-eye.png"
+        }
+      ],
+      "acceptance_criteria": "改为紧凑的方向箭头 + 手雷危险图标（或柔和边缘脉冲提示），限制最大屏幕占比并禁止渲染贯穿中心准心的实心长条。"
+    },
+    {
+      "issue_id": "G-P1-13",
+      "severity": "P1",
+      "category": "model_and_material",
+      "title": "军官 45° 斜角菱形标记完全缺失；装甲车与九七式坦克“终结状态”缺乏战损残骸视觉反馈",
+      "evidence": "（1）#2 (S235, p.4) 6 米 45° 斜角机位下，军官头顶琥珀色菱形标记完全不可见，与 PDF 配文“查看菱形朝向与完整形状”直接矛盾；（2）#156 (S063, p.158 装甲车终结状态) 与 #172 (S085, p.174 坦克终结状态) 分别对照完好模型 #181 (S218) 与 #182 (S219)，车身外观几乎毫无焦黑、破损、冒烟或起火残骸差异，实战中难以判断载具是否已击毁。",
+      "affected_count": 3,
+      "affected_frames": [
+        {
+          "atlas_number": 2,
+          "id": "S235",
+          "full_pdf_page": 4,
+          "name": "02_officer_6m_oblique_45deg.png"
+        },
+        {
+          "atlas_number": 156,
+          "id": "S063",
+          "full_pdf_page": 158,
+          "name": "r20-armored-car-death.png"
+        },
+        {
+          "atlas_number": 172,
+          "id": "S085",
+          "full_pdf_page": 174,
+          "name": "r20-tank-death.png"
+        }
+      ],
+      "acceptance_criteria": "修复军官头顶标记在 45° 斜角下的双面/Billboard 朝向与裁剪问题；为装甲车与九七式坦克的终结状态添加明确的焦黑损毁贴图/残骸模型及持续浓烟或残火表现。"
+    },
+    {
+      "issue_id": "G-P2-01",
+      "severity": "P2",
+      "category": "hud_overlap",
+      "title": "主菜单/暂停/设置/结算弹窗左侧剧情预览图卡右缘被中央弹窗轻微遮压，且前景手枪/手部叠加弹窗左下角",
+      "evidence": "在 27 张菜单与转场演出原图中（#168, #183, #184, #186, #196-#208, #215-#218, #221-#225, #230, #236, #239），左侧浮空剧情预览图卡右侧边框普遍被中央弹窗轻微遮压；且在多数菜单测试态下前景双臂异常并拢于左下侧，手枪枪口与举起的空手叠加在弹窗左下角。另 #217/#236 淡入中段图卡可见对角线明暗分段感。",
+      "affected_count": 29,
+      "affected_frames": [
+        {
+          "atlas_number": 168,
+          "id": "S076",
+          "full_pdf_page": 170,
+          "name": "r20-hostage-shot-lost.png"
+        },
+        {
+          "atlas_number": 183,
+          "id": "S026",
+          "full_pdf_page": 185,
+          "name": "hud-Lost.png"
+        },
+        {
+          "atlas_number": 184,
+          "id": "S027",
+          "full_pdf_page": 186,
+          "name": "hud-Paused.png"
+        },
+        {
+          "atlas_number": 186,
+          "id": "S029",
+          "full_pdf_page": 188,
+          "name": "hud-Ready.png"
+        },
+        {
+          "atlas_number": 196,
+          "id": "S042",
+          "full_pdf_page": 198,
+          "name": "menu-a-confirm-new.png"
+        },
+        {
+          "atlas_number": 197,
+          "id": "S043",
+          "full_pdf_page": 199,
+          "name": "menu-a-confirm-switch.png"
+        },
+        {
+          "atlas_number": 198,
+          "id": "S044",
+          "full_pdf_page": 200,
+          "name": "menu-a-controls.png"
+        },
+        {
+          "atlas_number": 199,
+          "id": "S045",
+          "full_pdf_page": 201,
+          "name": "menu-a-home-continue.png"
+        },
+        {
+          "atlas_number": 200,
+          "id": "S046",
+          "full_pdf_page": 202,
+          "name": "menu-a-home-new.png"
+        },
+        {
+          "atlas_number": 201,
+          "id": "S047",
+          "full_pdf_page": 203,
+          "name": "menu-a-missions.png"
+        },
+        {
+          "atlas_number": 202,
+          "id": "S048",
+          "full_pdf_page": 204,
+          "name": "menu-a-pause-assist.png"
+        },
+        {
+          "atlas_number": 203,
+          "id": "S049",
+          "full_pdf_page": 205,
+          "name": "menu-a-pause-home.png"
+        },
+        {
+          "atlas_number": 204,
+          "id": "S050",
+          "full_pdf_page": 206,
+          "name": "menu-a-pause-safety.png"
+        },
+        {
+          "atlas_number": 205,
+          "id": "S051",
+          "full_pdf_page": 207,
+          "name": "menu-a-settings.png"
+        },
+        {
+          "atlas_number": 206,
+          "id": "S052",
+          "full_pdf_page": 208,
+          "name": "menu-occ-before.png"
+        },
+        {
+          "atlas_number": 207,
+          "id": "S053",
+          "full_pdf_page": 209,
+          "name": "menu-occ-restored.png"
+        },
+        {
+          "atlas_number": 208,
+          "id": "S054",
+          "full_pdf_page": 210,
+          "name": "menu-occ-runtime.png"
+        },
+        {
+          "atlas_number": 215,
+          "id": "S144",
+          "full_pdf_page": 217,
+          "name": "round20-v08-safety-missing-hud.png"
+        },
+        {
+          "atlas_number": 216,
+          "id": "S145",
+          "full_pdf_page": 218,
+          "name": "round20-v08-safety-recovered-hud.png"
+        },
+        {
+          "atlas_number": 217,
+          "id": "S001",
+          "full_pdf_page": 219,
+          "name": "anim-menu-pause-mid.png"
+        },
+        {
+          "atlas_number": 218,
+          "id": "S002",
+          "full_pdf_page": 220,
+          "name": "anim-menu-pause-settled.png"
+        },
+        {
+          "atlas_number": 221,
+          "id": "S005",
+          "full_pdf_page": 223,
+          "name": "anim-won-mid.png"
+        },
+        {
+          "atlas_number": 222,
+          "id": "S006",
+          "full_pdf_page": 224,
+          "name": "anim-won-settled.png"
+        },
+        {
+          "atlas_number": 223,
+          "id": "S055",
+          "full_pdf_page": 225,
+          "name": "quit-hold-paused-cancel.png"
+        },
+        {
+          "atlas_number": 224,
+          "id": "S056",
+          "full_pdf_page": 226,
+          "name": "quit-hold-paused-early.png"
+        },
+        {
+          "atlas_number": 225,
+          "id": "S057",
+          "full_pdf_page": 227,
+          "name": "quit-hold-paused-mid.png"
+        },
+        {
+          "atlas_number": 230,
+          "id": "S062",
+          "full_pdf_page": 232,
+          "name": "quit-hold-ready.png"
+        },
+        {
+          "atlas_number": 236,
+          "id": "S229",
+          "full_pdf_page": 238,
+          "name": "weapon-pause-mid.png"
+        },
+        {
+          "atlas_number": 239,
+          "id": "S232",
+          "full_pdf_page": 241,
+          "name": "weapon-pause-settled.png"
+        }
+      ],
+      "acceptance_criteria": "将左侧剧情预览图卡适当左移留出间距，菜单弹出时降低或隐藏前景武器/手部渲染层级以避免叠加弹窗底角。"
+    },
+    {
+      "issue_id": "G-P2-02",
+      "severity": "P2",
+      "category": "copy_mismatch",
+      "title": "多处剧情/状态文案与实际画面场景、角色性别或测试状态不一致",
+      "evidence": "（1）“车停在夜街”配晴朗蓝天白云白天街道（#19, #105, #185, #219, #220, #226-#229）；（2）“女子/她”文案对应男性风衣平民模型（#26, #28）；（3）“司令部池边：沿池岸”画面为无水池石板广场（#80, #211, #212）；（4）终章结算弹窗顶部显示“第 1 章 / 任务 01/16 · 牛刀小试”（#14, #221, #222）；（5）#138 显示“枪口受阻”同时正在发射清晰黄色曳光弹；（6）#229 标称“长按返回首页：战斗 / 正常”却仍残留约 58% 进度的长按返回条；（7）#44/#87 存在行首标点孤行排版。",
+      "affected_count": 20,
+      "affected_frames": [
+        {
+          "atlas_number": 14,
+          "id": "S030",
+          "full_pdf_page": 16,
+          "name": "hud-Won.png"
+        },
+        {
+          "atlas_number": 19,
+          "id": "S146",
+          "full_pdf_page": 21,
+          "name": "route-01-1.png"
+        },
+        {
+          "atlas_number": 26,
+          "id": "S148",
+          "full_pdf_page": 28,
+          "name": "route-01-3.png"
+        },
+        {
+          "atlas_number": 28,
+          "id": "S150",
+          "full_pdf_page": 30,
+          "name": "route-02-1.png"
+        },
+        {
+          "atlas_number": 44,
+          "id": "S166",
+          "full_pdf_page": 46,
+          "name": "route-06-1.png"
+        },
+        {
+          "atlas_number": 80,
+          "id": "S202",
+          "full_pdf_page": 82,
+          "name": "route-15-1.png"
+        },
+        {
+          "atlas_number": 87,
+          "id": "S209",
+          "full_pdf_page": 89,
+          "name": "route-16-4.png"
+        },
+        {
+          "atlas_number": 105,
+          "id": "S025",
+          "full_pdf_page": 107,
+          "name": "huangpu-explosion.png"
+        },
+        {
+          "atlas_number": 138,
+          "id": "S116",
+          "full_pdf_page": 140,
+          "name": "reticle-hit.png"
+        },
+        {
+          "atlas_number": 185,
+          "id": "S028",
+          "full_pdf_page": 187,
+          "name": "hud-Playing.png"
+        },
+        {
+          "atlas_number": 211,
+          "id": "S131",
+          "full_pdf_page": 213,
+          "name": "round20-hud-merged-low-health.png"
+        },
+        {
+          "atlas_number": 212,
+          "id": "S132",
+          "full_pdf_page": 214,
+          "name": "round20-hud-merged-normal.png"
+        },
+        {
+          "atlas_number": 219,
+          "id": "S003",
+          "full_pdf_page": 221,
+          "name": "anim-route-blink-clear.png"
+        },
+        {
+          "atlas_number": 220,
+          "id": "S004",
+          "full_pdf_page": 222,
+          "name": "anim-route-blink-mid.png"
+        },
+        {
+          "atlas_number": 221,
+          "id": "S005",
+          "full_pdf_page": 223,
+          "name": "anim-won-mid.png"
+        },
+        {
+          "atlas_number": 222,
+          "id": "S006",
+          "full_pdf_page": 224,
+          "name": "anim-won-settled.png"
+        },
+        {
+          "atlas_number": 226,
+          "id": "S058",
+          "full_pdf_page": 228,
+          "name": "quit-hold-playing-cancel.png"
+        },
+        {
+          "atlas_number": 227,
+          "id": "S059",
+          "full_pdf_page": 229,
+          "name": "quit-hold-playing-early.png"
+        },
+        {
+          "atlas_number": 228,
+          "id": "S060",
+          "full_pdf_page": 230,
+          "name": "quit-hold-playing-mid.png"
+        },
+        {
+          "atlas_number": 229,
+          "id": "S061",
+          "full_pdf_page": 231,
+          "name": "quit-hold-playing-normal.png"
+        }
+      ],
+      "acceptance_criteria": "逐条校对剧情提示文本与实际光照/场景地标/NPC性别匹配度，修正行首孤标点；确认终章结算、枪口受阻与正常战斗态状态机无脏数据残留。"
+    },
+    {
+      "issue_id": "G-P2-03",
+      "severity": "P2",
+      "category": "model_and_material",
+      "title": "站立态日军士兵裆部轻微白色内衬穿模外露",
+      "evidence": "在 #160, #161, #163, #164, #165 等士兵站立近景/对比图中，站立态军裤裆部仍可见一小块白色内衬网格穿出，虽不如蹲姿畸变严重但近距离较明显。",
+      "affected_count": 5,
+      "affected_frames": [
+        {
+          "atlas_number": 160,
+          "id": "S068",
+          "full_pdf_page": 162,
+          "name": "r20-crouch-deck-restored.png"
+        },
+        {
+          "atlas_number": 161,
+          "id": "S069",
+          "full_pdf_page": 163,
+          "name": "r20-crouch-deck-standing.png"
+        },
+        {
+          "atlas_number": 163,
+          "id": "S071",
+          "full_pdf_page": 165,
+          "name": "r20-crouch-ground-restored.png"
+        },
+        {
+          "atlas_number": 164,
+          "id": "S072",
+          "full_pdf_page": 166,
+          "name": "r20-crouch-ground-standing.png"
+        },
+        {
+          "atlas_number": 165,
+          "id": "S073",
+          "full_pdf_page": 167,
+          "name": "r20-deck-position-a.png"
+        }
+      ],
+      "acceptance_criteria": "清理站立态军装裆部内层冗余面片或统一底色材质，确保站立与移动时无白色穿模点。"
+    },
+    {
+      "issue_id": "G-P2-04",
+      "severity": "P2",
+      "category": "vfx_polish",
+      "title": "低血量/受击屏幕红色警示为内缩生硬无羽化竖条；枪口焰呈扁平 2D 黄色星形贴片",
+      "evidence": "（1）在 #171 (S079) 与 #211 (S131) 中，低血量/受击红边呈现为距离屏幕左右边界略微内缩的两条硬边无羽化红色竖条，缺乏自然径向渐变暗角；（2）在 #122, #138, #154 中，开火枪口焰为较扁平的 2D 黄色星形贴片，体积感偏弱。",
+      "affected_count": 5,
+      "affected_frames": [
+        {
+          "atlas_number": 122,
+          "id": "S041",
+          "full_pdf_page": 124,
+          "name": "left-grenade-held-right-pistol.png"
+        },
+        {
+          "atlas_number": 138,
+          "id": "S116",
+          "full_pdf_page": 140,
+          "name": "reticle-hit.png"
+        },
+        {
+          "atlas_number": 154,
+          "id": "S233",
+          "full_pdf_page": 156,
+          "name": "weapon-tracer.png"
+        },
+        {
+          "atlas_number": 171,
+          "id": "S079",
+          "full_pdf_page": 173,
+          "name": "r20-moto-seq-3-others.png"
+        },
+        {
+          "atlas_number": 211,
+          "id": "S131",
+          "full_pdf_page": 213,
+          "name": "round20-hud-merged-low-health.png"
+        }
+      ],
+      "acceptance_criteria": "将受击/低血量提示改为贴合视口四周的柔和径向羽化暗角；为枪口焰增加多面片交叉体积感与柔和辉光。"
+    },
+    {
+      "issue_id": "G-P2-05",
+      "severity": "P2",
+      "category": "environment_material",
+      "title": "银行及室内大厅高窗为平涂浅灰矩形块且中式灯笼与西式吊灯混搭；远景存在纯色墙块与墙底漏空缝",
+      "evidence": "（1）银行/室内大厅（#32-#35, #54, #70, #112, #183, #187-#201, #205-#208 等）上方高窗为无窗格/反光的平涂浅灰块，天花板中式纸灯笼与西式吊灯并存；（2）部分外景远端存在无纹理纯灰/纯米色大墙块（#97, #99, #173, #174, #176）及远景砖墙底部与地面接缝处露出连续亮浅蓝/白色天空盒漏缝（#95, #179, #180）；（3）#181 背景路边电线杆穿插木箱。",
+      "affected_count": 15,
+      "affected_frames": [
+        {
+          "atlas_number": 32,
+          "id": "S154",
+          "full_pdf_page": 34,
+          "name": "route-03-1.png"
+        },
+        {
+          "atlas_number": 33,
+          "id": "S155",
+          "full_pdf_page": 35,
+          "name": "route-03-2.png"
+        },
+        {
+          "atlas_number": 34,
+          "id": "S156",
+          "full_pdf_page": 36,
+          "name": "route-03-3.png"
+        },
+        {
+          "atlas_number": 35,
+          "id": "S157",
+          "full_pdf_page": 37,
+          "name": "route-03-4.png"
+        },
+        {
+          "atlas_number": 54,
+          "id": "S176",
+          "full_pdf_page": 56,
+          "name": "route-08-3.png"
+        },
+        {
+          "atlas_number": 70,
+          "id": "S192",
+          "full_pdf_page": 72,
+          "name": "route-12-3.png"
+        },
+        {
+          "atlas_number": 95,
+          "id": "S014",
+          "full_pdf_page": 97,
+          "name": "chapter-1-view-180.png"
+        },
+        {
+          "atlas_number": 97,
+          "id": "S016",
+          "full_pdf_page": 99,
+          "name": "chapter-1-view-90.png"
+        },
+        {
+          "atlas_number": 99,
+          "id": "S018",
+          "full_pdf_page": 101,
+          "name": "chapter-2-view-270.png"
+        },
+        {
+          "atlas_number": 112,
+          "id": "S139",
+          "full_pdf_page": 114,
+          "name": "round20-v04-indoor-lantern-closeup.png"
+        },
+        {
+          "atlas_number": 173,
+          "id": "S090",
+          "full_pdf_page": 175,
+          "name": "r20-vehicle-boat-after.png"
+        },
+        {
+          "atlas_number": 174,
+          "id": "S091",
+          "full_pdf_page": 176,
+          "name": "r20-vehicle-boat-before.png"
+        },
+        {
+          "atlas_number": 176,
+          "id": "S093",
+          "full_pdf_page": 178,
+          "name": "r20-vehicle-car-before.png"
+        },
+        {
+          "atlas_number": 179,
+          "id": "S096",
+          "full_pdf_page": 181,
+          "name": "r20-vehicle-truck-after.png"
+        },
+        {
+          "atlas_number": 180,
+          "id": "S097",
+          "full_pdf_page": 182,
+          "name": "r20-vehicle-truck-before.png"
+        },
+        {
+          "atlas_number": 181,
+          "id": "S218",
+          "full_pdf_page": 183,
+          "name": "vehicle-armored-car.png"
+        }
+      ],
+      "acceptance_criteria": "为室内高窗补充窗格/玻璃质感贴图；压低远景砖墙底部嵌入地面消除天空盒漏缝；为远景纯色封堵墙增加砖石纹理细节并移开 #181 穿杆木箱。"
+    },
+    {
+      "issue_id": "G-P2-06",
+      "severity": "P2",
+      "category": "hud_readability",
+      "title": "“手雷 00 / 已用尽”深红字配灰底对比度偏低；部分载具破坏后测试帧左侧露出裁切枪管",
+      "evidence": "（1）在 #188 (S032) 与 #189 (S033) 中，左下“手雷 00 / 已用尽 · 举手弹雷”采用深红字体叠在半透明灰底上，快速战斗时对比度偏低；（2）在 #173, #175, #177 载具破坏后展示图中，最左侧边缘露出被裁切的黑色手枪枪管（#173 另露残缺“04”卡）。",
+      "affected_count": 5,
+      "affected_frames": [
+        {
+          "atlas_number": 173,
+          "id": "S090",
+          "full_pdf_page": 175,
+          "name": "r20-vehicle-boat-after.png"
+        },
+        {
+          "atlas_number": 175,
+          "id": "S092",
+          "full_pdf_page": 177,
+          "name": "r20-vehicle-car-after.png"
+        },
+        {
+          "atlas_number": 177,
+          "id": "S094",
+          "full_pdf_page": 179,
+          "name": "r20-vehicle-motorbike-after.png"
+        },
+        {
+          "atlas_number": 188,
+          "id": "S032",
+          "full_pdf_page": 190,
+          "name": "hud-r18-left-grenade-zero.png"
+        },
+        {
+          "atlas_number": 189,
+          "id": "S033",
+          "full_pdf_page": 191,
+          "name": "hud-r18-reticle-off-camera-winding.png"
+        }
+      ],
+      "acceptance_criteria": "提高零手雷提示字体的明度/饱和度（如亮红/橙红配深底）；纯场景/载具验收取景时隐藏第一人称边缘裁切枪管。"
+    }
+  ],
+  "runtime_verification_checklist": [
+    {
+      "id": "RT-01",
+      "area": "PICO 4 Ultra 真机双目渲染与性能",
+      "items": [
+        "全部 239 张原图均为 Unity 桌面单眼 1280×720 取景，需在 PICO 4 Ultra 真机上实测双目视差、IPD 舒适度、文字锐度与稳定帧率（72/90Hz）。",
+        "实机验证狙击镜开镜（#17, #123）修复后在双目视差下无重影、无掉帧，且拉近瞄准流畅。"
+      ]
+    },
+    {
+      "id": "RT-02",
+      "area": "双柄追踪、安全提示与防误触",
+      "items": [
+        "实机验证头显/手柄追踪丢失与恢复流程（#204, #215, #216）：确认遮挡摄像头后即时暂停并锁定输入，恢复后须松开所有按键才允许继续。",
+        "实机验证近掩体探头/贴墙呼出菜单（#206-#208）时菜单不会穿入掩体或被遮挡。",
+        "实机验证长按 B/Y 1.2 秒返回主菜单（#223-#230）在战斗/暂停态下的进度增长、中途松手取消与不残留进度条。"
+      ]
+    },
+    {
+      "id": "RT-03",
+      "area": "武器手感、装填、暂停与物理判定",
+      "items": [
+        "实机验证全部 7 类武器射击后坐力、左手靠护木稳枪、左扳机装填、相机 0.9 秒过片（#189）及装填中途暂停恢复（#235-#239）不丢进度。",
+        "实机验证左手握把抓雷、举手抛掷弧线与盾反判定（#121-#122），以及手雷归零时的空手/自动切枪反馈（#188, #192）。",
+        "实机验证手枪/步枪“枪口受阻”判定逻辑与曳光弹开火状态是否一致（#138）。"
+      ]
+    },
+    {
+      "id": "RT-04",
+      "area": "AI 行为、命中反馈与载具破坏过程",
+      "items": [
+        "实机验证军官识别标记（#2）、士兵下蹲起身过渡、浪人冲锋挥刀与忍者的动态碰撞箱及受击硬直。",
+        "实机验证鱼雷艇、轿车、摩托车、卡车、装甲车与九七式坦克的完整受击冒烟→爆炸→残骸/清除过渡动画与音效（#156, #172-#182），避免瞬间消失或无损毁反馈。"
+      ]
+    },
+    {
+      "id": "RT-05",
+      "area": "转场防晕动与完整战役生命周期",
+      "items": [
+        "实机验证路线切换眨眼暗化转场（#219-#220）的黑屏时长与朝向对齐是否引起晕动。",
+        "实机验证通关第 16 关进入终章结算（#14, #221-#222）时章节编号、解锁数（16/16）、分数滚动与存档持久化均正确。"
+      ]
+    }
+  ]
+}

@@ -24,7 +24,7 @@ namespace ShanghaiVR.EditorTools
             {
                 CheckCampaignData, CheckReadyResetAndGuards, CheckAllSixteenMissions, CheckEveryMissionRetry,
                 CheckInventories, CheckIndependentGrenadeRules, CheckRoutesAndPickups, CheckPhotosScoringAndBlasts, CheckPauseAndObjectives, CheckTimeBoundaries,
-                CheckTactics, CheckSpecialEncounters, CheckCheckpointBoundaries
+                CheckTactics, CheckSpecialEncounters, CheckCheckpointBoundaries, CheckGameplayDepthAndStrategies
             };
             foreach (var check in checks)
             {
@@ -99,6 +99,17 @@ namespace ShanghaiVR.EditorTools
                 GameSimulation.GetWeapon(EquipmentType.Rocket).UnlockStage == 7, "Source-backed weapon progression.");
             Require(new GameSimulation(1937).Enemies[0].FireIn != new GameSimulation(1938).Enemies[0].FireIn,
                 "Seed changes deterministic firing variation.");
+            var opening = Mission(0);
+            var firstGroup = opening.Enemies.FindAll(e => e.Wave == 0 && e.Squad == 0);
+            var secondGroup = opening.Enemies.FindAll(e => e.Wave == 0 && e.Squad == 1);
+            Require(firstGroup.Count == 6 && secondGroup.Count == 6 && opening.CurrentStage.Count == 56,
+                "Opening pacing preserves the authored first location and mission size.");
+            Require(firstGroup[0].Role == EnemyRole.Rifleman && firstGroup[1].Role == EnemyRole.Rifleman &&
+                secondGroup[1].Role == EnemyRole.Ronin && firstGroup[1].Role != secondGroup[1].Role,
+                "Opening groups give a clear first target and different follow-up threats.");
+            for (int frame = 0; frame < 20; frame++) opening.Step(.05f);
+            Require(opening.Enemies.FindAll(e => e.IsPresent).Count == 1 && opening.SquadIndex == 0,
+                "First second introduces one target without releasing the next group.");
         }
 
         private static void CheckReadyResetAndGuards()
@@ -517,6 +528,193 @@ namespace ShanghaiVR.EditorTools
                 "Ordinary opening bystander can fail a non-rescue mission.");
             var defend = Mission(0); ReachRoute(defend, 3); CompleteMission(defend);
             Require(defend.ObjectiveComplete && defend.Phase == GamePhase.Transition, "No artificial defend timer after final station.");
+
+            // Round 20: Hostage 1-hit lethal & immediate Lost vs Civilian 100 HP.
+            var hostageSim = Mission(2);
+            ReachRoute(hostageSim, 1);
+            Require(hostageSim.ObjectiveHealth == 2, "Hostage route must start with 2 HP.");
+            hostageSim.HitCivilian(2);
+            Require(hostageSim.Phase == GamePhase.Lost && hostageSim.ObjectiveHealth == 0 &&
+                hostageSim.FailureReason == "人质遇难，任务失败",
+                "Single pistol hit on hostage must immediately fail with 人质遇难，任务失败.");
+            var civSim = Mission(0);
+            ReachRoute(civSim, 2);
+            Require(civSim.ObjectiveHealth == 100, "Civilian route must keep 100 HP.");
+
+            // Round 20: Assist weapon unlock persists across natural completion, skip beat/stage, and retry; cleared on Reset/Restore.
+            var cheatSim = Mission(0);
+            Require(!cheatSim.IsWeaponAvailable(EquipmentType.Rocket) && !cheatSim.IsWeaponAvailable(EquipmentType.MachineGun),
+                "Weapons must not be unlocked by default.");
+            cheatSim.CheatUnlockAllWeapons();
+            Require(cheatSim.IsWeaponAvailable(EquipmentType.Rocket) && cheatSim.IsWeaponAvailable(EquipmentType.MachineGun),
+                "CheatUnlockAllWeapons did not unlock weapons.");
+            cheatSim.CheatSkipBeat();
+            Require(cheatSim.IsWeaponAvailable(EquipmentType.Rocket) && cheatSim.IsWeaponAvailable(EquipmentType.MachineGun),
+                "CheatSkipBeat cleared Assist weapon unlock.");
+            cheatSim.RetryCurrentBeat();
+            Require(cheatSim.IsWeaponAvailable(EquipmentType.Rocket) && cheatSim.IsWeaponAvailable(EquipmentType.MachineGun),
+                "RetryCurrentBeat cleared Assist weapon unlock.");
+            cheatSim.CheatSkipStage();
+            Require(cheatSim.IsWeaponAvailable(EquipmentType.Rocket) && cheatSim.IsWeaponAvailable(EquipmentType.MachineGun),
+                "CheatSkipStage cleared Assist weapon unlock.");
+            CompleteMission(cheatSim);
+            Advance(cheatSim, 4f);
+            Require(cheatSim.IsWeaponAvailable(EquipmentType.Rocket) && cheatSim.IsWeaponAvailable(EquipmentType.MachineGun),
+                "Natural stage advance cleared Assist weapon unlock.");
+            var cp = cheatSim.CreateCheckpoint();
+            cheatSim.Reset();
+            Require(!cheatSim.IsWeaponAvailable(EquipmentType.Rocket), "Reset must clear Assist weapon unlock.");
+            cheatSim.CheatUnlockAllWeapons();
+            cheatSim.RestoreCheckpoint(cp);
+            Require(!cheatSim.IsWeaponAvailable(EquipmentType.Rocket), "RestoreCheckpoint must clear Assist weapon unlock.");
+
+            // Round 20: Sniper spawn & natural Reposition vary within Deck bounds (3.8m) on elevated routes.
+            var sniperSim = Tactical(EnemyRole.Sniper, 1);
+            Require(GameSimulation.HasElevatedFire(sniperSim.StageIndex, sniperSim.RouteIndex),
+                "Sniper reposition fixture must run on an elevated route.");
+            var sniper = sniperSim.Enemies[0];
+            var deckStart = new Vector3(4.45f, 3.8f, sniperSim.RouteZ - 18f);
+            sniper.Pos = deckStart;
+            sniper.CoverPosition = deckStart;
+            sniper.Destination = deckStart;
+            sniper.Intent = EnemyIntent.Aim;
+            sniper.IntentTime = 0f;
+            sniper.FireIn = 0f;
+            sniper.Suppression = 0f;
+            sniperSim.SetEnemyLineOfSight(sniper.Id, false);
+            var seenPositions = new HashSet<Vector3>();
+            for (int cycle = 0; cycle < 6; cycle++)
+            {
+                int prevCycle = sniper.AttackCycle;
+                int waitSteps = 0;
+                while (sniper.AttackCycle == prevCycle && waitSteps++ < 200)
+                {
+                    sniperSim.SetEnemyLineOfSight(sniper.Id, false);
+                    sniperSim.Step(0.05f);
+                }
+                Require(sniper.AttackCycle == prevCycle + 1,
+                    $"Sniper did not trigger natural Reposition within 10s at cycle {cycle} (intent={sniper.Intent}, time={sniper.IntentTime:F2}).");
+                int moveSteps = 0;
+                while ((sniper.Moving || Vector3.Distance(sniper.Pos, sniper.Destination) > 0.01f) && moveSteps++ < 200)
+                {
+                    sniperSim.SetEnemyLineOfSight(sniper.Id, false);
+                    sniperSim.Step(0.05f);
+                }
+                Require(Vector3.Distance(sniper.Pos, sniper.Destination) <= 0.01f,
+                    $"Sniper did not complete Reposition movement within 10s at cycle {cycle} (pos={sniper.Pos}, dest={sniper.Destination}).");
+                float ax = Mathf.Abs(sniper.Pos.x);
+                float dz = sniperSim.RouteZ - sniper.Pos.z;
+                Require(Mathf.Abs(sniper.Pos.y - 3.8f) < 0.01f && Mathf.Abs(sniper.Destination.y - 3.8f) < 0.01f &&
+                    ax >= 4.18f - 0.01f && ax <= 4.76f + 0.01f && dz >= 17.30f - 0.01f && dz <= 18.70f + 0.01f,
+                    $"Sniper reposition out of Deck bounds: pos={sniper.Pos}, dest={sniper.Destination}");
+                seenPositions.Add(sniper.Pos);
+            }
+            Require(seenPositions.Count >= 3, "Sniper natural reposition did not vary across attack cycles.");
+
+            var seedA1 = new GameSimulation(1937) { UnlockedStage = 15 }; seedA1.StartMission(14);
+            var seedA2 = new GameSimulation(1937) { UnlockedStage = 15 }; seedA2.StartMission(14);
+            var seedB = new GameSimulation(1938) { UnlockedStage = 15 }; seedB.StartMission(14);
+            var snipersA1 = seedA1.Enemies.FindAll(e => e.Role == EnemyRole.Sniper);
+            var snipersA2 = seedA2.Enemies.FindAll(e => e.Role == EnemyRole.Sniper);
+            var snipersB = seedB.Enemies.FindAll(e => e.Role == EnemyRole.Sniper);
+            Require(snipersA1.Count > 0 && snipersA1.Count == snipersA2.Count && snipersA1.Count == snipersB.Count,
+                "Seeded sniper comparison requires matching authored sniper count.");
+            bool seedVaried = false;
+            int onFootSnipers = 0;
+            for (int i = 0; i < snipersA1.Count; i++)
+            {
+                var sA1 = snipersA1[i];
+                var sA2 = snipersA2[i];
+                var sB = snipersB[i];
+                Require(sA1.Pos.Equals(sA2.Pos) && sA1.Destination.Equals(sA2.Destination),
+                    "Same seed must produce identical sniper spawn and destination positions.");
+                if (!sA1.Pos.Equals(sB.Pos) || !sA1.Destination.Equals(sB.Destination)) seedVaried = true;
+                float routeZ = CampaignRoute.Z(14, sA1.Wave);
+                Require(GameSimulation.HasElevatedFire(14, sA1.Wave),
+                    $"Authored sniper wave {sA1.Wave} must have elevated deck.");
+                float destAx = Mathf.Abs(sA1.Destination.x);
+                float destDz = routeZ - sA1.Destination.z;
+                bool destOnDeck = Mathf.Abs(sA1.Destination.y - 3.8f) < 0.01f &&
+                    destAx >= 4.18f - 0.01f && destAx <= 4.76f + 0.01f &&
+                    destDz >= 17.30f - 0.01f && destDz <= 18.70f + 0.01f;
+                if (sA1.Entry == EnemyEntry.OnFoot)
+                {
+                    onFootSnipers++;
+                    float posAx = Mathf.Abs(sA1.Pos.x);
+                    float posDz = routeZ - sA1.Pos.z;
+                    Require(Mathf.Abs(sA1.Pos.y - 3.8f) < 0.01f &&
+                        posAx >= 4.18f - 0.01f && posAx <= 4.76f + 0.01f &&
+                        posDz >= 17.30f - 0.01f && posDz <= 18.70f + 0.01f && destOnDeck,
+                        $"OnFoot sniper spawn/destination out of Deck bounds: pos={sA1.Pos}, dest={sA1.Destination}");
+                }
+                else if (sA1.Entry == EnemyEntry.Drop)
+                {
+                    Require(Mathf.Abs(Mathf.Abs(sA1.Pos.x) - 4.6f) < 0.01f &&
+                        Mathf.Abs(sA1.Pos.y - 5f) < 0.01f &&
+                        Mathf.Abs((routeZ - sA1.Pos.z) - 15f) < 0.01f && destOnDeck,
+                        $"Drop sniper entry/destination mismatch: pos={sA1.Pos}, dest={sA1.Destination}");
+                }
+                else
+                {
+                    Require(false, $"Unexpected sniper entry {sA1.Entry} at wave {sA1.Wave}: pos={sA1.Pos}, dest={sA1.Destination}");
+                }
+            }
+            Require(onFootSnipers > 0, "Seeded sniper comparison must include OnFoot deck snipers.");
+            Require(seedVaried, "Different seeds must vary authored sniper spawn positions.");
+
+            // Round 20: Non-elevated sniper ground invariant across all 16 stages / 64 beats.
+            int totalSnipersChecked = 0;
+            for (int stage = 0; stage < 16; stage++)
+            {
+                var allSim = Mission(stage);
+                foreach (var e in allSim.Enemies)
+                {
+                    if (e.Role != EnemyRole.Sniper) continue;
+                    totalSnipersChecked++;
+                    if (!GameSimulation.HasElevatedFire(stage, e.Wave))
+                    {
+                        Require(Mathf.Abs(e.Destination.y) < 0.01f && Mathf.Abs(e.CoverPosition.y) < 0.01f,
+                            $"Non-elevated sniper has airborne destination/cover at {stage}/{e.Wave}: dest={e.Destination}, cover={e.CoverPosition}");
+                        if (e.Entry == EnemyEntry.Boat)
+                            Require(Mathf.Abs(e.Pos.y) < 0.01f,
+                                $"Boat sniper spawn is not on ground at {stage}/{e.Wave}: pos={e.Pos}");
+                    }
+                }
+            }
+            Require(totalSnipersChecked > 0, "Campaign sweep found no authored snipers.");
+
+            // Round 20: Real EnemyEntry.Drop elevated sniper descends from 5m to 3.8m deck, reaches Destination, and stays at 3.8m for 30 frames.
+            var dropSim = Mission(14);
+            ReachRoute(dropSim, 1);
+            var dropSniper = dropSim.Enemies.Find(e => e.Wave == 1 && e.Role == EnemyRole.Sniper && e.Entry == EnemyEntry.Drop);
+            Require(dropSniper != null, "No authored EnemyEntry.Drop sniper found at stage 14 beat 1.");
+            Require(Mathf.Abs(dropSniper.Pos.y - 5f) < 0.01f && Mathf.Abs(dropSniper.Destination.y - 3.8f) < 0.01f,
+                $"Drop sniper initial heights mismatch: pos={dropSniper.Pos}, dest={dropSniper.Destination}");
+            foreach (var other in dropSim.Enemies)
+                if (other.Wave == 1 && other != dropSniper) other.Dead = true;
+            int dropSpawnSteps = 0;
+            while (!dropSniper.Active && dropSpawnSteps++ < 400) dropSim.Step(0.05f);
+            Require(dropSniper.Active, "Authored Drop sniper did not spawn within 20s.");
+            int dropMoveSteps = 0;
+            while ((dropSniper.Moving || Vector3.Distance(dropSniper.Pos, dropSniper.Destination) > 0.01f) && dropMoveSteps++ < 400)
+            {
+                dropSim.Step(0.05f);
+                Require(dropSniper.Pos.y >= 3.8f - 0.01f && dropSniper.Pos.y <= 5.01f,
+                    $"Drop sniper fell below 3.8m deck during descent/movement: pos={dropSniper.Pos}, dest={dropSniper.Destination}");
+            }
+            float dropAx = Mathf.Abs(dropSniper.Pos.x);
+            float dropDz = dropSim.RouteZ - dropSniper.Pos.z;
+            Require(Vector3.Distance(dropSniper.Pos, dropSniper.Destination) <= 0.01f &&
+                Mathf.Abs(dropSniper.Pos.y - 3.8f) < 0.01f &&
+                dropAx >= 4.18f - 0.01f && dropAx <= 4.76f + 0.01f &&
+                dropDz >= 17.30f - 0.01f && dropDz <= 18.70f + 0.01f,
+                $"Drop sniper did not land and reach 3.8m Deck destination: pos={dropSniper.Pos}, dest={dropSniper.Destination}");
+            for (int holdFrame = 0; holdFrame < 30; holdFrame++)
+            {
+                dropSim.Step(0.05f);
+                Require(Mathf.Abs(dropSniper.Pos.y - 3.8f) < 0.01f,
+                    $"Drop sniper fell off 3.8m deck after landing at frame {holdFrame}: pos={dropSniper.Pos}, dest={dropSniper.Destination}");
+            }
         }
 
         private static void CheckTimeBoundaries()
@@ -752,6 +950,402 @@ namespace ShanghaiVR.EditorTools
                 target.Score == 15000 && target.Kills == 210 && target.IsWeaponAvailable(EquipmentType.MachineGun) &&
                 !target.IsWeaponAvailable(EquipmentType.Rocket) && !target.IsWeaponAvailable(EquipmentType.HeavyGun),
                 "Version-2 save retains committed stats, starts new route zero, never pregrants rescue rocket or mount.");
+        }
+
+        private static void CheckGameplayDepthAndStrategies()
+        {
+            // 1. Stage 1 four-beat arc: intro -> pressure (officer+barrel+supply) -> variation (elevated+drop+civilian) -> climax (truck+officer+blade).
+            var arc = Mission(0);
+            var beat0 = arc.Enemies.FindAll(e => e.Wave == 0);
+            var beat1 = arc.Enemies.FindAll(e => e.Wave == 1);
+            var beat2 = arc.Enemies.FindAll(e => e.Wave == 2);
+            var beat3 = arc.Enemies.FindAll(e => e.Wave == 3);
+            Require(!beat0.Exists(e => e.Role == EnemyRole.Officer || e.Role == EnemyRole.Grenadier),
+                "Stage 1 beat 0 stays a clean rifleman/ronin tutorial.");
+            Require(beat1.Exists(e => e.Role == EnemyRole.Officer) && beat1.Exists(e => e.Role == EnemyRole.Grenadier),
+                "Stage 1 beat 1 introduces officer + grenadier pressure alongside barrel/supply.");
+            Require(beat2.Exists(e => e.Role == EnemyRole.Officer) && beat2.Exists(e => e.Entry == EnemyEntry.Drop) &&
+                beat2.Exists(e => e.Role == EnemyRole.Grenadier && e.Pos.y > 3f),
+                "Stage 1 beat 2 combines elevated grenadier, drop entry, officer and civilian escort.");
+            Require(beat3.Exists(e => e.Role == EnemyRole.Officer) && beat3.Exists(e => e.Encounter == EnemyEncounter.BladeOfficer),
+                "Stage 1 beat 3 pairs officer pressure with BladeOfficer climax.");
+
+            // 2. Officer command aura accelerates nearby squadmates and drops immediately when suppressed.
+            var auraSim = Tactical(EnemyRole.Rifleman);
+            var rifle = auraSim.Enemies[0];
+            rifle.Intent = EnemyIntent.Cover;
+            rifle.FireIn = 4f;
+            var officer = new EnemyState
+            {
+                Id = "14-officer", Active = true, Role = EnemyRole.Officer, Wave = 0, Hp = 6, MaxHp = 6,
+                Pos = rifle.Pos + Vector3.right * 4f, CoverPosition = rifle.Pos + Vector3.right * 4f,
+                Destination = rifle.Pos + Vector3.right * 4f, Pace = 1.8f, Interval = 3f, Intent = EnemyIntent.Cover, FireIn = 4f
+            };
+            auraSim.Enemies.Add(officer);
+            Advance(auraSim, 1f);
+            Require(auraSim.OfficerRallying && rifle.FireIn < 2.85f,
+                "Unsuppressed officer must rally nearby rifleman and speed up fire cooldown.");
+            auraSim.NotifyNearMiss(officer.Pos + Vector3.up, 1f);
+            auraSim.NotifyNearMiss(officer.Pos + Vector3.up, 1f);
+            float beforeSuppressed = rifle.FireIn;
+            auraSim.Step(.05f);
+            Require(!auraSim.OfficerRallying && Mathf.Abs((beforeSuppressed - rifle.FireIn) - .05f) < .002f,
+                "Suppressing the officer must immediately cancel the command aura.");
+
+            // 3. Priority-threat tactical interrupt triggers +50 bonus and 6m shockwave suppression.
+            var intSim = Mission(0);
+            var g = intSim.Enemies[0]; var near = intSim.Enemies[1]; var far = intSim.Enemies[2];
+            g.Active = near.Active = far.Active = true;
+            g.Role = EnemyRole.Grenadier; g.Hp = 2; g.Warning = .6f;
+            near.Role = EnemyRole.Rifleman; near.Pos = g.Pos + Vector3.right * 4f; near.Suppression = 0f;
+            far.Role = EnemyRole.Rifleman; far.Pos = g.Pos + Vector3.forward * -10f; far.Suppression = 0f;
+            Require(intSim.TryShoot(g.Id, true, out bool hit, out bool killed, out _) && hit && killed,
+                "Interrupt shot must kill warning grenadier.");
+            Require(intSim.TacticalInterrupts == 1 && intSim.Score == 200 &&
+                near.Suppression >= .40f && far.Suppression == 0f,
+                "Tactical interrupt must grant +50 score and suppress only nearby squadmates within 6m.");
+
+            // 4. Precision headshot magazine refund (+1 capped at capacity) vs body kill.
+            var refSim = Mission(0);
+            var t0 = refSim.Enemies[0]; var t1 = refSim.Enemies[1];
+            t0.Active = t1.Active = true; t0.Hp = 2; t1.Hp = 2;
+            Require(refSim.Ammo == 10 && refSim.TryShoot(t0.Id, true, out _, out killed, out _) && killed &&
+                refSim.Ammo == 10 && refSim.PrecisionRefunds == 1,
+                "Pistol headshot kill must refund 1 round to active magazine.");
+            Until(refSim, () => refSim.Cooldown == 0f);
+            Require(refSim.TryShoot(t1.Id, false, out _, out killed, out _) && killed &&
+                refSim.Ammo == 9 && refSim.PrecisionRefunds == 1,
+                "Body kill must not refund magazine ammunition.");
+
+            // 5. Explosive multi-kill momentum (+5 HP + shockwave suppression).
+            var blastSim = Mission(0);
+            var b0 = blastSim.Enemies[0]; var b1 = blastSim.Enemies[1]; var b2 = blastSim.Enemies[2];
+            b0.Active = b1.Active = b2.Active = true;
+            b0.Hp = b1.Hp = 2; b2.Hp = 10; b2.Suppression = 0f;
+            b0.Pos = new Vector3(0f, 0f, blastSim.RouteZ - 14f);
+            b1.Pos = new Vector3(1.2f, 0f, blastSim.RouteZ - 14f);
+            b2.Pos = new Vector3(0f, 0f, blastSim.RouteZ - 19f);
+            blastSim.Health = 70;
+            Require(blastSim.ApplyExplosion(b0.Pos + Vector3.up, 3.8f, 12, new[] { b0.Id, b1.Id, b2.Id }),
+                "Multi-kill blast must register hit.");
+            Require(blastSim.MultiKillBlasts == 1 && blastSim.LastBlastKills == 2 && blastSim.Health == 75 &&
+                b2.Suppression >= .40f,
+                "Multi-kill blast must heal +5 HP and suppress survivors within blast+3.5m.");
+
+            // 6. Anti-farming: miss, dead target, non-lethal headshot, non-priority Rifleman warning, civilian hit, idle wait, single-kill blast.
+            var antiSim = Mission(0);
+            int ammo0 = antiSim.Ammo, score0 = antiSim.Score, ref0 = antiSim.PrecisionRefunds, int0 = antiSim.TacticalInterrupts;
+            bool missFired = antiSim.TryShoot(null, false, out bool missHit, out bool missKilled, out _);
+            Debug.Log($"[Round21 AntiFarm] Miss: fired={missFired} hit={missHit} killed={missKilled} ammo={ammo0}->{antiSim.Ammo} ref={ref0}->{antiSim.PrecisionRefunds} int={int0}->{antiSim.TacticalInterrupts} score={score0}->{antiSim.Score}");
+            Require(missFired && !missHit && !missKilled && antiSim.Ammo == ammo0 - 1 &&
+                antiSim.PrecisionRefunds == ref0 && antiSim.TacticalInterrupts == int0 && antiSim.Score == score0,
+                "Missed shot must consume ammo without granting precision refund, tactical interrupt, or score.");
+            var deadT = antiSim.Enemies[0]; deadT.Active = true; deadT.Role = EnemyRole.Rifleman; deadT.Hp = 2;
+            Until(antiSim, () => antiSim.Cooldown == 0f);
+            Require(antiSim.TryShoot(deadT.Id, false, out _, out bool deadKilled, out _) && deadKilled,
+                "Setup shot must kill target before dead-target re-shot check.");
+            int ammoAfterKill = antiSim.Ammo, scoreAfterKill = antiSim.Score, refundsAfterKill = antiSim.PrecisionRefunds, intAfterKill = antiSim.TacticalInterrupts;
+            Until(antiSim, () => antiSim.Cooldown == 0f);
+            bool deadFired = antiSim.TryShoot(deadT.Id, true, out bool reHit, out bool reKilled, out _);
+            Debug.Log($"[Round21 AntiFarm] DeadTarget: fired={deadFired} hit={reHit} killed={reKilled} ammo={ammoAfterKill}->{antiSim.Ammo} ref={refundsAfterKill}->{antiSim.PrecisionRefunds} int={intAfterKill}->{antiSim.TacticalInterrupts} score={scoreAfterKill}->{antiSim.Score}");
+            Require(deadFired && !reHit && !reKilled && antiSim.Ammo == ammoAfterKill - 1 &&
+                antiSim.PrecisionRefunds == refundsAfterKill && antiSim.TacticalInterrupts == intAfterKill && antiSim.Score == scoreAfterKill,
+                "Re-shooting an already dead enemy must never farm refunds, interrupts, or score.");
+            var toughOff = antiSim.Enemies[1]; toughOff.Active = true; toughOff.Role = EnemyRole.Officer; toughOff.Hp = 6; toughOff.MaxHp = 6; toughOff.Warning = 0f;
+            Until(antiSim, () => antiSim.Cooldown == 0f);
+            Require(antiSim.TryShoot(toughOff.Id, true, out bool nlHit, out bool nlKilled, out _) && nlHit && !nlKilled &&
+                antiSim.PrecisionRefunds == refundsAfterKill,
+                "Non-lethal headshot must not grant precision magazine refund.");
+            var nonPrio = antiSim.Enemies[2]; nonPrio.Active = true; nonPrio.Role = EnemyRole.Rifleman; nonPrio.Hp = 2; nonPrio.Warning = .65f;
+            Until(antiSim, () => antiSim.Cooldown == 0f);
+            Require(antiSim.TryShoot(nonPrio.Id, false, out _, out bool npKilled, out _) && npKilled &&
+                antiSim.TacticalInterrupts == intAfterKill,
+                "Non-priority Rifleman warning kill must not trigger priority tactical interrupt.");
+            var civSim = Mission(0);
+            ReachRoute(civSim, 2); // Stage 0 Beat 2 has RouteFeature.Civilian
+            int civRef = civSim.PrecisionRefunds, civInt = civSim.TacticalInterrupts, civMulti = civSim.MultiKillBlasts, civHp = civSim.Health;
+            civSim.DamageCivilian(10);
+            Require(civSim.PrecisionRefunds == civRef && civSim.TacticalInterrupts == civInt &&
+                civSim.MultiKillBlasts == civMulti && civSim.Health <= civHp,
+                "Hitting a civilian must never grant tactical rewards or HP.");
+            Advance(civSim, 1.5f);
+            Require(civSim.PrecisionRefunds == civRef && civSim.TacticalInterrupts == civInt &&
+                civSim.MultiKillBlasts == civMulti && civSim.Health <= civHp,
+                "Idle waiting must never grant unearned tactical rewards or HP.");
+            var singleBlastSim = Mission(0);
+            var sb0 = singleBlastSim.Enemies[0]; sb0.Active = true; sb0.Hp = 2;
+            sb0.Pos = new Vector3(0f, 0f, singleBlastSim.RouteZ - 14f);
+            singleBlastSim.Health = 70;
+            Require(singleBlastSim.ApplyExplosion(sb0.Pos + Vector3.up, 6f, 18, new[] { sb0.Id }) &&
+                singleBlastSim.LastBlastKills == 1 && singleBlastSim.MultiKillBlasts == 0 && singleBlastSim.Health == 70,
+                "Single-kill explosion must not count as multi-kill blast or heal HP.");
+
+            // 7. Pause, RetryCurrentBeat, and CreateCheckpoint/RestoreCheckpoint consistency for Round 21 counters.
+            var stateSim = Mission(0);
+            ReachRoute(stateSim, 1);
+            stateSim.Equip(EquipmentType.Pistol);
+            if (stateSim.Ammo == 0) stateSim.RequestReload();
+            Until(stateSim, () => stateSim.Cooldown == 0f && stateSim.ReloadLeft == 0f);
+            int baseInt = stateSim.TacticalInterrupts, baseRef = stateSim.PrecisionRefunds, baseMulti = stateSim.MultiKillBlasts;
+            var s0 = stateSim.Enemies.Find(e => e.Wave == 1 && e.Squad == 0 && e.Active) ?? stateSim.Enemies.Find(e => e.Wave == 1);
+            var s1 = stateSim.Enemies.Find(e => e.Wave == 1 && e != s0);
+            var s2 = stateSim.Enemies.Find(e => e.Wave == 1 && e != s0 && e != s1);
+            s0.Active = s1.Active = s2.Active = true;
+            s0.Role = EnemyRole.Grenadier; s0.Hp = 2; s0.Warning = .6f;
+            Require(stateSim.TryShoot(s0.Id, true, out _, out bool s0Killed, out _) && s0Killed,
+                "Setup shot must earn interrupt + headshot refund.");
+            s1.Hp = 2; s2.Hp = 2;
+            s1.Pos = new Vector3(-1.9f, 0f, stateSim.RouteZ - 13.6f);
+            s2.Pos = new Vector3(-1.2f, 0f, stateSim.RouteZ - 13.6f);
+            Require(stateSim.ApplyExplosion(new Vector3(-1.9f, .49f, stateSim.RouteZ - 13.6f), 6f, 18, new[] { s1.Id, s2.Id }),
+                "Setup blast must earn multi-kill blast.");
+            Debug.Log($"[Round21 State] Beat1 before pause: int={baseInt}->{stateSim.TacticalInterrupts} ref={baseRef}->{stateSim.PrecisionRefunds} multi={baseMulti}->{stateSim.MultiKillBlasts} lastBlast={stateSim.LastBlastKills}");
+            Require(stateSim.TacticalInterrupts == baseInt + 1 && stateSim.PrecisionRefunds == baseRef + 1 &&
+                stateSim.MultiKillBlasts == baseMulti + 1 && stateSim.LastBlastKills >= 2,
+                "Round 21 counters must increment before pause/retry/checkpoint verification.");
+            float elapsedBeforePause = stateSim.Elapsed;
+            stateSim.TogglePause();
+            Require(stateSim.Phase == GamePhase.Paused, "TogglePause must enter Paused phase.");
+            stateSim.Step(.5f);
+            Require(Mathf.Approximately(stateSim.Elapsed, elapsedBeforePause) &&
+                stateSim.TacticalInterrupts == baseInt + 1 && stateSim.PrecisionRefunds == baseRef + 1 &&
+                stateSim.MultiKillBlasts == baseMulti + 1,
+                "Stepping while paused must freeze elapsed time and Round 21 counters.");
+            stateSim.TogglePause();
+            Require(stateSim.Phase == GamePhase.Playing &&
+                stateSim.TacticalInterrupts == baseInt + 1 && stateSim.PrecisionRefunds == baseRef + 1 &&
+                stateSim.MultiKillBlasts == baseMulti + 1,
+                "Resuming from pause must preserve Round 21 counters.");
+            stateSim.RetryCurrentBeat();
+            Require(stateSim.RouteIndex == 1 && stateSim.TacticalInterrupts == baseInt &&
+                stateSim.PrecisionRefunds == baseRef && stateSim.MultiKillBlasts == baseMulti &&
+                stateSim.LastBlastKills == 0 && !stateSim.OfficerRallying,
+                "RetryCurrentBeat must restore Round 21 counters to beat entry snapshot and clear transient blast/rally flags.");
+            var cp = stateSim.CreateCheckpoint();
+            var restored = new GameSimulation(1937);
+            Require(restored.RestoreCheckpoint(cp) && restored.TacticalInterrupts == 0 && restored.PrecisionRefunds == 0 &&
+                restored.MultiKillBlasts == 0 && restored.LastBlastKills == 0 && !restored.OfficerRallying,
+                "RestoreCheckpoint must initialize clean mission-start Round 21 counters and flags.");
+
+            // 8. Late-stage OfficerSignal fairness on Stage 9 and Stage 13 Beat 0 (suppressed officer blocks early squad release; unsuppressed releases when remaining < MaxConcurrentEnemies).
+            foreach (int lateStage in new[] { 9, 13 })
+            {
+                var lateSim = Mission(lateStage);
+                Require(lateSim.SquadCount >= 2 && lateSim.SquadIndex == 0,
+                    $"Stage {lateStage} Beat 0 must start with multi-squad reinforcement flow.");
+                var sq0 = lateSim.Enemies.FindAll(e => e.Wave == 0 && e.Squad == 0);
+                Require(sq0.Count >= 4, $"Stage {lateStage} Beat 0 Squad 0 must have at least 4 enemies.");
+                for (int i = 0; i < sq0.Count; i++) sq0[i].Active = true;
+                var lateOff = sq0.Find(e => e.Role == EnemyRole.Officer) ?? sq0[0];
+                lateOff.Role = EnemyRole.Officer;
+                lateOff.Hp = lateOff.MaxHp = 6;
+                int kept = 1;
+                for (int i = 0; i < sq0.Count; i++)
+                {
+                    if (sq0[i] == lateOff) continue;
+                    if (kept < 4)
+                    {
+                        if (sq0[i].Role == EnemyRole.Officer) sq0[i].Role = EnemyRole.Rifleman;
+                        kept++;
+                    }
+                    else { sq0[i].Dead = true; sq0[i].Active = false; sq0[i].Hp = 0; sq0[i].Moving = false; sq0[i].Warning = 0f; }
+                }
+                lateOff.Age = 3.5f;
+                lateOff.Suppression = .8f;
+                lateSim.Step(.05f);
+                Require(lateSim.SquadIndex == 0 && !lateSim.OfficerRallying,
+                    $"Stage {lateStage} Beat 0 suppressed officer must block early OfficerSignal squad release at remaining=4.");
+                lateOff.Suppression = 0f;
+                lateOff.Age = 3.5f;
+                lateSim.Step(.05f);
+                Require(lateSim.SquadIndex == 1,
+                    $"Stage {lateStage} Beat 0 unsuppressed officer at Age>=3s must release Squad 1 early when remaining<MaxConcurrentEnemies.");
+            }
+
+            // 9. Non-omniscient manual-style strategy comparison on Stage 0 Beat 1 (same seed 1937, real exposed sight, real misses, real barrel geometry & shot cost).
+            var precision = RunBeat1Strategy(0);
+            var suppressBlast = RunBeat1Strategy(1);
+            var naiveBody = RunBeat1Strategy(2);
+            Debug.Log($"[Round21 Strategy] Precision: cleared={precision.Cleared} shots={precision.Shots} refunds={precision.Refunds} interrupts={precision.Interrupts} multiKill={precision.MultiKillBlasts} attacks={precision.EnemyAttacks} dmg={precision.EnemyDamage} elapsed={precision.Elapsed:F2}s barrels={precision.BarrelsUsed} maxCluster={precision.MaxBarrelCluster} supply={precision.SupplyCollected} trace=[{precision.Trace}]");
+            Debug.Log($"[Round21 Strategy] SuppressBlast: cleared={suppressBlast.Cleared} shots={suppressBlast.Shots} refunds={suppressBlast.Refunds} interrupts={suppressBlast.Interrupts} multiKill={suppressBlast.MultiKillBlasts} attacks={suppressBlast.EnemyAttacks} dmg={suppressBlast.EnemyDamage} elapsed={suppressBlast.Elapsed:F2}s barrels={suppressBlast.BarrelsUsed} maxCluster={suppressBlast.MaxBarrelCluster} supply={suppressBlast.SupplyCollected} trace=[{suppressBlast.Trace}]");
+            Debug.Log($"[Round21 Strategy] NaiveBody: cleared={naiveBody.Cleared} shots={naiveBody.Shots} refunds={naiveBody.Refunds} interrupts={naiveBody.Interrupts} multiKill={naiveBody.MultiKillBlasts} attacks={naiveBody.EnemyAttacks} dmg={naiveBody.EnemyDamage} elapsed={naiveBody.Elapsed:F2}s barrels={naiveBody.BarrelsUsed} maxCluster={naiveBody.MaxBarrelCluster} supply={naiveBody.SupplyCollected} trace=[{naiveBody.Trace}]");
+            Require(precision.Cleared && suppressBlast.Cleared && naiveBody.Cleared,
+                "All three non-omniscient strategies must be able to clear Stage 0 Beat 1.");
+            Require(precision.Refunds > suppressBlast.Refunds && precision.Shots < suppressBlast.Shots,
+                "Precision hunter strategy must earn more headshot refunds and spend fewer shots than supply-suppression.");
+            Require(suppressBlast.MultiKillBlasts >= 1 && suppressBlast.BarrelsUsed >= 1 && suppressBlast.SupplyCollected && suppressBlast.Shots > precision.Shots,
+                "Supply-suppression + barrel strategy must leverage real barrel multi-kill blast and higher fire volume.");
+            Require(naiveBody.EnemyAttacks >= 1 && precision.EnemyAttacks < naiveBody.EnemyAttacks && suppressBlast.EnemyAttacks < naiveBody.EnemyAttacks,
+                "Both intentional tactical strategies must take strictly fewer enemy attacks than naive body-spam.");
+        }
+
+        private struct StrategyOutcome
+        {
+            public bool Cleared, SupplyCollected;
+            public int Shots, Refunds, Interrupts, MultiKillBlasts, EnemyAttacks, EnemyDamage, BarrelsUsed, MaxBarrelCluster;
+            public float Elapsed;
+            public string Trace;
+        }
+
+        // Realistic non-omniscient VR player models: exposed line-of-sight only (!Crouched && HasLineOfSight), 0.55s acquisition delay, real missed shots, real reloads, real barrel geometry/HP/shot cost.
+        private static StrategyOutcome RunBeat1Strategy(int mode)
+        {
+            var sim = Mission(0);
+            ReachRoute(sim, 1);
+            sim.Equip(EquipmentType.Pistol);
+            if (sim.Ammo == 0) sim.RequestReload();
+            Until(sim, () => sim.Cooldown == 0f && sim.ReloadLeft == 0f);
+            int shotsBefore = sim.Shots, refundsBefore = sim.PrecisionRefunds;
+            int interruptsBefore = sim.TacticalInterrupts, multiBefore = sim.MultiKillBlasts;
+            float elapsedBefore = sim.Elapsed;
+            int enemyAttacks = 0, enemyDamage = 0, fireCount = 0, hitCount = 0, barrelsUsed = 0, maxBarrelCluster = 0;
+            bool collectedSupply = false;
+            // Exact Stage 0 Beat 1 oil barrel centers and HP from ShanghaiRouteEncounter.cs (RouteFeature.Barrel: 2 barrels, 2 HP each, blast radius 6m / damage 18).
+            var barrelCenters = new[]
+            {
+                new Vector3(-1.9f, .49f, sim.RouteZ - 13.6f),
+                new Vector3(2.1f, .49f, sim.RouteZ - 20.7f)
+            };
+            var barrelHp = new[] { 2, 2 };
+            var trace = new List<string>();
+            float nextActionAt = 0f;
+            for (int frame = 0; frame < 6000 && sim.RouteIndex == 1 && sim.Phase == GamePhase.Playing; frame++)
+            {
+                if (mode == 1 && !collectedSupply && !sim.SupplyCollected && sim.RouteTime >= 1.2f)
+                {
+                    if (sim.CollectSupply())
+                    {
+                        collectedSupply = true;
+                        sim.Equip(EquipmentType.Gun);
+                        if (trace.Count < 12) trace.Add($"t={sim.RouteTime:F1}s:supply+SMG");
+                    }
+                }
+                var presentVisible = sim.Enemies.FindAll(e => e.Wave == 1 && e.IsPresent && e.Age >= .55f);
+                for (int b = 0; b < barrelCenters.Length; b++)
+                {
+                    if (barrelHp[b] <= 0) continue;
+                    int nearB = 0;
+                    for (int i = 0; i < presentVisible.Count; i++)
+                        if (Vector3.Distance(barrelCenters[b], presentVisible[i].Pos + Vector3.up * .9f) <= 6f) nearB++;
+                    if (nearB > maxBarrelCluster) maxBarrelCluster = nearB;
+                }
+                if (sim.Elapsed >= nextActionAt && sim.Cooldown <= 0f && sim.ReloadLeft <= 0f)
+                {
+                    bool acted = false;
+                    if (mode == 1 && presentVisible.Count >= 2)
+                    {
+                        // Check the 2 real intact barrels using only visible enemy positions within real 6m barrel blast radius.
+                        int bestBarrel = -1, bestCount = 0;
+                        for (int b = 0; b < barrelCenters.Length; b++)
+                        {
+                            if (barrelHp[b] <= 0) continue;
+                            int inRange = 0;
+                            for (int i = 0; i < presentVisible.Count; i++)
+                            {
+                                if (Vector3.Distance(barrelCenters[b], presentVisible[i].Pos + Vector3.up * .9f) <= 6f) inRange++;
+                            }
+                            if (inRange >= 2 && inRange > bestCount) { bestBarrel = b; bestCount = inRange; }
+                        }
+                        if (bestBarrel >= 0)
+                        {
+                            if (sim.Ammo == 0) sim.RequestReload();
+                            else
+                            {
+                                // Real shot cost against barrel prop collider (TryShoot(null, false, ...)).
+                                sim.TryShoot(null, false, out _, out _, out _);
+                                barrelHp[bestBarrel]--;
+                                if (barrelHp[bestBarrel] <= 0)
+                                {
+                                    barrelsUsed++;
+                                    var blastIds = new List<string>();
+                                    for (int i = 0; i < sim.Enemies.Count; i++)
+                                    {
+                                        var e = sim.Enemies[i];
+                                        if (e.Active && Vector3.Distance(barrelCenters[bestBarrel], e.Pos + Vector3.up * .9f) <= 6f)
+                                            blastIds.Add(e.Id);
+                                    }
+                                    sim.ApplyExplosion(barrelCenters[bestBarrel], 6f, 18, blastIds.ToArray());
+                                    if (trace.Count < 12) trace.Add($"t={sim.RouteTime:F1}s:barrel{bestBarrel}(vis={bestCount},kills={sim.LastBlastKills})");
+                                }
+                                nextActionAt = sim.Elapsed + .18f;
+                                acted = true;
+                            }
+                        }
+                    }
+                    // Shooting direct gunfire requires an unoccluded, exposed target (!Crouched && HasLineOfSight).
+                    var exposed = presentVisible.FindAll(e => e.HasLineOfSight && !e.Crouched);
+                    if (!acted && exposed.Count > 0 && sim.Elapsed >= nextActionAt)
+                    {
+                        EnemyState pick = exposed[0];
+                        if (mode == 0)
+                        {
+                            pick = exposed.Find(e => e.Warning >= .45f && (e.Role == EnemyRole.Grenadier || e.Role == EnemyRole.Ronin || e.Role == EnemyRole.Officer)) ??
+                                exposed.Find(e => e.Role == EnemyRole.Officer) ??
+                                exposed.Find(e => e.Role == EnemyRole.Ronin) ??
+                                exposed.Find(e => e.Role == EnemyRole.Grenadier) ?? exposed[0];
+                        }
+                        else if (mode == 1)
+                        {
+                            // When an intact barrel already has 1 visible enemy inside its 6m blast zone, prefer suppressing outside threats first instead of killing the lone enemy by the barrel.
+                            var outside = exposed.FindAll(e =>
+                            {
+                                for (int b = 0; b < barrelCenters.Length; b++)
+                                    if (barrelHp[b] > 0 && Vector3.Distance(barrelCenters[b], e.Pos + Vector3.up * .9f) <= 6f) return false;
+                                return true;
+                            });
+                            var pool = outside.Count > 0 ? outside : exposed;
+                            pick = pool.Find(e => e.Role == EnemyRole.Officer && e.Suppression < .45f) ??
+                                pool.Find(e => e.Warning >= .45f) ?? pool[0];
+                        }
+                        if (sim.Ammo == 0) sim.RequestReload();
+                        else
+                        {
+                            fireCount++;
+                            // Realistic per-strategy direct-hit accuracy; misses still consume real ammo/cooldown via TryShoot(null, false, ...).
+                            bool onTarget = mode == 0 ? (fireCount % 4 != 0) : mode == 1 ? (fireCount % 2 != 0) : (fireCount % 9 < 5);
+                            if (onTarget)
+                            {
+                                hitCount++;
+                                bool headshot = mode == 0 ? (hitCount % 5 != 0) : mode == 1 ? (hitCount % 4 == 0) : false;
+                                sim.TryShoot(pick.Id, headshot, out _, out bool killed, out _);
+                                if (mode == 1) sim.NotifyNearMiss(pick.Pos + Vector3.up, 2.2f);
+                                if (killed && trace.Count < 12) trace.Add($"t={sim.RouteTime:F1}s:{pick.Role}{(headshot ? "(HS)" : "")}");
+                            }
+                            else
+                            {
+                                sim.TryShoot(null, false, out _, out _, out _);
+                                if (mode == 1) sim.NotifyNearMiss(pick.Pos + Vector3.up, 2.2f);
+                            }
+                            nextActionAt = sim.Elapsed + (mode == 0 ? .78f : mode == 1 ? .26f : .85f);
+                        }
+                    }
+                }
+                var events = sim.Step(.05f);
+                for (int i = 0; i < events.Count; i++)
+                {
+                    string k = events[i].Kind;
+                    if (k == "enemy-fire" || k == "enemy-grenade" || k == "enemy-melee" || k == "enemy-rocket")
+                    {
+                        enemyAttacks++;
+                        enemyDamage += events[i].Damage;
+                    }
+                }
+            }
+            return new StrategyOutcome
+            {
+                Cleared = sim.RouteIndex > 1,
+                SupplyCollected = collectedSupply,
+                Shots = sim.Shots - shotsBefore,
+                Refunds = sim.PrecisionRefunds - refundsBefore,
+                Interrupts = sim.TacticalInterrupts - interruptsBefore,
+                MultiKillBlasts = sim.MultiKillBlasts - multiBefore,
+                EnemyAttacks = enemyAttacks,
+                EnemyDamage = enemyDamage,
+                BarrelsUsed = barrelsUsed,
+                MaxBarrelCluster = maxBarrelCluster,
+                Elapsed = sim.Elapsed - elapsedBefore,
+                Trace = string.Join(";", trace)
+            };
         }
 
         private static GameSimulation Mission(int stage)

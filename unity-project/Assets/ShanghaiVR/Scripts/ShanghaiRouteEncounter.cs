@@ -10,6 +10,8 @@ namespace ShanghaiVR
         public int StageIndex { get; private set; } = -1;
         public int RouteIndex { get; private set; } = -1;
         public bool Transitioning => _blinkLeft > 0f;
+        public float BlinkAlpha { get; private set; }
+        public bool BlinkActive => _blink != null && _blink.gameObject.activeSelf;
         public IReadOnlyList<RouteProp> Props => _props;
         public float RideDistance { get; private set; }
         public bool CanInteract => _player != null && _player.Sim != null && !_player.SafetyPaused &&
@@ -30,10 +32,21 @@ namespace ShanghaiVR
         private Quaternion _civRestUL, _civRestFL, _civRestUR, _civRestFR;
         private bool _civilianHandsUp, _civilianWalking;
         private string _civilianClip = "";
+        private enum MotorbikePhase { None, Entering, Riding, Coasting, Stopped }
         private Material _blinkMaterial;
         private float _blinkLeft, _lastEscort;
         private bool _riding;
-        private const float BlinkDuration = .18f;
+        private EnemyState _motorbikeRider;
+        private MotorbikePhase _motorbikePhase;
+        private Vector3 _motorbikeVelocity;
+        private bool _motorbikeRiderSpawned;
+        private static readonly Vector3 MotorbikeSeatOffset = new Vector3(0f, 0f, -0.35f);
+        private const float MotorbikeCoastDecel = 5.5f;
+        private const float MotorbikeMaxCoastSpeed = 10f;
+        private const float BlinkHoldSeconds = 0.06f;
+        private const float BlinkFadeSeconds = 0.20f;
+        private const float BlinkDuration = BlinkHoldSeconds + BlinkFadeSeconds;
+        private static readonly Color BlinkInk = new Color(0.025f, 0.030f, 0.036f, 1f);
 
         public void Initialize(VRPlayerController player, ShanghaiCampaignWorld world)
         {
@@ -41,6 +54,7 @@ namespace ShanghaiVR
             _metal = Surface("Route worn steel", new Color(.15f, .18f, .18f), .65f);
             _paint = Surface("Route vehicle enamel", new Color(.24f, .28f, .19f), .35f);
             _wood = Surface("Route timber", new Color(.30f, .17f, .085f), 0f);
+            ApplyExistingWoodGrain(_wood);
             _rubber = Surface("Route rubber", new Color(.035f, .039f, .038f), 0f);
             _cream = Surface("Route linen", new Color(.81f, .76f, .59f), 0f);
             _skin = Surface("Route skin", new Color(.63f, .43f, .30f), 0f);
@@ -70,6 +84,10 @@ namespace ShanghaiVR
         {
             // SetActive is synchronous: no stale ray blockers during a same-frame station warp.
             foreach (var prop in _props) prop.gameObject.SetActive(false);
+            _motorbikeRider = null;
+            _motorbikePhase = MotorbikePhase.None;
+            _motorbikeVelocity = Vector3.zero;
+            _motorbikeRiderSpawned = false;
             StageIndex = sim.StageIndex;
             RouteIndex = sim.RouteIndex;
             transform.position = new Vector3(0f, 0f, sim.RouteZ);
@@ -107,16 +125,30 @@ namespace ShanghaiVR
                     ArrivalTime(sim, EnemyEntry.Truck, 3.4f));
             if ((features & RouteFeature.Motorbike) != 0)
             {
-                Vector3 stop = new Vector3(3.3f, 0f, -12f);
+                EnemyState earliestRider = null;
                 foreach (var enemy in sim.Enemies)
-                    if (enemy.Wave == RouteIndex && enemy.Entry == EnemyEntry.Motorbike)
-                    {
-                        stop = enemy.Pos - transform.position;
-                        stop.z -= 1.8f;
-                        break;
-                    }
-                PrepareTransport(_motorbike, RouteFeature.Motorbike, stop,
-                    ArrivalTime(sim, EnemyEntry.Motorbike, 2.25f));
+                {
+                    if (enemy.Wave != RouteIndex || enemy.Entry != EnemyEntry.Motorbike) continue;
+                    if (earliestRider == null || enemy.Squad < earliestRider.Squad ||
+                        (enemy.Squad == earliestRider.Squad && enemy.SpawnAt < earliestRider.SpawnAt))
+                        earliestRider = enemy;
+                }
+                _motorbikeRider = earliestRider;
+                if (_motorbikeRider != null)
+                {
+                    Vector3 stop = (_motorbikeRider.Pos - transform.position) + MotorbikeSeatOffset;
+                    stop.y = 0f;
+                    PrepareTransport(_motorbike, RouteFeature.Motorbike, stop,
+                        Mathf.Max(.6f, _motorbikeRider.SpawnAt - .2f));
+                    _motorbikePhase = MotorbikePhase.Entering;
+                }
+                else
+                {
+                    PrepareTransport(_motorbike, RouteFeature.Motorbike, new Vector3(3.3f, 0f, -12f), 2.25f);
+                    _motorbike.transform.localPosition = _motorbike.Stop;
+                    _motorbike.Moving = false;
+                    _motorbikePhase = MotorbikePhase.Stopped;
+                }
             }
             if ((features & RouteFeature.Boat) != 0)
                 PrepareTransport(_boat, RouteFeature.Boat, new Vector3(6.4f, 0f, -26f),
@@ -182,11 +214,12 @@ namespace ShanghaiVR
                 return;
             }
             dt = Mathf.Clamp(dt, 0f, .05f);
-            _blinkLeft = Mathf.Max(0f, _blinkLeft - dt);
+            float blinkDt = Mathf.Clamp(Time.unscaledDeltaTime > 0f ? Time.unscaledDeltaTime : dt, 0f, .05f);
+            _blinkLeft = Mathf.Max(0f, _blinkLeft - blinkDt);
             PaintBlink();
             if (!CanInteract) return;
             TickTransport(_truck, sim.RouteTime);
-            TickTransport(_motorbike, sim.RouteTime);
+            TickMotorbike(sim, dt);
             TickTransport(_boat, sim.RouteTime);
             if (_civilian.gameObject.activeSelf && !_civilian.Consumed)
             {
@@ -256,6 +289,125 @@ namespace ShanghaiVR
             }
         }
 
+        private void TickMotorbike(GameSimulation sim, float dt)
+        {
+            if (_motorbike == null || !_motorbike.gameObject.activeSelf || _motorbike.Consumed ||
+                _motorbikePhase == MotorbikePhase.None || _motorbikePhase == MotorbikePhase.Stopped || dt <= 0f) return;
+
+            if (_motorbikePhase == MotorbikePhase.Coasting)
+            {
+                float speed = _motorbikeVelocity.magnitude;
+                if (speed <= 0.01f)
+                {
+                    _motorbikeVelocity = Vector3.zero;
+                    _motorbike.Moving = false;
+                    _motorbikePhase = MotorbikePhase.Stopped;
+                    return;
+                }
+                Vector3 dir = _motorbikeVelocity / speed;
+                float nextSpeed = Mathf.Max(0f, speed - MotorbikeCoastDecel * dt);
+                float stepDist = 0.5f * (speed + nextSpeed) * dt;
+                _motorbike.transform.localPosition += dir * stepDist;
+                _motorbike.transform.localRotation = Quaternion.Slerp(
+                    _motorbike.transform.localRotation, Quaternion.LookRotation(dir), Mathf.Min(1f, dt * 8f));
+                if (nextSpeed <= 0.01f)
+                {
+                    _motorbikeVelocity = Vector3.zero;
+                    _motorbike.Moving = false;
+                    _motorbikePhase = MotorbikePhase.Stopped;
+                }
+                else
+                {
+                    _motorbikeVelocity = dir * nextSpeed;
+                }
+                return;
+            }
+
+            if (_motorbikeRider != null && _motorbikeRider.Active) _motorbikeRiderSpawned = true;
+            bool riderInSim = _motorbikeRider != null && sim.Enemies.Contains(_motorbikeRider);
+            bool riderLost = !riderInSim || _motorbikeRider.Dead || _motorbikeRider.Captured ||
+                _motorbikeRider.Retreated || (_motorbikeRiderSpawned && !_motorbikeRider.Active);
+            bool riderDismounted = _motorbikeRiderSpawned && !riderLost &&
+                (_motorbikeRider.Intent != EnemyIntent.Flank || _motorbikeRider.Crouched);
+            if (riderLost || riderDismounted)
+            {
+                BeginMotorbikeCoast();
+                if (_motorbikePhase == MotorbikePhase.Coasting) TickMotorbike(sim, dt);
+                return;
+            }
+
+            Vector3 prev = _motorbike.transform.localPosition;
+            if (_motorbikeRiderSpawned)
+            {
+                _motorbikePhase = MotorbikePhase.Riding;
+                Vector3 target = (_motorbikeRider.Pos - transform.position) + MotorbikeSeatOffset;
+                target.y = 0f;
+                float maxStep = Mathf.Max(_motorbikeRider.Pace * 2.5f, 12f) * dt;
+                Vector3 next = Vector3.MoveTowards(prev, target, maxStep);
+                _motorbike.transform.localPosition = next;
+                Vector3 delta = next - prev;
+                delta.y = 0f;
+                if (delta.sqrMagnitude > 1e-6f)
+                {
+                    Vector3 vel = delta / dt;
+                    if (vel.magnitude > MotorbikeMaxCoastSpeed) vel = vel.normalized * MotorbikeMaxCoastSpeed;
+                    _motorbikeVelocity = vel;
+                    _motorbike.transform.localRotation = Quaternion.Slerp(
+                        _motorbike.transform.localRotation, Quaternion.LookRotation(delta.normalized),
+                        Mathf.Min(1f, dt * 10f));
+                }
+                else
+                {
+                    _motorbikeVelocity = Vector3.zero;
+                }
+                return;
+            }
+
+            float time = sim.RouteTime;
+            if (time < _motorbike.ArriveAt)
+            {
+                _motorbike.transform.localPosition = Vector3.Lerp(_motorbike.Start, _motorbike.Stop,
+                    Mathf.SmoothStep(0f, 1f, time / _motorbike.ArriveAt));
+                Vector3 dir = _motorbike.Stop - _motorbike.Start;
+                dir.y = 0f;
+                if (dir.sqrMagnitude > 0.001f) _motorbike.transform.localRotation = Quaternion.LookRotation(dir.normalized);
+            }
+            else
+            {
+                _motorbike.transform.localPosition = _motorbike.Stop;
+            }
+            Vector3 enterDelta = _motorbike.transform.localPosition - prev;
+            enterDelta.y = 0f;
+            if (enterDelta.sqrMagnitude > 1e-6f)
+            {
+                Vector3 vel = enterDelta / dt;
+                if (vel.magnitude > MotorbikeMaxCoastSpeed) vel = vel.normalized * MotorbikeMaxCoastSpeed;
+                _motorbikeVelocity = vel;
+            }
+            else if (time >= _motorbike.ArriveAt)
+            {
+                _motorbikeVelocity = Vector3.zero;
+            }
+        }
+
+        private void BeginMotorbikeCoast()
+        {
+            _motorbikeVelocity.y = 0f;
+            if (_motorbikeVelocity.magnitude > MotorbikeMaxCoastSpeed)
+                _motorbikeVelocity = _motorbikeVelocity.normalized * MotorbikeMaxCoastSpeed;
+            if (_motorbikeVelocity.magnitude <= 0.01f)
+            {
+                _motorbikeVelocity = Vector3.zero;
+                _motorbike.Moving = false;
+                _motorbikePhase = MotorbikePhase.Stopped;
+            }
+            else
+            {
+                _motorbike.Moving = true;
+                _motorbikePhase = MotorbikePhase.Coasting;
+            }
+        }
+
         private void UpdateRide(float time)
         {
             RideDistance = time * 5.5f;
@@ -305,8 +457,13 @@ namespace ShanghaiVR
             // Consume before the blast callback so chain reactions cannot re-enter this object.
             Vector3 center = prop.transform.position + Vector3.up * .85f;
             prop.Consume();
+            if (prop == _motorbike)
+            {
+                _motorbikeVelocity = Vector3.zero;
+                _motorbikePhase = MotorbikePhase.Stopped;
+            }
             _player.ExplodeRouteProp(center, prop.Kind == RouteFeature.Barrel ? 6f : 7f,
-                prop.Kind == RouteFeature.Barrel ? 18 : 24);
+                prop.Kind == RouteFeature.Barrel ? 18 : 24, prop.Kind == RouteFeature.CarBlast);
             return true;
         }
 
@@ -336,8 +493,9 @@ namespace ShanghaiVR
             prop.HitCollider = collider;
             prop.Intact = Node(go.transform, "Intact");
             prop.Remains = Node(go.transform, "Spent remains");
-            Part(prop.Remains, "Spent base", PrimitiveType.Cube, new Vector3(0f, .08f, 0f),
-                new Vector3(size.x, .12f, size.z), _rubber);
+            if ((kind & (RouteFeature.CarBlast | RouteFeature.Truck | RouteFeature.Motorbike | RouteFeature.Boat)) == 0)
+                Part(prop.Remains, "Spent base", PrimitiveType.Cube, new Vector3(0f, .08f, 0f),
+                    new Vector3(size.x, .12f, size.z), _rubber);
             _props.Add(prop);
             return prop;
         }
@@ -353,15 +511,46 @@ namespace ShanghaiVR
             return p;
         }
 
+        private static void ApplyExistingWoodGrain(Material ownedWood)
+        {
+            if (ownedWood == null) return;
+            // Read-only reference to an already-loaded wood-grain texture in the scene (no new asset, no shared material mutation).
+            var renderers = Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None);
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                var mats = renderers[i].sharedMaterials;
+                if (mats == null) continue;
+                for (int m = 0; m < mats.Length; m++)
+                {
+                    var mat = mats[m];
+                    if (mat == null || mat == ownedWood) continue;
+                    string n = mat.name;
+                    if (n.IndexOf("CrateWood", System.StringComparison.OrdinalIgnoreCase) < 0 &&
+                        n.IndexOf("WoodShutter", System.StringComparison.OrdinalIgnoreCase) < 0 &&
+                        n.IndexOf("ClutterWood", System.StringComparison.OrdinalIgnoreCase) < 0)
+                        continue;
+                    Texture tex = mat.HasProperty("_BaseMap") ? mat.GetTexture("_BaseMap") : mat.mainTexture;
+                    if (tex == null) continue;
+                    if (ownedWood.HasProperty("_BaseMap")) ownedWood.SetTexture("_BaseMap", tex);
+                    else ownedWood.mainTexture = tex;
+                    if (ownedWood.HasProperty("_BaseColor")) ownedWood.SetColor("_BaseColor", new Color(.78f, .70f, .58f));
+                    return;
+                }
+            }
+        }
+
         private RouteProp BuildSupply()
         {
             var p = NewProp("Breakable supply crate and pickup", RouteFeature.Supply, new Vector3(0f, .55f, 0f),
                 new Vector3(.9f, 1.1f, .6f), 1);
+            // Grounded wooden bottom floor and skids flush at y = 0 so the crate never hovers above pavement.
+            Box(p.Intact, "Crate floor", new Vector3(0f, .025f, 0f), new Vector3(.84f, .05f, .56f), _wood);
             for (int side = -1; side <= 1; side += 2)
             {
-                Box(p.Intact, "Crate side slats", new Vector3(side * .40f, .34f, 0f), new Vector3(.07f, .6f, .58f), _wood);
-                Box(p.Intact, "Crate end slats", new Vector3(0f, .34f, side * .27f), new Vector3(.82f, .6f, .055f), _wood);
-                Box(p.Intact, "Steel binding", new Vector3(side * .26f, .35f, -.304f), new Vector3(.045f, .64f, .025f), _metal);
+                Box(p.Intact, "Crate base skids", new Vector3(0f, .02f, side * .22f), new Vector3(.86f, .04f, .10f), _wood);
+                Box(p.Intact, "Crate side slats", new Vector3(side * .40f, .34f, 0f), new Vector3(.07f, .60f, .58f), _wood);
+                Box(p.Intact, "Crate end slats", new Vector3(0f, .34f, side * .27f), new Vector3(.82f, .60f, .055f), _wood);
+                Box(p.Intact, "Steel binding", new Vector3(side * .26f, .335f, -.304f), new Vector3(.045f, .67f, .025f), _metal);
             }
             Box(p.Intact, "Medical cloth", new Vector3(0f, .42f, -.315f), new Vector3(.25f, .24f, .015f), _cream);
             Box(p.Intact, "Medical cross horizontal", new Vector3(0f, .42f, -.33f), new Vector3(.17f, .055f, .01f), _red);
@@ -689,7 +878,7 @@ namespace ShanghaiVR
         {
             if (_player.HeadCamera == null) return;
             _blinkMaterial = Surface("Comfort route blink", Color.black, 0f);
-            var shader = Shader.Find("Universal Render Pipeline/Unlit");
+            var shader = CombatGeometry.ResolveShader(true);
             if (shader != null) _blinkMaterial.shader = shader;
             _blinkMaterial.SetFloat("_Surface", 1f);
             _blinkMaterial.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
@@ -705,10 +894,26 @@ namespace ShanghaiVR
 
         private void PaintBlink()
         {
-            if (_blink == null) return;
+            if (_blink == null)
+            {
+                BlinkAlpha = 0f;
+                return;
+            }
             bool visible = _blinkLeft > 0f;
             _blink.gameObject.SetActive(visible);
-            if (visible) _blinkMaterial.SetColor("_BaseColor", new Color(0f, 0f, 0f, _blinkLeft / BlinkDuration));
+            if (!visible)
+            {
+                BlinkAlpha = 0f;
+                return;
+            }
+            float elapsed = BlinkDuration - _blinkLeft;
+            float alpha = elapsed <= BlinkHoldSeconds
+                ? 1f
+                : 1f - Mathf.SmoothStep(0f, 1f, (elapsed - BlinkHoldSeconds) / BlinkFadeSeconds);
+            BlinkAlpha = Mathf.Clamp01(alpha);
+            Color tint = BlinkInk;
+            tint.a = BlinkAlpha;
+            _blinkMaterial.SetColor("_BaseColor", tint);
         }
 
         private Material Surface(string name, Color color, float metallic)
@@ -795,6 +1000,11 @@ namespace ShanghaiVR
                 renderer.shadowCastingMode = ShadowCastingMode.Off;
             }
             foreach (var go in originals) { go.SetActive(false); Destroy(go); }
+        }
+
+        private void OnDisable()
+        {
+            AbortBlink();
         }
 
         private void OnDestroy()

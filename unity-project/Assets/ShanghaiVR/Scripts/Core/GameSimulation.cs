@@ -5,6 +5,7 @@ using UnityEngine;
 namespace ShanghaiVR
 {
     public enum GamePhase { Ready, Playing, Paused, Transition, Won, Lost }
+    public enum GameDifficulty { Casual = 0, Standard = 1, Veteran = 2 }
     public enum EquipmentType { Gun, Camera, Pistol, Rifle, MachineGun, Grenade, Rocket, HeavyGun }
     public enum EnemyRole { Rifleman, Grenadier, Ronin, Suicide, Sniper, MachineGunner, ArmoredCar, Tank, Ninja, Officer, Boss }
     public enum EnemyIntent { Advance, Cover, Aim, Burst, Flank, Charge, Stagger, Reload }
@@ -105,6 +106,23 @@ namespace ShanghaiVR
             {44,58,50,60}, {40,46,46,52}, {29,31,35,37}, {34,44,48,58},
             {13,14,14,19}, {40,46,44,58}, {49,60,62,81}, {36,44,44,52}
         };
+        public string ReplayBadges()
+        {
+            string b = "";
+            if ((Shots > 0 && Hits * 100 >= Shots * 65) || PrecisionRefunds >= 3) b += "神准 ";
+            if (TacticalInterrupts >= 2 || MultiKillBlasts >= 1) b += "破局 ";
+            if (Health >= 75) b += "稳守";
+            return b.Trim();
+        }
+        public string ReplayBadgeGoalHint()
+        {
+            bool sharp = (Shots > 0 && Hits * 100 >= Shots * 65) || PrecisionRefunds >= 3;
+            if (!sharp) return $"下次目标:命中65%或回弹{PrecisionRefunds}/3";
+            bool breaker = TacticalInterrupts >= 2 || MultiKillBlasts >= 1;
+            if (!breaker) return $"下次目标:打断{TacticalInterrupts}/2或多杀1次";
+            if (Health < 75) return $"下次目标:通关生命≥75(当前{Health})";
+            return "";
+        }
         public static int GetStationCount(int stage,int beat) => StationSizes[stage,beat];
         public static int GetSquadCount(int stage,int beat) => (GetStationCount(stage,beat)+7)/8;
         private static int RescueExitSquad(int stage,int beat)
@@ -115,7 +133,7 @@ namespace ShanghaiVR
         private static ReinforcementGate GetSquadGate(int stage,int beat,int squad)
         {
             if (squad==RescueExitSquad(stage,beat)) return ReinforcementGate.RescueExit;
-            if ((stage==4 || stage==1) && squad%3==1) return ReinforcementGate.OfficerSignal;
+            if ((stage==1 || stage==4 || stage==9 || stage==13) && squad%3==1) return ReinforcementGate.OfficerSignal;
             if (squad+1==GetSquadCount(stage,beat)) return ReinforcementGate.Clear;
             return (squad+beat)%3==0 ? ReinforcementGate.Clear : ReinforcementGate.Pressure;
         }
@@ -156,7 +174,7 @@ namespace ShanghaiVR
 
         private static readonly WeaponSpec[] Weapons =
         {
-            Weapon("汤姆森冲锋枪", 30, 1, .13f, 1.25f, true, 0),
+            Weapon("汤姆森冲锋枪", 30, 2, .13f, 1.25f, true, 0),
             Weapon("折叠捕获相机", 0, 0, PhotoDelay, 0f, false, 0),
             Weapon("毛瑟半自动手枪", 10, 2, .3f, 1.1f, false, 0),
             Weapon("毛瑟狙击步枪", 5, 4, .85f, 1.8f, false, 1),
@@ -210,6 +228,15 @@ namespace ShanghaiVR
         public int SquadCount => GetSquadCount(StageIndex, RouteIndex);
         public float EscortProgress { get; private set; }
         public bool SupplyCollected { get; private set; }
+        public int TacticalInterrupts { get; private set; }
+        public int PrecisionRefunds { get; private set; }
+        public int MultiKillBlasts { get; private set; }
+        public int LastBlastKills { get; private set; }
+        public int LastBlastHeal { get; private set; }
+        public int CarBlastEvents { get; private set; }
+        public int LastCarBlastSuppressed { get; private set; }
+        public bool OfficerRallying { get; private set; }
+        public bool Stage7EscortSuppressed { get; private set; }
         public bool LegacyCameraEnabled { get; set; }
         public EquipmentType SupplyWeapon
         {
@@ -234,15 +261,26 @@ namespace ShanghaiVR
         public float PhotoLeft;
         public int Score, Shots, Hits, Kills, Headshots, Combo;
         public float ComboAt = -10f, Cooldown, ReloadLeft, TransitionLeft;
+        public bool CheatGodMode;
+        public bool CheatNoReload;
+        public GameDifficulty Difficulty = GameDifficulty.Standard;
+        public Func<EnemyState, Vector3, float, Vector3> PathStepper;
+        public Func<int, Vector3, Vector3> CoverResolver;
         public List<EnemyState> Enemies = new List<EnemyState>();
 
         private GamePhase _phaseBeforePause = GamePhase.Playing;
+        private bool _cheatAllWeaponsUnlocked;
         private readonly int[] _ammo = new int[8], _reserve = new int[8];
         private readonly bool[] _owned = new bool[8];
         private int _unlockedStage, _wave;
         private float _waveTime;
         private float _spawnCooldown;
         private CampaignCheckpoint _campaign;
+        private int _beatScore, _beatShots, _beatHits, _beatKills, _beatHeadshots, _beatPhotos, _beatCaptures, _beatGrenadeThrows;
+        private int _beatInterrupts, _beatRefunds, _beatMultiKillBlasts;
+        private float _beatElapsed, _beatStageTime;
+        private readonly int[] _beatAmmo = new int[8], _beatReserve = new int[8];
+        private readonly bool[] _beatOwned = new bool[8];
 
         public GameSimulation(int seed = 1937) { Seed = seed; Reset(); }
 
@@ -250,6 +288,7 @@ namespace ShanghaiVR
         {
             _campaign = new CampaignCheckpoint { Version = CheckpointVersion, Seed = Seed };
             UnlockedStage = 0;
+            _cheatAllWeaponsUnlocked = false;
             LoadMission(0);
             Phase = GamePhase.Ready;
         }
@@ -261,6 +300,143 @@ namespace ShanghaiVR
             LoadMission(stage);
         }
         public void RetryMission() => StartMission(StageIndex);
+
+        public void RetryCurrentBeat()
+        {
+            StageIndex = Mathf.Clamp(StageIndex, 0, Stages.Length - 1);
+            _wave = Mathf.Clamp(_wave, 0, CampaignRoute.Count - 1);
+            Score = _beatScore; Shots = _beatShots; Hits = _beatHits;
+            Kills = _beatKills; Headshots = _beatHeadshots;
+            Photos = _beatPhotos; Captures = _beatCaptures;
+            GrenadeThrows = _beatGrenadeThrows;
+            TacticalInterrupts = _beatInterrupts;
+            PrecisionRefunds = _beatRefunds;
+            MultiKillBlasts = _beatMultiKillBlasts;
+            LastBlastKills = 0;
+            LastBlastHeal = 0;
+            LastCarBlastSuppressed = 0;
+            OfficerRallying = false;
+            Stage7EscortSuppressed = false;
+            Elapsed = _beatElapsed; StageTime = _beatStageTime;
+            _waveTime = 0f;
+            SquadIndex = 0;
+            SquadTime = _spawnCooldown = 0f;
+            EscortProgress = 0f;
+            SupplyCollected = false;
+            Health = 100;
+            ObjectiveHealth = CurrentStage.ObjectiveKind == ObjectiveKind.Demolish ? 120 : HasRoute(RouteFeature.Hostage) ? 2 : 100;
+            ObjectiveProgress = _wave / (float)CampaignRoute.Count;
+            FailureReason = "";
+            Combo = 0;
+            ComboAt = -10f;
+            Cooldown = ReloadLeft = PhotoLeft = TransitionLeft = 0f;
+            _phaseBeforePause = GamePhase.Playing;
+            var fresh = MakeEnemies(StageIndex, Seed);
+            if (Enemies == null || Enemies.Count != fresh.Count)
+            {
+                Enemies = fresh;
+                foreach (var e in Enemies)
+                    if (e.Wave < _wave) { e.Dead = true; e.Active = false; }
+            }
+            else
+            {
+                for (int i = 0; i < Enemies.Count; i++)
+                    if (Enemies[i].Wave == _wave) Enemies[i] = fresh[i];
+            }
+            Array.Copy(_beatOwned, _owned, _owned.Length);
+            Array.Copy(_beatAmmo, _ammo, _ammo.Length);
+            Array.Copy(_beatReserve, _reserve, _reserve.Length);
+            if (_cheatAllWeaponsUnlocked) CheatUnlockAllWeapons();
+            if (!IsWeaponAvailable(Equipment)) Equipment = EquipmentType.Pistol;
+            Ammo = _ammo[(int)Equipment];
+            Reserve = _reserve[(int)Equipment];
+            Phase = GamePhase.Playing;
+        }
+
+        private void CaptureBeatSnapshot()
+        {
+            _ammo[(int)Equipment] = Ammo;
+            _reserve[(int)Equipment] = Reserve;
+            _beatScore = Score; _beatShots = Shots; _beatHits = Hits;
+            _beatKills = Kills; _beatHeadshots = Headshots;
+            _beatPhotos = Photos; _beatCaptures = Captures;
+            _beatGrenadeThrows = GrenadeThrows;
+            _beatInterrupts = TacticalInterrupts;
+            _beatRefunds = PrecisionRefunds;
+            _beatMultiKillBlasts = MultiKillBlasts;
+            _beatElapsed = Elapsed; _beatStageTime = StageTime;
+            Array.Copy(_ammo, _beatAmmo, _ammo.Length);
+            Array.Copy(_reserve, _beatReserve, _reserve.Length);
+            Array.Copy(_owned, _beatOwned, _owned.Length);
+        }
+
+        public void CheatUnlockAllWeapons()
+        {
+            _cheatAllWeaponsUnlocked = true;
+            GrantWeapon(EquipmentType.Pistol);
+            GrantWeapon(EquipmentType.Gun);
+            GrantWeapon(EquipmentType.Rifle);
+            GrantWeapon(EquipmentType.MachineGun);
+            GrantWeapon(EquipmentType.Grenade);
+            GrantWeapon(EquipmentType.Rocket);
+            for (int i = 0; i < Weapons.Length; i++)
+            {
+                if (!_owned[i]) continue;
+                _ammo[i] = Weapons[i].Capacity;
+                if (i == (int)EquipmentType.Pistol) _reserve[i] = -1;
+                else if (i == (int)EquipmentType.Rocket) _reserve[i] = 12;
+                else if (i == (int)EquipmentType.Grenade) _reserve[i] = 0;
+                else if (i != (int)EquipmentType.HeavyGun) _reserve[i] = Weapons[i].Capacity * 6;
+            }
+            Ammo = _ammo[(int)Equipment];
+            Reserve = _reserve[(int)Equipment];
+            Health = 100;
+            ReloadLeft = 0f;
+        }
+
+        public void CheatGrantGrenades()
+        {
+            GrantWeapon(EquipmentType.Grenade);
+            int idx = (int)EquipmentType.Grenade;
+            _ammo[idx] = Weapons[idx].Capacity;
+            if (Equipment == EquipmentType.Grenade) Ammo = _ammo[idx];
+        }
+
+        public bool CheatSkipBeat()
+        {
+            if (Phase != GamePhase.Playing && Phase != GamePhase.Paused && Phase != GamePhase.Lost) return false;
+            foreach (var e in Enemies)
+                if (e.Wave == _wave && !e.Removed) { e.Dead = true; e.Active = false; e.Moving = false; e.Warning = 0f; }
+            if (_wave < CampaignRoute.Count - 1)
+            {
+                if (Equipment == EquipmentType.HeavyGun) Equip(EquipmentType.Pistol);
+                _owned[(int)EquipmentType.HeavyGun] = false;
+                _ammo[(int)EquipmentType.HeavyGun] = _reserve[(int)EquipmentType.HeavyGun] = 0;
+                _wave++;
+                _waveTime = 0f;
+                SquadIndex = 0;
+                SquadTime = _spawnCooldown = 0f;
+                EscortProgress = 0f;
+                ObjectiveHealth = HasRoute(RouteFeature.Hostage) ? 2 : 100;
+                SupplyCollected = false;
+                ObjectiveProgress = _wave / (float)CampaignRoute.Count;
+                Health = 100;
+                Phase = GamePhase.Playing;
+                if (_cheatAllWeaponsUnlocked) CheatUnlockAllWeapons();
+                CaptureBeatSnapshot();
+                return true;
+            }
+            return CheatSkipStage();
+        }
+
+        public bool CheatSkipStage()
+        {
+            int next = Mathf.Min(Stages.Length - 1, StageIndex + 1);
+            if (next == StageIndex) return false;
+            UnlockedStage = Mathf.Max(UnlockedStage, next);
+            LoadMission(next);
+            return true;
+        }
 
         private void LoadMission(int stage)
         {
@@ -274,12 +450,16 @@ namespace ShanghaiVR
             SquadIndex = 0; SquadTime = _spawnCooldown = 0f;
             EscortProgress = 0f; SupplyCollected = false;
             Health = 100;
-            ObjectiveHealth = CurrentStage.ObjectiveKind == ObjectiveKind.Demolish ? 120 : 100;
+            ObjectiveHealth = CurrentStage.ObjectiveKind == ObjectiveKind.Demolish ? 120 : HasRoute(RouteFeature.Hostage) ? 2 : 100;
             ObjectiveProgress = 0f;
             FailureReason = "";
             Combo = 0; ComboAt = -10f;
             Cooldown = ReloadLeft = PhotoLeft = TransitionLeft = 0f;
             GrenadeThrows = 0;
+            TacticalInterrupts = PrecisionRefunds = MultiKillBlasts = LastBlastKills = LastBlastHeal = CarBlastEvents = LastCarBlastSuppressed = 0;
+            LastCarBlastSuppressed = 0;
+            OfficerRallying = false;
+            Stage7EscortSuppressed = false;
             _phaseBeforePause = GamePhase.Playing;
             Array.Clear(_ammo, 0, _ammo.Length); Array.Clear(_reserve, 0, _reserve.Length);
             Array.Clear(_owned, 0, _owned.Length);
@@ -290,8 +470,10 @@ namespace ShanghaiVR
             if (stage > 1) { GrantWeapon(EquipmentType.Rifle); GrantWeapon(EquipmentType.Grenade); }
             if (stage > 6) GrantWeapon(EquipmentType.MachineGun);
             if (stage > 7) GrantWeapon(EquipmentType.Rocket);
+            if (_cheatAllWeaponsUnlocked) CheatUnlockAllWeapons();
             Enemies = MakeEnemies(stage, Seed);
             Phase = GamePhase.Playing;
+            CaptureBeatSnapshot();
         }
 
         private void RestoreCampaignStats()
@@ -346,6 +528,13 @@ namespace ShanghaiVR
                         (Equipment == EquipmentType.Grenade ? Ammo : _ammo[index]) + 2);
                     if (Equipment == EquipmentType.Grenade) Ammo = _ammo[index];
                 }
+                if (_owned[(int)EquipmentType.Rifle])
+                {
+                    int rIdx = (int)EquipmentType.Rifle;
+                    if (Equipment == EquipmentType.Rifle) _reserve[rIdx] = Reserve;
+                    _reserve[rIdx] = Mathf.Min(Weapons[rIdx].Capacity * 6, _reserve[rIdx] + Weapons[rIdx].Capacity);
+                    if (Equipment == EquipmentType.Rifle) Reserve = _reserve[rIdx];
+                }
             }
             SupplyCollected = true;
             return true;
@@ -377,8 +566,9 @@ namespace ShanghaiVR
             int index = (int)EquipmentType.Grenade;
             // When grenades are already in the right hand, the legacy trigger owns their cadence.
             if (Phase != GamePhase.Playing || Equipment == EquipmentType.Grenade ||
-                !IsWeaponAvailable(EquipmentType.Grenade) || GrenadeCount <= 0) return false;
-            _ammo[index] = Mathf.Max(0, _ammo[index] - 1);
+                !IsWeaponAvailable(EquipmentType.Grenade) || (!CheatNoReload && GrenadeCount <= 0)) return false;
+            if (!CheatNoReload) _ammo[index] = Mathf.Max(0, _ammo[index] - 1);
+            else _ammo[index] = Mathf.Max(1, Weapons[index].Capacity);
             Shots++; GrenadeThrows++;
             // Deliberately leave Equipment, Ammo, Reserve, Cooldown and ReloadLeft untouched.
             return true;
@@ -403,6 +593,11 @@ namespace ShanghaiVR
         public bool ApplyPlayerDamage(int amount)
         {
             if (Phase != GamePhase.Playing || amount <= 0) return false;
+            if (CheatGodMode) return false;
+            if (Difficulty == GameDifficulty.Casual && amount < int.MaxValue / 2)
+                amount = Mathf.Max(1, Mathf.RoundToInt(amount * 0.72f));
+            else if (Difficulty == GameDifficulty.Veteran && amount < int.MaxValue / 2)
+                amount = Mathf.RoundToInt(amount * 1.25f);
             Health = Mathf.Max(0, Health - amount);
             if (Health == 0) Lose("生命值耗尽");
             return true;
@@ -442,8 +637,16 @@ namespace ShanghaiVR
             hit = killed = autoReload = false;
             if (Phase != GamePhase.Playing || Equipment == EquipmentType.Camera || !IsWeaponAvailable(Equipment) ||
                 Cooldown > 0f || ReloadLeft > 0f) return false;
-            if (Ammo <= 0) { autoReload = RequestReload(); return false; }
-            Ammo--; Shots++; Cooldown = CurrentWeapon.FireInterval;
+            if (CheatNoReload)
+            {
+                if (Ammo <= 0) Ammo = Mathf.Max(1, CurrentWeapon.Capacity);
+            }
+            else
+            {
+                if (Ammo <= 0) { autoReload = RequestReload(); return false; }
+                Ammo--;
+            }
+            Shots++; Cooldown = CurrentWeapon.FireInterval;
             var enemy = Target(hitEnemyId);
             if (enemy != null)
             {
@@ -452,19 +655,57 @@ namespace ShanghaiVR
                 Hits++;
                 bool critical = headshot && !enemy.IsVehicle;
                 killed = Hurt(enemy, CurrentWeapon.Damage * (critical ? 2 : 1), critical);
+                if (killed && critical && CurrentWeapon.BlastRadius == 0f && !CheatNoReload && Ammo < CurrentWeapon.Capacity)
+                {
+                    Ammo++;
+                    PrecisionRefunds++;
+                }
             }
             return true;
         }
         private EnemyState Target(string id) => string.IsNullOrEmpty(id) ? null :
             Enemies.Find(e => e.Id == id && e.Wave == RouteIndex && e.IsPresent);
+        private static bool IsPriorityThreat(EnemyState enemy) =>
+            enemy.Role == EnemyRole.Grenadier || enemy.Role == EnemyRole.Sniper ||
+            enemy.Role == EnemyRole.Ronin || enemy.Role == EnemyRole.Suicide ||
+            enemy.Role == EnemyRole.Officer || enemy.Role == EnemyRole.Boss ||
+            enemy.Role == EnemyRole.Ninja;
+        private void ApplyInterruptShockwave(EnemyState source)
+        {
+            for (int i = 0; i < Enemies.Count; i++)
+            {
+                var other = Enemies[i];
+                if (other == source || other.Wave != RouteIndex || !other.IsPresent || other.IsVehicle) continue;
+                if ((other.Pos - source.Pos).sqrMagnitude <= 36f)
+                {
+                    other.Suppression = Mathf.Clamp01(other.Suppression + .42f);
+                    if (other.Role == EnemyRole.Ronin) other.StaggerLeft = Mathf.Max(other.StaggerLeft, .45f);
+                }
+            }
+        }
         private bool Hurt(EnemyState enemy, int damage, bool headshot)
         {
             if (!CanHurt(enemy)) return false;
+            bool interrupted = enemy.Warning >= .45f && IsPriorityThreat(enemy);
+            if (interrupted)
+            {
+                enemy.Warning = 0f;
+                enemy.IntentTime = 0f;
+                TacticalInterrupts++;
+                Score += 50;
+                ApplyInterruptShockwave(enemy);
+            }
             enemy.Hp = Mathf.Max(0, enemy.Hp - damage);
             if (enemy.Hp > 0)
             {
                 enemy.Suppression = Mathf.Min(1f, enemy.Suppression + .38f);
-                if (!enemy.IsVehicle) enemy.StaggerLeft = .3f;
+                if (!enemy.IsVehicle)
+                {
+                    bool bio = enemy.Encounter == EnemyEncounter.BioSoldier || enemy.Encounter == EnemyEncounter.BioLeader;
+                    bool duelBreak = interrupted && (enemy.Encounter == EnemyEncounter.SwordMaster || enemy.Encounter == EnemyEncounter.BioLeader);
+                    enemy.StaggerLeft = duelBreak ? .75f : bio && headshot ? .65f : .3f;
+                    if (bio && headshot) enemy.Suppression = Mathf.Min(1f, enemy.Suppression + .25f);
+                }
                 return false;
             }
             if (enemy.Encounter == EnemyEncounter.Hattori && enemy.Wave == 1)
@@ -482,6 +723,7 @@ namespace ShanghaiVR
             Kills++;
             Combo = Elapsed - ComboAt < 3f ? Mathf.Min(5, Combo + 1) : 1;
             ComboAt = Elapsed;
+            if (Combo >= 3 && Health > 0 && Health < 100) Health = Mathf.Min(100, Health + 3);
             if (headshot) Headshots++;
             Score += headshot ? 150 : 100;
             return true;
@@ -497,11 +739,12 @@ namespace ShanghaiVR
                 return false;
             return !window || enemy.Warning >= .55f || enemy.Intent == EnemyIntent.Burst || enemy.StaggerLeft > 0f;
         }
-        public bool ApplyExplosion(Vector3 center, float radius, int damage, string[] visibleEnemyIds)
+        public bool ApplyExplosion(Vector3 center, float radius, int damage, string[] visibleEnemyIds, bool carBlastSource = false)
         {
             if (Phase != GamePhase.Playing || !Finite(center) || !Finite(radius) || radius <= 0f ||
                 damage <= 0 || visibleEnemyIds == null) return false;
             bool hit = false;
+            int blastKills = 0;
             // Iterate actual enemies once, so duplicate approval IDs cannot multiply blast damage.
             foreach (var enemy in Enemies)
             {
@@ -509,7 +752,43 @@ namespace ShanghaiVR
                 float distance = Vector3.Distance(center, enemy.Pos + Vector3.up * (enemy.IsVehicle ? 1f : .9f));
                 if (distance > radius) continue;
                 int dealt = Mathf.Max(1, (int)(Mathf.Min(damage, 10000) * Mathf.Lerp(1f, .45f, distance / radius)));
-                Hurt(enemy, dealt, false); hit = true;
+                if (Hurt(enemy, dealt, false)) blastKills++;
+                hit = true;
+            }
+            LastCarBlastSuppressed = 0;
+            if (carBlastSource && HasRoute(RouteFeature.CarBlast))
+            {
+                float carShock = radius + 4f;
+                int suppressed = 0;
+                for (int i = 0; i < Enemies.Count; i++)
+                {
+                    var other = Enemies[i];
+                    if (other.Wave != RouteIndex || !other.IsPresent || other.IsVehicle) continue;
+                    if (Vector3.Distance(center, other.Pos + Vector3.up * .9f) <= carShock)
+                    {
+                        other.Suppression = Mathf.Clamp01(other.Suppression + .35f);
+                        suppressed++;
+                    }
+                }
+                LastCarBlastSuppressed = suppressed;
+                if (suppressed > 0) CarBlastEvents++;
+            }
+            LastBlastKills = blastKills;
+            LastBlastHeal = 0;
+            if (blastKills >= 2)
+            {
+                MultiKillBlasts++;
+                int prevHealth = Health;
+                if (Health > 0 && Health < 100) Health = Mathf.Min(100, Health + 5);
+                LastBlastHeal = Health - prevHealth;
+                float shockRadius = radius + 3.5f;
+                for (int i = 0; i < Enemies.Count; i++)
+                {
+                    var other = Enemies[i];
+                    if (other.Wave != RouteIndex || !other.IsPresent || other.IsVehicle) continue;
+                    if (Vector3.Distance(center, other.Pos + Vector3.up * .9f) <= shockRadius)
+                        other.Suppression = Mathf.Clamp01(other.Suppression + .45f);
+                }
             }
             if (hit && Hits < Shots) Hits++;
             // Feedback uses this per-blast result, not the global capped hit statistic.
@@ -564,7 +843,28 @@ namespace ShanghaiVR
                 }
             }
             int uncontrolled = 0, present = 0;
-            foreach (var enemy in Enemies) if (enemy.IsPresent) present++;
+            bool officerRallying = false;
+            bool stage7EscortActive = false;
+            bool stage7CarPresent = false;
+            bool stage7HadEscort = false;
+            for (int i = 0; i < Enemies.Count; i++)
+            {
+                var e = Enemies[i];
+                if (!e.IsPresent) continue;
+                present++;
+                if (e.Wave == RouteIndex && e.Role == EnemyRole.Officer && e.Suppression < .45f) officerRallying = true;
+                if (StageIndex == 7 && RouteIndex == 3 && e.Wave == RouteIndex)
+                {
+                    if (e.Role == EnemyRole.ArmoredCar) stage7CarPresent = true;
+                    if (e.Role == EnemyRole.Grenadier || e.Role == EnemyRole.MachineGunner)
+                    {
+                        stage7HadEscort = true;
+                        if (e.Suppression < .45f) stage7EscortActive = true;
+                    }
+                }
+            }
+            OfficerRallying = officerRallying;
+            Stage7EscortSuppressed = stage7CarPresent && stage7HadEscort && !stage7EscortActive;
             foreach (var enemy in Enemies)
             {
                 if (enemy.Wave != RouteIndex) continue;
@@ -582,11 +882,20 @@ namespace ShanghaiVR
                     if (predecessorCleared)
                     {
                         enemy.Active = true; present++; _spawnCooldown = .2f;
+                        if (CoverResolver != null && !enemy.IsVehicle && enemy.CoverPosition.y <= 0.1f &&
+                            enemy.Entry == EnemyEntry.OnFoot && enemy.Encounter != EnemyEncounter.Hasegawa)
+                        {
+                            enemy.CoverPosition = CoverResolver(enemy.CoverIndex, enemy.CoverPosition);
+                            if (enemy.Intent == EnemyIntent.Advance || enemy.Intent == EnemyIntent.Cover)
+                                enemy.Destination = enemy.CoverPosition;
+                        }
                         events.Add(new SimEvent { Kind = "spawn", EnemyId = enemy.Id });
                     }
                 }
                 if (!enemy.Active) continue;
-                StepEnemy(enemy, dt, events);
+                bool rallied = (officerRallying && !enemy.IsVehicle && HasNearbyRallyingOfficer(enemy)) ||
+                    (StageIndex == 7 && RouteIndex == 3 && enemy.Role == EnemyRole.ArmoredCar && stage7EscortActive);
+                StepEnemy(enemy, dt, events, rallied);
                 if (!enemy.IsPresent) present--;
                 if (enemy.IsPresent && enemy.Suppression < .45f && enemy.HasLineOfSight) uncontrolled++;
             }
@@ -605,7 +914,12 @@ namespace ShanghaiVR
             bool hostage = HasRoute(RouteFeature.Hostage);
             if (HasRoute(RouteFeature.Hostage | RouteFeature.Civilian) && captorCleared &&
                 (guardsRemoved == guards || guardsRemoved >= (guards + 1) / 2 && uncontrolled <= 2))
-                EscortProgress = Mathf.Min(1f, EscortProgress + dt / (hostage ? 4f : 2.5f));
+            {
+                float escortRate = 1f;
+                if (hostage && !OfficerRallying && !Enemies.Exists(e => e.Wave == RouteIndex && e.IsPresent && e.Role == EnemyRole.MachineGunner && e.Suppression < .45f))
+                    escortRate = 1.35f;
+                EscortProgress = Mathf.Min(1f, EscortProgress + dt * escortRate / (hostage ? 4f : 2.5f));
+            }
             float progress = groupSize == 0 ? 1f : removed / (float)groupSize;
             if (hostage) progress = Mathf.Min(progress, EscortProgress);
             ObjectiveProgress = (RouteIndex + progress) / CampaignRoute.Count;
@@ -619,7 +933,8 @@ namespace ShanghaiVR
                     _owned[(int)EquipmentType.HeavyGun] = false;
                     _ammo[(int)EquipmentType.HeavyGun] = _reserve[(int)EquipmentType.HeavyGun] = 0;
                     _wave++; _waveTime = 0f; SquadIndex = 0; SquadTime = _spawnCooldown = 0f;
-                    EscortProgress = 0f; ObjectiveHealth = 100; SupplyCollected = false;
+                    EscortProgress = 0f; ObjectiveHealth = HasRoute(RouteFeature.Hostage) ? 2 : 100; SupplyCollected = false;
+                    CaptureBeatSnapshot();
                     events.Add(new SimEvent { Kind = "route" });
                 }
                 else { ObjectiveProgress = 1f; FinishMission(events); }
@@ -706,6 +1021,7 @@ namespace ShanghaiVR
             valid.Score = Mathf.Clamp(valid.Score, 0, completedEnemies * 2000);
             valid.Elapsed = Mathf.Min(valid.Elapsed, 360000f);
             _campaign = valid; Seed = valid.Seed; UnlockedStage = valid.UnlockedStage;
+            _cheatAllWeaponsUnlocked = false;
             LoadMission(valid.StageIndex);
             Phase = GamePhase.Ready;
             return true;
@@ -720,17 +1036,28 @@ namespace ShanghaiVR
             return new[] { new Vector3(-3.4f, 0f, z - 13f), new Vector3(3.4f, 0f, z - 20f), new Vector3(-3.4f, 0f, z - 28f) };
         }
 
-        private void StepEnemy(EnemyState e, float dt, List<SimEvent> events)
+        private bool HasNearbyRallyingOfficer(EnemyState target)
+        {
+            for (int i = 0; i < Enemies.Count; i++)
+            {
+                var o = Enemies[i];
+                if (o == target || o.Wave != RouteIndex || !o.IsPresent || o.Role != EnemyRole.Officer || o.Suppression >= .45f) continue;
+                if ((o.Pos - target.Pos).sqrMagnitude <= 196f) return true;
+            }
+            return false;
+        }
+        private void StepEnemy(EnemyState e, float dt, List<SimEvent> events, bool rallied)
         {
             e.Age += dt; e.IntentTime += dt; e.Moving = false; e.Warning = 0f;
             e.Suppression = Mathf.Max(0f, e.Suppression - dt * .18f);
-            e.FireIn = Mathf.Max(0f, e.FireIn - dt);
+            e.FireIn = Mathf.Max(0f, e.FireIn - dt * (rallied ? 1.25f : 1f));
             Vector3 player = new Vector3(0f, e.Pos.y, RouteZ);
             e.Facing = (player - e.Pos).normalized;
-            if (e.Entry == EnemyEntry.Drop && e.Pos.y > 0f)
+            float dropFloor = e.CoverPosition.y > 0f && HasElevatedFire(StageIndex, RouteIndex) ? e.CoverPosition.y : 0f;
+            if (e.Entry == EnemyEntry.Drop && e.Pos.y > dropFloor + 0.001f)
             {
                 e.Crouched = false;
-                Move(e, new Vector3(e.Pos.x, 0f, e.Pos.z), dt, 3f);
+                Move(e, new Vector3(e.Pos.x, dropFloor, e.Pos.z), dt, 3f);
                 e.IntentTime = 0f; e.FireIn = Mathf.Max(e.FireIn, .8f);
                 return;
             }
@@ -750,7 +1077,7 @@ namespace ShanghaiVR
             {
                 e.Crouched = false; e.Warning = Mathf.Clamp01(e.IntentTime / 2f);
                 if (e.HasLineOfSight && e.IntentTime >= 2f && e.FireIn <= 0f)
-                { Emit(events, e, "enemy-fire", 100); e.FireIn = 2f; e.IntentTime = 0f; }
+                { Emit(events, e, "enemy-fire", 40); e.FireIn = 2f; e.IntentTime = 0f; }
                 return;
             }
             if (e.StaggerLeft > 0f)
@@ -807,7 +1134,7 @@ namespace ShanghaiVR
                 case EnemyIntent.Cover:
                     e.Crouched = !e.IsVehicle;
                     Move(e, e.CoverPosition, dt);
-                    if (e.IntentTime > CoverPeekDelay(e) && e.Suppression < .45f &&
+                    if (e.IntentTime > CoverPeekDelay(e) * (rallied ? .75f : 1f) && e.Suppression < .45f &&
                         Vector3.Distance(e.Pos, e.CoverPosition) < .1f)
                     {
                         // Choose peek side that stays safely inside +/-4.80m corridor walls.
@@ -876,10 +1203,13 @@ namespace ShanghaiVR
 
         private static void SetIntent(EnemyState e, EnemyIntent intent) { e.Intent = intent; e.IntentTime = 0f; }
         private static void SetIntentIfChanged(EnemyState e, EnemyIntent intent) { if (e.Intent != intent) SetIntent(e, intent); }
-        private static void Move(EnemyState e, Vector3 destination, float dt, float speed = 1f)
+        private void Move(EnemyState e, Vector3 destination, float dt, float speed = 1f)
         {
             Vector3 before = e.Pos;
-            e.Pos = Vector3.MoveTowards(e.Pos, destination, e.Pace * speed * dt);
+            bool useNav = PathStepper != null && !e.IsVehicle && e.Pos.y <= 0.1f &&
+                (e.Entry == EnemyEntry.OnFoot || e.Entry == EnemyEntry.Truck || e.Entry == EnemyEntry.Boat);
+            e.Pos = useNav ? PathStepper(e, destination, e.Pace * speed * dt)
+                           : Vector3.MoveTowards(e.Pos, destination, e.Pace * speed * dt);
             float moved = Vector3.Distance(before, e.Pos);
             e.Moving = moved > .001f; e.Walked += moved;
             if (e.Moving && e.Intent != EnemyIntent.Aim && e.Intent != EnemyIntent.Burst && e.Intent != EnemyIntent.Flank)
@@ -889,24 +1219,24 @@ namespace ShanghaiVR
         {
             e.AttackCycle++;
             if (e.Entry == EnemyEntry.Mounted) { SetIntent(e, EnemyIntent.Aim); return; }
-            if (e.Role == EnemyRole.Sniper)
+            if (e.Role == EnemyRole.Sniper || e.CoverPosition.y > 0f)
             {
-                e.Destination = new Vector3(e.Dir * 4.8f, 3.8f, RouteZ - 18f);
-                e.CoverPosition = e.Destination; SetIntent(e, EnemyIntent.Aim); return;
-            }
-            if (e.CoverPosition.y > 0f)
-            {
-                e.Destination = e.CoverPosition;
+                int slot = (e.AttackCycle + e.CoverIndex) % 5;
+                float xMag = 4.20f + slot * 0.14f;
+                float zOff = -18.65f + ((e.AttackCycle * 2 + e.CoverIndex) % 4) * 0.42f;
+                e.Destination = new Vector3(e.Dir * xMag, 3.8f, RouteZ + zOff);
+                e.CoverPosition = e.Destination;
                 SetIntent(e, EnemyIntent.Aim);
                 return;
             }
             if (e.Encounter != EnemyEncounter.PursuitOfficer &&
                 (e.Role == EnemyRole.Rifleman || e.Role == EnemyRole.Grenadier || e.Role == EnemyRole.MachineGunner))
             {
-                // Dynamically sprint across the alley to a different cover barricade instead of oscillating in place.
+                // Dynamically sprint across the alley to a real physical cover barricade.
                 var covers = GetCoverPositions(StageIndex, RouteIndex);
                 e.CoverIndex = (e.CoverIndex + 1 + (e.AttackCycle % 2)) % covers.Length;
-                e.CoverPosition = covers[e.CoverIndex];
+                Vector3 fallbackCover = covers[e.CoverIndex];
+                e.CoverPosition = CoverResolver != null ? CoverResolver(e.CoverIndex, fallbackCover) : fallbackCover;
                 e.Destination = e.CoverPosition;
                 e.Dir = -e.Dir;
                 SetIntent(e, EnemyIntent.Advance);
@@ -946,12 +1276,18 @@ namespace ShanghaiVR
             S = EnemyRole.Suicide, N = EnemyRole.Sniper, M = EnemyRole.MachineGunner,
             A = EnemyRole.ArmoredCar, T = EnemyRole.Tank, J = EnemyRole.Ninja, O = EnemyRole.Officer, B = EnemyRole.Boss;
 
+        private static readonly EnemyRole[][] OpeningRosters =
+        {
+            new[] { R, R, R, K, R, R },
+            new[] { R, K, R, R, K, R }
+        };
+
         // Four independently authored encounter groups per mission, in CampaignRoute order.
         // Counts/positions/timings are VR adaptations, not claimed original spawn data.
         private static readonly EnemyRole[][] RouteRosters =
         {
-            new[] { R, R, K, R, R, K }, new[] { R, K, G, R, K, R },
-            new[] { R, G, K, R, G, K }, new[] { R, K, R, G, R, B },
+            new[] { R, R, K, R, R, K }, new[] { R, K, G, R, O, K },
+            new[] { R, G, K, R, G, O }, new[] { R, K, R, G, O, B },
             new[] { K, R, K, R, G, R }, new[] { K, K, K, R, G, K },
             new[] { R, G, K, R, N, O }, new[] { R, R, G, K, R, O },
             new[] { R, K, R, R, G, K, R }, new[] { R, R, K, N, G, R, O },
@@ -1017,6 +1353,7 @@ namespace ShanghaiVR
                 if (stage==5 && wave==0 && siteSlot==waveSize/2 ||
                     stage==11 && wave==1 && siteSlot==waveSize/2) role=A;
                 if (stage==0 && wave==0 && siteSlot<2) role=R;
+                if (stage == 0 && wave == 0) role = OpeningRosters[squad][slot];
                 // Special encounter identities and gates are authored per mission, not scaled patrol copies.
                 EnemyEncounter encounter = EnemyEncounter.None;
                 string display = "", predecessor = null;
@@ -1064,7 +1401,9 @@ namespace ShanghaiVR
                 Vector3 position;
                 if (sniper || highGunner)
                 {
-                    position = new Vector3(dir * 4.8f, 3.8f, z - 18f);
+                    float xMag = 4.18f + (float)rng.NextDouble() * 0.58f;
+                    float zOff = -18.70f + (float)rng.NextDouble() * 1.40f;
+                    position = new Vector3(dir * xMag, 3.8f, z + zOff);
                 }
                 else if (vehicle)
                 {
@@ -1084,6 +1423,8 @@ namespace ShanghaiVR
                 Vector3 destination = sniper || highGunner ? position : vehicle ? new Vector3(dir * 1.6f, 0f, z - 19f) : covers[cover];
                 var entry = EnemyEntry.OnFoot;
                 float spawnAt = (squad == 0 ? 1.4f : .38f) + slot * (.55f + (float)rng.NextDouble() * .32f);
+                if (stage == 0 && wave == 0)
+                    spawnAt = squad == 0 ? .7f + slot * .95f : .4f + slot * .55f;
                 if (CampaignRoute.Has(stage, wave, RouteFeature.Truck) && !vehicle && !sniper && !highGunner)
                 { entry = EnemyEntry.Truck; position = new Vector3(dir * 2.2f, 0f, z - 30f); spawnAt += 2f; }
                 if (CampaignRoute.Has(stage, wave, RouteFeature.Boat))
@@ -1115,6 +1456,7 @@ namespace ShanghaiVR
                     Pos = position, Dir = dir, Limit = 4.8f, Pace = entry == EnemyEntry.Motorbike ? 4f :
                         entry == EnemyEntry.Ride ? 3f : vehicle ? 1.3f : role == EnemyRole.Ninja ? 3.3f :
                         encounter == EnemyEncounter.BioSoldier || encounter == EnemyEncounter.BioLeader ? .8f :
+                        encounter == EnemyEncounter.SwordMaster ? (display.EndsWith("1") ? 3.2f : display.EndsWith("2") ? 2.4f : 2.9f) :
                         role == EnemyRole.Ronin || role == EnemyRole.Suicide || encounter == EnemyEncounter.Hattori ||
                         encounter == EnemyEncounter.BladeOfficer ? 2.8f : 1.8f + slot % 3 * .15f,
                     Wave = wave, Squad = squad, SpawnAt = spawnAt, CoverIndex = cover,
@@ -1122,7 +1464,9 @@ namespace ShanghaiVR
                     Intent = entry == EnemyEntry.Motorbike || entry == EnemyEntry.Ride ? EnemyIntent.Flank :
                         sniper || highGunner ? EnemyIntent.Aim : role == EnemyRole.Ninja ? EnemyIntent.Flank : EnemyIntent.Advance,
                     FireIn = 2.5f + (float)rng.NextDouble() * 1.8f,
-                    Interval = (role == EnemyRole.Sniper || role == EnemyRole.Tank ? 5f : 3.2f) + (float)rng.NextDouble(),
+                    Interval = encounter == EnemyEncounter.SwordMaster
+                        ? (display.EndsWith("1") ? 2.4f : display.EndsWith("2") ? 3.8f : 2.9f)
+                        : (role == EnemyRole.Sniper || role == EnemyRole.Tank ? 5f : 3.2f) + (float)rng.NextDouble(),
                 });
                 }
             }

@@ -485,7 +485,10 @@ namespace ShanghaiVR
             if (_legacyAnim == null || _legacyAnim.GetClip(clipName) == null) return;
             if (_terminal != TerminalVisual.None) ResetVisuals();
             SetVisible(true);
-            PlayBaseClip(clipName == "fire" ? "aim" : State.Moving ? "walk" : "aim");
+            bool bladeMelee = State.Role == EnemyRole.Ronin || State.Encounter == EnemyEncounter.BladeOfficer ||
+                State.Encounter == EnemyEncounter.SwordMaster || State.Encounter == EnemyEncounter.Hattori;
+            PlayBaseClip(clipName == "fire" ? (bladeMelee ? "idle" : "aim")
+                : State.Moving ? "walk" : bladeMelee ? "idle" : "aim");
             var state = _legacyAnim[clipName];
             state.time = 0f;
             state.wrapMode = WrapMode.Once;

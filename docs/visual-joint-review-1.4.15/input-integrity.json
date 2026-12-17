@@ -1,0 +1,1922 @@
+{
+  "purpose": "File identity and page mapping only; does not certify visual review.",
+  "neutral_count": 239,
+  "neutral_unique_ids": 239,
+  "frozen_main_count": 84,
+  "frozen_main_sha256": "c755339ab7a6bc7b667a85e55ff13d99cca482b2acb648b3a950bf502d24f4e4",
+  "failures": [],
+  "images": [
+    {
+      "id": "S001",
+      "name": "anim-menu-pause-mid.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/anim-menu-pause-mid.png",
+      "sha256": "27082841913c3a727e480829a4521deb743aac7480853761ebd81fa0c09d9476",
+      "full_pdf_page": 219,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S002",
+      "name": "anim-menu-pause-settled.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/anim-menu-pause-settled.png",
+      "sha256": "4c6876098374adc9f72cecbddf8f5f32b2fb61e5ee3969962e9e171a0defdea6",
+      "full_pdf_page": 220,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S003",
+      "name": "anim-route-blink-clear.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/anim-route-blink-clear.png",
+      "sha256": "2763baa593bec3f22e3525d88c28cae5f65b09018028b80ee012d4241e22df35",
+      "full_pdf_page": 221,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S004",
+      "name": "anim-route-blink-mid.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/anim-route-blink-mid.png",
+      "sha256": "a34f443a7b2b591f499a647ff1635458d1cd2baf80c2778d0bd3a14c01642260",
+      "full_pdf_page": 222,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S005",
+      "name": "anim-won-mid.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/anim-won-mid.png",
+      "sha256": "308471c26fc771beb55c825f63b5924b59a3b0b774875d85f88067725fa76bec",
+      "full_pdf_page": 223,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S006",
+      "name": "anim-won-settled.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/anim-won-settled.png",
+      "sha256": "5d436b7486d7f2a314d187a94ba7eaa0246d744a9cd78b10e431d4d94dd5924a",
+      "full_pdf_page": 224,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S007",
+      "name": "bank-sample-close-cover.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/bank-sample-close-cover.png",
+      "sha256": "cdd2701b832dfdb322520ab7f6f507f0d7eb2decd9975315b16e98e0ed4cbcf8",
+      "full_pdf_page": 90,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S008",
+      "name": "bank-sample-view-180.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/bank-sample-view-180.png",
+      "sha256": "1710b05374fd164bb2024a708cae93adf9311836c58982fab74a9db990a3abbf",
+      "full_pdf_page": 91,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S009",
+      "name": "bank-sample-view-270.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/bank-sample-view-270.png",
+      "sha256": "27095424beb6ca9cbebb730690213e53876373740853e125d4d50b80dafaef69",
+      "full_pdf_page": 92,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S010",
+      "name": "bank-sample-view-90.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/bank-sample-view-90.png",
+      "sha256": "08a60c278efe53dc57b5430693a2a13b7905e367231636b9430dee3cf79bf5c5",
+      "full_pdf_page": 93,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S011",
+      "name": "chapter-0-view-180.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/chapter-0-view-180.png",
+      "sha256": "98e58c91658e72b4356092dd4ee66ebc0633237b9c7d21a899f5d5a51b5da820",
+      "full_pdf_page": 94,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S012",
+      "name": "chapter-0-view-270.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/chapter-0-view-270.png",
+      "sha256": "864b9cd36916e4323e32bc826a64a308d900d710b0989edce54b9b71724a8716",
+      "full_pdf_page": 95,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S013",
+      "name": "chapter-0-view-90.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/chapter-0-view-90.png",
+      "sha256": "c8427f24c13a298bc0a2c9cb1a2270a517f12785eefc3fdf74c6e0f651e87a3d",
+      "full_pdf_page": 96,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S014",
+      "name": "chapter-1-view-180.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/chapter-1-view-180.png",
+      "sha256": "7a4257e8054e4b9f05be9d43cf24e65155676339a261880e945ea2267307ea51",
+      "full_pdf_page": 97,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S015",
+      "name": "chapter-1-view-270.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/chapter-1-view-270.png",
+      "sha256": "4913ebd37bfcd02b17700e0d35bb7edd22cb16bed0284429607213d88e23b428",
+      "full_pdf_page": 98,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S016",
+      "name": "chapter-1-view-90.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/chapter-1-view-90.png",
+      "sha256": "b730e29203d42ae4631e4fdd7e181500259bfcf1965c40b74f3e24dfa4caf064",
+      "full_pdf_page": 99,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S017",
+      "name": "chapter-2-view-180.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/chapter-2-view-180.png",
+      "sha256": "67c75dfc77099891ce4212e8185d8c94101d298dd502bbb4c3f45ad583fd129b",
+      "full_pdf_page": 100,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S018",
+      "name": "chapter-2-view-270.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/chapter-2-view-270.png",
+      "sha256": "ad2bfbd8ddd8fea07a57b8b0b4e3d15724e0aea8290d8ad59b20ec78fb1b7256",
+      "full_pdf_page": 101,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S019",
+      "name": "chapter-2-view-90.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/chapter-2-view-90.png",
+      "sha256": "82da7e1c5921b7cc1404c284be8dfb378caf07eb3976e7089ecfadc939a446aa",
+      "full_pdf_page": 102,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S020",
+      "name": "chapter-3-view-180.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/chapter-3-view-180.png",
+      "sha256": "8a218f67817b0cb36caeeb9769af41f0e1504d7916f4540c6dc06c3fd43127e3",
+      "full_pdf_page": 103,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S021",
+      "name": "chapter-3-view-270.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/chapter-3-view-270.png",
+      "sha256": "54ce99985e0ec73397376726c9de0de177f1e3380ff6df51b51e83a73133d7d1",
+      "full_pdf_page": 104,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S022",
+      "name": "chapter-3-view-90.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/chapter-3-view-90.png",
+      "sha256": "fb2745a6d1a339813d3f23656c663a8ddac4ddd0a2923a69fb7e0c945cf61830",
+      "full_pdf_page": 105,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S023",
+      "name": "final-duel-room.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/final-duel-room.png",
+      "sha256": "8fcb49a3727580f2fbf3b4b9a98505c2d8fe234c3be3926602b17b9f896a075d",
+      "full_pdf_page": 106,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S024",
+      "name": "huangpu-enemy-closeup.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/huangpu-enemy-closeup.png",
+      "sha256": "86f3f8edbcc48c179264b82baa9ee7560c7d65392ee27a9cad26752c1e91a487",
+      "full_pdf_page": 157,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S025",
+      "name": "huangpu-explosion.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/huangpu-explosion.png",
+      "sha256": "7ed849f595a01809e980b24c14608921c65b5b862b9c2fba9cf426b32503910a",
+      "full_pdf_page": 107,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S026",
+      "name": "hud-Lost.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/hud-Lost.png",
+      "sha256": "5898fb8e5eca9900291a526049b59ad5e48284f56986c153ad248792261cb779",
+      "full_pdf_page": 185,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S027",
+      "name": "hud-Paused.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/hud-Paused.png",
+      "sha256": "7c6e64a4a15a2a24c01609d794042b2a520c9c4cb7daad38de217bd6c0add0a6",
+      "full_pdf_page": 186,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S028",
+      "name": "hud-Playing.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/hud-Playing.png",
+      "sha256": "553f369da5958fec3d3856ac4256147885271e8bb6551108194a7cff3ccae74e",
+      "full_pdf_page": 187,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S029",
+      "name": "hud-Ready.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/hud-Ready.png",
+      "sha256": "2d08e71ac6a60cd58d1dcf99df76197a59eb1830e9d9671be4a2d91054e9ef77",
+      "full_pdf_page": 188,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S030",
+      "name": "hud-Won.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/hud-Won.png",
+      "sha256": "5f2f11f03543e563520940ea002eddde7439de1e47185c9d88620d05649660e9",
+      "full_pdf_page": 16,
+      "quick_pdf_page": 16
+    },
+    {
+      "id": "S031",
+      "name": "hud-r18-left-grenade-infinite.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/hud-r18-left-grenade-infinite.png",
+      "sha256": "485084c7079b39f43762553003e68bab7fbb1674f3b1672fba0a4476eab5e574",
+      "full_pdf_page": 189,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S032",
+      "name": "hud-r18-left-grenade-zero.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/hud-r18-left-grenade-zero.png",
+      "sha256": "f76f43f6a1d806be7f6034775b327653e0d1dbdb7e243630c0f738b259eb330f",
+      "full_pdf_page": 190,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S033",
+      "name": "hud-r18-reticle-off-camera-winding.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/hud-r18-reticle-off-camera-winding.png",
+      "sha256": "5cfb32372eaf0b0653e5fef3f387ae7e2e171abf8c6d1db189524332dbdd9260",
+      "full_pdf_page": 191,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S034",
+      "name": "hud-r18-reticle-off-empty-no-reserve.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/hud-r18-reticle-off-empty-no-reserve.png",
+      "sha256": "79126b9b2168315de492cdf171d00e27e7f87aa53b53ea2de91db9c3fd88990d",
+      "full_pdf_page": 192,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S035",
+      "name": "hud-r18-reticle-off-empty-reserve.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/hud-r18-reticle-off-empty-reserve.png",
+      "sha256": "292e648e076f6b65ac26ce77fd78f1d124360fe19721206ccdae747140475ab2",
+      "full_pdf_page": 193,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S036",
+      "name": "hud-r18-reticle-off-grenade-empty.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/hud-r18-reticle-off-grenade-empty.png",
+      "sha256": "46cb1ca517f74f114dda2373bccf30b7f8581e98dde1eb4b96e746c369b79ab9",
+      "full_pdf_page": 194,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S037",
+      "name": "hud-r19-notice-end.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/hud-r19-notice-end.png",
+      "sha256": "d764670fd24a003bb8174709ef2f0c3cf34bf1cf408f7ecd91fbe8bfcc92420a",
+      "full_pdf_page": 195,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S038",
+      "name": "hud-r19-notice-fade.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/hud-r19-notice-fade.png",
+      "sha256": "08e1500e95d20cfad4856ca94535af01ead3717b14b2eb61428a5e94aaf52d51",
+      "full_pdf_page": 196,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S039",
+      "name": "hud-r19-notice-start.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/hud-r19-notice-start.png",
+      "sha256": "60d61caf93033fac5b7198e382520ace40124c11e9c67cc0d0dd603907acb50c",
+      "full_pdf_page": 197,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S040",
+      "name": "left-grenade-arc.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/left-grenade-arc.png",
+      "sha256": "1ad8a6276efaaf1e9a63f6aad9112b5c05b42026bd861749c96400c278924c8d",
+      "full_pdf_page": 123,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S041",
+      "name": "left-grenade-held-right-pistol.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/left-grenade-held-right-pistol.png",
+      "sha256": "a13cca2d5c947374584d8fd20db866c0e86508f3a8b13a258cbbf312e9bb8929",
+      "full_pdf_page": 124,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S042",
+      "name": "menu-a-confirm-new.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/menu-a-confirm-new.png",
+      "sha256": "733ce4348f2f3ae5c6337df0cb859e47bd81c7c131c15dd256fa6c15cbd3583b",
+      "full_pdf_page": 198,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S043",
+      "name": "menu-a-confirm-switch.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/menu-a-confirm-switch.png",
+      "sha256": "da83ba78d2d265552dc2f3c2a92887981d0322376a7eeaa45c740b5237863987",
+      "full_pdf_page": 199,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S044",
+      "name": "menu-a-controls.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/menu-a-controls.png",
+      "sha256": "18f5d36e75971b5d0c06c71fee1f705f6c1ea968e4367521b9bf2eb684dd982f",
+      "full_pdf_page": 200,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S045",
+      "name": "menu-a-home-continue.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/menu-a-home-continue.png",
+      "sha256": "b8df79e5e15ff69b3d7eafca0d702a102f6d5761ade68d46174d794fb888521f",
+      "full_pdf_page": 201,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S046",
+      "name": "menu-a-home-new.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/menu-a-home-new.png",
+      "sha256": "04cf5efd6aaba5d8d44c25604d108a14747d57f34e5e8b0cf344db19f8dc37c8",
+      "full_pdf_page": 202,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S047",
+      "name": "menu-a-missions.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/menu-a-missions.png",
+      "sha256": "e48ff1545ec9d9135ed690d8767e3e4fcebae420c34f19c97f2a659f432dbcd3",
+      "full_pdf_page": 203,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S048",
+      "name": "menu-a-pause-assist.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/menu-a-pause-assist.png",
+      "sha256": "c230fb128e18b80fe6a8bc6b85c8b7a79941846a06b7f2441f7b290c0c2b77e9",
+      "full_pdf_page": 204,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S049",
+      "name": "menu-a-pause-home.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/menu-a-pause-home.png",
+      "sha256": "6f20eaf7dd0188fb62884d810d7cf8c23309874433a523b6c986fd94df9803b7",
+      "full_pdf_page": 205,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S050",
+      "name": "menu-a-pause-safety.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/menu-a-pause-safety.png",
+      "sha256": "c19e04d21b2053a9855b8bc83644439213814e65f4f652edecc6f9e2f68d2506",
+      "full_pdf_page": 206,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S051",
+      "name": "menu-a-settings.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/menu-a-settings.png",
+      "sha256": "a6b21dc14df65d8f156e70ebedf8fdb831339f4d29d051c0ec549020c63fdb81",
+      "full_pdf_page": 207,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S052",
+      "name": "menu-occ-before.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/menu-occ-before.png",
+      "sha256": "3c3571676c6beeab9768f9f7a327a1d4de64ea922ba03d611d3f59774b0e6e9a",
+      "full_pdf_page": 208,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S053",
+      "name": "menu-occ-restored.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/menu-occ-restored.png",
+      "sha256": "81fb28344bbc47f2a078575b754d68da068397350dcbdca6ce2ad0f2c52428d2",
+      "full_pdf_page": 209,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S054",
+      "name": "menu-occ-runtime.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/menu-occ-runtime.png",
+      "sha256": "790f87b87c430003a814fa5516585d4fd968b58827369d680b319af1fdaad670",
+      "full_pdf_page": 210,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S055",
+      "name": "quit-hold-paused-cancel.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/quit-hold-paused-cancel.png",
+      "sha256": "8749e76ccb65df039ed44684f254d7732c8b3fe16c2d8ff4962bdd5766e9311d",
+      "full_pdf_page": 225,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S056",
+      "name": "quit-hold-paused-early.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/quit-hold-paused-early.png",
+      "sha256": "f2b364f62bb6031e860f44cf99f50437d897840b6c83359dfeaa493cf806eb58",
+      "full_pdf_page": 226,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S057",
+      "name": "quit-hold-paused-mid.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/quit-hold-paused-mid.png",
+      "sha256": "bac6be21becbdbe8b883702e289838750872327eed84f37a1ad788c1d312e600",
+      "full_pdf_page": 227,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S058",
+      "name": "quit-hold-playing-cancel.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/quit-hold-playing-cancel.png",
+      "sha256": "c19a4e037a12d3d3472aba306491e566696ed30146c3aba062aba432bcc456fe",
+      "full_pdf_page": 228,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S059",
+      "name": "quit-hold-playing-early.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/quit-hold-playing-early.png",
+      "sha256": "61bfcc81b4061d54015ea2fd54c2f3153475fa0dad0506663a3b007c1793a77a",
+      "full_pdf_page": 229,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S060",
+      "name": "quit-hold-playing-mid.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/quit-hold-playing-mid.png",
+      "sha256": "73b753da5e995ab268ff349090d0dd50d742f7a5243fd400d1fe7b2555170b54",
+      "full_pdf_page": 230,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S061",
+      "name": "quit-hold-playing-normal.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/quit-hold-playing-normal.png",
+      "sha256": "4b7e200794613782a306bca365f74b6641ad8ff7e0c1982a7fc37b1460beddd4",
+      "full_pdf_page": 231,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S062",
+      "name": "quit-hold-ready.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/quit-hold-ready.png",
+      "sha256": "6f0aff36e08c1214ed9cbc3ecded682e72c116cdb2f14019caa7f29583f515f3",
+      "full_pdf_page": 232,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S063",
+      "name": "r20-armored-car-death.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-armored-car-death.png",
+      "sha256": "0558d602636334125fa6743bcbdf3ef431066b023a934432d9f93d248da294a7",
+      "full_pdf_page": 158,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S064",
+      "name": "r20-blade-approach.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-blade-approach.png",
+      "sha256": "26c7298aa2b654ebbf20047fe317b99b3c1c5d79b0707c4447f772236f56ba72",
+      "full_pdf_page": 159,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S065",
+      "name": "r20-blade-slash.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-blade-slash.png",
+      "sha256": "670e68e339552ce15d75cb8d6f1df0d0cbb8c2e7767e9aa024e07921324add05",
+      "full_pdf_page": 20,
+      "quick_pdf_page": 20
+    },
+    {
+      "id": "S066",
+      "name": "r20-blade-windup.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-blade-windup.png",
+      "sha256": "69aca652ab5474a5eafb8dc1bc7ed3ce3cc397addaa9ad0a241e6019ee21a9ee",
+      "full_pdf_page": 160,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S067",
+      "name": "r20-crouch-deck-crouching.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-crouch-deck-crouching.png",
+      "sha256": "1f6f0c59c8478942e1efd89fdbab322d90a3cbe38e522172705b65bbf1e5ac03",
+      "full_pdf_page": 161,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S068",
+      "name": "r20-crouch-deck-restored.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-crouch-deck-restored.png",
+      "sha256": "38036d244d8d13cd8bf2815c4ec2a55b6394f6addd4af10472dc600929e1ee06",
+      "full_pdf_page": 162,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S069",
+      "name": "r20-crouch-deck-standing.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-crouch-deck-standing.png",
+      "sha256": "6e7b64381f93918ab5c615cad7ddc2c042d309947091815c7752b9910875c769",
+      "full_pdf_page": 163,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S070",
+      "name": "r20-crouch-ground-crouching.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-crouch-ground-crouching.png",
+      "sha256": "bfb292323b303050553783ca208b03f7c2f8cc0089406ffe119578ed493155d5",
+      "full_pdf_page": 164,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S071",
+      "name": "r20-crouch-ground-restored.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-crouch-ground-restored.png",
+      "sha256": "b5e6e3536914d7e1eb75d8a5a599c1266a1278fe54a48494dfae9d6e5c9bfbfd",
+      "full_pdf_page": 165,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S072",
+      "name": "r20-crouch-ground-standing.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-crouch-ground-standing.png",
+      "sha256": "8f3f8341525cc008e7b2225b664aa896e16b37f6dfc1c5443c887e718956b487",
+      "full_pdf_page": 166,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S073",
+      "name": "r20-deck-position-a.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-deck-position-a.png",
+      "sha256": "d88f1a60ab923b9f87a828509ab153e3d11db26996c03a5fb9272a63aa3f1943",
+      "full_pdf_page": 167,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S074",
+      "name": "r20-deck-position-b.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-deck-position-b.png",
+      "sha256": "3db7d16956daf72ee1c4314a9c10fc1f1aefd3986ef67efe29b762242f22f651",
+      "full_pdf_page": 168,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S075",
+      "name": "r20-hostage-before.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-hostage-before.png",
+      "sha256": "58adfb457af24ccb686ba51547850c5bac31c8fac1c18b247d27065bb1e4de0f",
+      "full_pdf_page": 169,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S076",
+      "name": "r20-hostage-shot-lost.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-hostage-shot-lost.png",
+      "sha256": "c42e6bf76bd19506c4a0b09138702f37c1783a8ba2c71c590b0366f59a2f932a",
+      "full_pdf_page": 170,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S077",
+      "name": "r20-moto-seq-1-riding.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-moto-seq-1-riding.png",
+      "sha256": "99ca844c871b1f28629906dce4c0a413876e94da935273e3aadce66432614588",
+      "full_pdf_page": 171,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S078",
+      "name": "r20-moto-seq-2-rider-dead.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-moto-seq-2-rider-dead.png",
+      "sha256": "428e33055f8f02ef07aaa616a59d35b675dcb3bbd616c42a2b497f665deb0e7a",
+      "full_pdf_page": 172,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S079",
+      "name": "r20-moto-seq-3-others.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-moto-seq-3-others.png",
+      "sha256": "cf82f7d662fe6233b7ca67f465220a69efadb893bcbf2a43608d8bca5225dd02",
+      "full_pdf_page": 173,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S080",
+      "name": "r20-rear-wall-blocked.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-rear-wall-blocked.png",
+      "sha256": "c8b58b72b3ad062f18674f5e6cdec831d1ebafa4228e4c747b5c43eb6cc74791",
+      "full_pdf_page": 26,
+      "quick_pdf_page": 26
+    },
+    {
+      "id": "S081",
+      "name": "r20-scope-aim-target.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-scope-aim-target.png",
+      "sha256": "e51f6c75c394c5c109be1b924ff8ae746713e569a45461f8605fe1447dcb2c3a",
+      "full_pdf_page": 125,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S082",
+      "name": "r20-scope-camera-zoom.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-scope-camera-zoom.png",
+      "sha256": "f39ea14754ccb31091a51bcb74656464a8fb1e936747efaf9495533843fdddbe",
+      "full_pdf_page": 126,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S083",
+      "name": "r20-scope-off.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-scope-off.png",
+      "sha256": "2c37423e6f18bef5290ed509488925306b0a409cfb46448cca721bac218cda99",
+      "full_pdf_page": 18,
+      "quick_pdf_page": 18
+    },
+    {
+      "id": "S084",
+      "name": "r20-scope-on.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-scope-on.png",
+      "sha256": "fca4aa1963646355de0484a5aef8e00afd031e552a3fb9fc2563173a3991d824",
+      "full_pdf_page": 19,
+      "quick_pdf_page": 19
+    },
+    {
+      "id": "S085",
+      "name": "r20-tank-death.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-tank-death.png",
+      "sha256": "7506faaba4c882bf99c90abef35f12a300168ce1b85e6654d2bcc90f91ce1a92",
+      "full_pdf_page": 174,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S086",
+      "name": "r20-v07-blast-clear.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-v07-blast-clear.png",
+      "sha256": "775420a77b2ca55b697ea7a9d7be0b4a729fdec68cb73d21265b3e948f1e13dd",
+      "full_pdf_page": 127,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S087",
+      "name": "r20-v07-blast-mid.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-v07-blast-mid.png",
+      "sha256": "519cd96e693738d0d7d901e81a72e4b5f4a6e7e3b56140569f9cd71cacdadd04",
+      "full_pdf_page": 23,
+      "quick_pdf_page": 23
+    },
+    {
+      "id": "S088",
+      "name": "r20-v07-blast-start.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-v07-blast-start.png",
+      "sha256": "44b3d0de6211980364db840e58dca6a7ab1b819db132cae12f14df5025ca045b",
+      "full_pdf_page": 22,
+      "quick_pdf_page": 22
+    },
+    {
+      "id": "S089",
+      "name": "r20-v09-grenade-warning-near-eye.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-v09-grenade-warning-near-eye.png",
+      "sha256": "496cedea29f29dcd1e36cb88c6d4de818bf73b16c5c0fe7f3a8219ee79128ce1",
+      "full_pdf_page": 128,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S090",
+      "name": "r20-vehicle-boat-after.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-vehicle-boat-after.png",
+      "sha256": "48c155aa32c857a9ff1ed76a43cd241786913e28cbc34b8ee58221814ce89aa9",
+      "full_pdf_page": 175,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S091",
+      "name": "r20-vehicle-boat-before.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-vehicle-boat-before.png",
+      "sha256": "a6d994ccb6973a5fbce2d991cafebf03e1778fe792a74af97d0f0efef99a55d0",
+      "full_pdf_page": 176,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S092",
+      "name": "r20-vehicle-car-after.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-vehicle-car-after.png",
+      "sha256": "5adae9fc5f98627421e9f5e719c540b3f170dd0887ed2d231f9c846f042c2485",
+      "full_pdf_page": 177,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S093",
+      "name": "r20-vehicle-car-before.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-vehicle-car-before.png",
+      "sha256": "9bba793de94e6b5f3561fcd65b1d4c7862b0c2b91490b1c44c91a1c45523a986",
+      "full_pdf_page": 178,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S094",
+      "name": "r20-vehicle-motorbike-after.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-vehicle-motorbike-after.png",
+      "sha256": "6c94932e4a9404ff8615afc322b659c2e1f59896062968f208b43ddf999fc0c4",
+      "full_pdf_page": 179,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S095",
+      "name": "r20-vehicle-motorbike-before.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-vehicle-motorbike-before.png",
+      "sha256": "1c690051bb3d06f0ea76a839e0c4fa6c15b059a1f8e43c9e758efc4186f076e3",
+      "full_pdf_page": 180,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S096",
+      "name": "r20-vehicle-truck-after.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-vehicle-truck-after.png",
+      "sha256": "1ac66ab539e90e3dcc9c29a3681c8e44e2b532cbf7a6143f1fab6e319ab4b20a",
+      "full_pdf_page": 181,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S097",
+      "name": "r20-vehicle-truck-before.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-vehicle-truck-before.png",
+      "sha256": "6389fa1b172f2f11cc027dcdc254a1c632b5870f8539e6bb45ea64535891b36c",
+      "full_pdf_page": 182,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S098",
+      "name": "r20-w01-weapon-camera.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-w01-weapon-camera.png",
+      "sha256": "8185c0fb659fa16386325d27b6896df3e8db571874d24297d246978ff8a16c46",
+      "full_pdf_page": 129,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S099",
+      "name": "r20-w01-weapon-grenade.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-w01-weapon-grenade.png",
+      "sha256": "1f4068a3c7f995f3c25236b739872536ed9b60680102f0938a9f5e36f2d32449",
+      "full_pdf_page": 130,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S100",
+      "name": "r20-w01-weapon-gun.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-w01-weapon-gun.png",
+      "sha256": "13bd9f1ff0ed92f039fdb06bc0716be9bad78cd590e5030d1d495199a44ccfcb",
+      "full_pdf_page": 131,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S101",
+      "name": "r20-w01-weapon-heavygun.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-w01-weapon-heavygun.png",
+      "sha256": "de7f83e59cb60dbc51ad4ee37f86d801a58e682924052c9eebd4883ed04aae23",
+      "full_pdf_page": 132,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S102",
+      "name": "r20-w01-weapon-machinegun.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-w01-weapon-machinegun.png",
+      "sha256": "a2a033ac9261f781d27ca8a4155b1b1701894c26649b9d0b8d82e88d990a3025",
+      "full_pdf_page": 133,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S103",
+      "name": "r20-w01-weapon-pistol.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-w01-weapon-pistol.png",
+      "sha256": "0692d9de35e35b4fd0a648852a2e2dadc9e11cef4e8a9be75de40a7d32d7376b",
+      "full_pdf_page": 134,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S104",
+      "name": "r20-w01-weapon-rifle.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-w01-weapon-rifle.png",
+      "sha256": "6d50ae90d5f2e3fa3b085cb993456f6c2664df6764e22638bf6368b2c929c8ba",
+      "full_pdf_page": 135,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S105",
+      "name": "r20-w01-weapon-rocket.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-w01-weapon-rocket.png",
+      "sha256": "0aa3f8e760aff35b18eaca934f5a72bc1bb80e8eed7b5a93b069b393626acdc9",
+      "full_pdf_page": 136,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S106",
+      "name": "r21-hud-s0b1-supply-progress.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r21-hud-s0b1-supply-progress.png",
+      "sha256": "d69e9e4f39ee4642772a29783981984e75823143a4d38277242c408bd1e76248",
+      "full_pdf_page": 11,
+      "quick_pdf_page": 11
+    },
+    {
+      "id": "S107",
+      "name": "r21-hud-squad-arrival.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r21-hud-squad-arrival.png",
+      "sha256": "9981b8a13104baeff5dace32221d77f20f61a704104da67790f2da63f0c06e44",
+      "full_pdf_page": 12,
+      "quick_pdf_page": 12
+    },
+    {
+      "id": "S108",
+      "name": "r21-hud-tactical-interrupt.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r21-hud-tactical-interrupt.png",
+      "sha256": "f859fa34e6a70b276a7dd1477721b17ade4256e9c197feb07687138f3e0a30a5",
+      "full_pdf_page": 13,
+      "quick_pdf_page": 13
+    },
+    {
+      "id": "S109",
+      "name": "r22-hud-officer-broken.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r22-hud-officer-broken.png",
+      "sha256": "7697930dd78132c23bbafa283a95703adc42b36743971d4912e033cda457ac8c",
+      "full_pdf_page": 10,
+      "quick_pdf_page": 10
+    },
+    {
+      "id": "S110",
+      "name": "r22-hud-officer-cue.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r22-hud-officer-cue.png",
+      "sha256": "55b3befa0ff274813f2d6a4e493cf771f512890e15f06b60a8adf06c163d4e5f",
+      "full_pdf_page": 9,
+      "quick_pdf_page": 9
+    },
+    {
+      "id": "S111",
+      "name": "r22-menu-controls-tactical.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r22-menu-controls-tactical.png",
+      "sha256": "62db62c4bfb490001fb67511c89c44e0f6b875c5e336d96a15f57ac93a59e8e4",
+      "full_pdf_page": 14,
+      "quick_pdf_page": 14
+    },
+    {
+      "id": "S112",
+      "name": "r22-settlement-badges.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r22-settlement-badges.png",
+      "sha256": "52ff6dd71cef08f6fff153daff3a32ac67e8783d57883bab9d285a98246511ee",
+      "full_pdf_page": 15,
+      "quick_pdf_page": 15
+    },
+    {
+      "id": "S113",
+      "name": "reticle-blocked.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/reticle-blocked.png",
+      "sha256": "63bcc83d6f3e88866b4a57cb9ccb53b0e39726df664bdfb64e522481a8f5edbe",
+      "full_pdf_page": 137,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S114",
+      "name": "reticle-clear-off.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/reticle-clear-off.png",
+      "sha256": "feb0705d2a02112821a3ddfe59c102ac5d3eb013997b66d5ff39910fe7de307b",
+      "full_pdf_page": 138,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S115",
+      "name": "reticle-clear.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/reticle-clear.png",
+      "sha256": "fa7d079f3d3a645c22e0c43b458f185ba79d292bd084f06ffe3464ddd95991a1",
+      "full_pdf_page": 139,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S116",
+      "name": "reticle-hit.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/reticle-hit.png",
+      "sha256": "871b78bb9cc5238d4ebee0d07efcf7e8651f0fab550a5cacb3ecc8faa871bdb5",
+      "full_pdf_page": 140,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S117",
+      "name": "reticle-oblique-off.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/reticle-oblique-off.png",
+      "sha256": "9cc3c494757c608e95ad928f85da38fa4ebe75d8405c3a82093f47d2d3252d19",
+      "full_pdf_page": 141,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S118",
+      "name": "reticle-oblique.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/reticle-oblique.png",
+      "sha256": "96bfa74c7be69d21cdf0eff4449cfef9f7e550c931cfc334bf344c629bab1f1c",
+      "full_pdf_page": 142,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S119",
+      "name": "reticle-size-100-off.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/reticle-size-100-off.png",
+      "sha256": "a7cbcbc94880541480ce1fa61af022e609df83c3643cff67bcfcdab90a6c96b8",
+      "full_pdf_page": 143,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S120",
+      "name": "reticle-size-100.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/reticle-size-100.png",
+      "sha256": "e0feea641422a21af5aef298feb21376a3855f054a57d0cd5b8f1a3ec0b4b92c",
+      "full_pdf_page": 144,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S121",
+      "name": "reticle-size-160-off.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/reticle-size-160-off.png",
+      "sha256": "a7cbcbc94880541480ce1fa61af022e609df83c3643cff67bcfcdab90a6c96b8",
+      "full_pdf_page": 145,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S122",
+      "name": "reticle-size-160.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/reticle-size-160.png",
+      "sha256": "b6d81a84f4ddb674690cfa27b15995bf069f2f3e751199195a161010794c79f7",
+      "full_pdf_page": 146,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S123",
+      "name": "reticle-size-70-off.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/reticle-size-70-off.png",
+      "sha256": "a7cbcbc94880541480ce1fa61af022e609df83c3643cff67bcfcdab90a6c96b8",
+      "full_pdf_page": 147,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S124",
+      "name": "reticle-size-70.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/reticle-size-70.png",
+      "sha256": "032757ec44d5a45bc7d46a5cc33a912aaef49ccdd0e042f793cc3e020fa42777",
+      "full_pdf_page": 148,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S125",
+      "name": "round20-building-generic-recessed-3q.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/round20-building-generic-recessed-3q.png",
+      "sha256": "059c09595eb503d6a97f1a395ee7b1bae4a8a8c360b2d0fcab04c208d7512474",
+      "full_pdf_page": 108,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S126",
+      "name": "round20-building-shikumen-grey-closeup.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/round20-building-shikumen-grey-closeup.png",
+      "sha256": "112005117bb6e9bf4aeeffe9092d750313206a21778003b6664079da33bfe129",
+      "full_pdf_page": 24,
+      "quick_pdf_page": 24
+    },
+    {
+      "id": "S127",
+      "name": "round20-building-shikumen-plaster-closeup.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/round20-building-shikumen-plaster-closeup.png",
+      "sha256": "070e6f2ad5bae21d1b0c33fc9177fe83020c5213168b7fd4ec60dec27be27607",
+      "full_pdf_page": 25,
+      "quick_pdf_page": 25
+    },
+    {
+      "id": "S128",
+      "name": "round20-building-shikumen-red-closeup.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/round20-building-shikumen-red-closeup.png",
+      "sha256": "26e3fd61d18d443ef4d2d3978d83bc35be92caf3691fabf1276dda92a06af257",
+      "full_pdf_page": 109,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S129",
+      "name": "round20-hud-merged-camera.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/round20-hud-merged-camera.png",
+      "sha256": "160b915f585a468c00e8fc758be33ef53d84385bd134515262122a6e6d6d6148",
+      "full_pdf_page": 211,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S130",
+      "name": "round20-hud-merged-empty-ammo.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/round20-hud-merged-empty-ammo.png",
+      "sha256": "f0d9c7bda1ce42ca0ae5b9237c4dc791042f594b47a80826bf563b5a03ba0801",
+      "full_pdf_page": 212,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S131",
+      "name": "round20-hud-merged-low-health.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/round20-hud-merged-low-health.png",
+      "sha256": "d5fa92ee92fac672397b9a214c2cc460e34d0c063045dd65222cc5fd500da953",
+      "full_pdf_page": 213,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S132",
+      "name": "round20-hud-merged-normal.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/round20-hud-merged-normal.png",
+      "sha256": "d2e41079aeaeab5c21d06b4ba54bc277f8a75b49677c40a1143eea0e08238ffc",
+      "full_pdf_page": 214,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S133",
+      "name": "round20-hud-merged-reloading.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/round20-hud-merged-reloading.png",
+      "sha256": "06fbe7d64153f1f59492d117eac16309d4f71a0214e534bc1e2e05b1a4b95f0d",
+      "full_pdf_page": 215,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S134",
+      "name": "round20-hud-merged-rifle.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/round20-hud-merged-rifle.png",
+      "sha256": "1873d39f8fac025366f67a1d351a18c60b7ed5d987fe4cb06b0f034a0ecefb2c",
+      "full_pdf_page": 216,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S135",
+      "name": "round20-v01-streetbay-sign-closeup.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/round20-v01-streetbay-sign-closeup.png",
+      "sha256": "6e1ec19e903f42691adbafa3d17f717f1e05b70f671d7b9b8f3266362b11ab68",
+      "full_pdf_page": 110,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S136",
+      "name": "round20-v02-fixed-crate-closeup.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/round20-v02-fixed-crate-closeup.png",
+      "sha256": "5f6ff5b7a87530a5adbf93ba37a70561a5d787fb92491f5a282cb521e7414b98",
+      "full_pdf_page": 111,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S137",
+      "name": "round20-v02-supply-and-crate-closeup.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/round20-v02-supply-and-crate-closeup.png",
+      "sha256": "b7aad7c8d95aec12ca91284a04271466f591d57385e9348c10b97bb8394e944f",
+      "full_pdf_page": 112,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S138",
+      "name": "round20-v03-grandstand-bench-closeup.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/round20-v03-grandstand-bench-closeup.png",
+      "sha256": "2a84792a5399df1fe7ee722a9720f4c19d92e3714c989dce8d4359301634b9dc",
+      "full_pdf_page": 113,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S139",
+      "name": "round20-v04-indoor-lantern-closeup.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/round20-v04-indoor-lantern-closeup.png",
+      "sha256": "7354877963c6a3376028b887db11e594f6daa8f3e6f74d8137ee8ab3ccefd67a",
+      "full_pdf_page": 114,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S140",
+      "name": "round20-v04-sidelantern-post-closeup.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/round20-v04-sidelantern-post-closeup.png",
+      "sha256": "07c096b0c1eb93a7e7349e6898bf5eda03d662277d2dde7fec615a27d0611ac8",
+      "full_pdf_page": 115,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S141",
+      "name": "round20-v04-streetbay-lantern-closeup.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/round20-v04-streetbay-lantern-closeup.png",
+      "sha256": "3891be2d562f8eb7b9149f4ba9ff17c5cc4ab53ff26a743e49c4589ea0bf013d",
+      "full_pdf_page": 116,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S142",
+      "name": "round20-v05-tram-stage12-closeup.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/round20-v05-tram-stage12-closeup.png",
+      "sha256": "698e01428023c8ad162f851f893e3c5f298e166744e90383108bdec04ff37ab3",
+      "full_pdf_page": 117,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S143",
+      "name": "round20-v06-bank-arch-seam-closeup.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/round20-v06-bank-arch-seam-closeup.png",
+      "sha256": "c44024d8d0cce94087a577e29885f3715e1058aeb6b631411a68d2e55745bc73",
+      "full_pdf_page": 118,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S144",
+      "name": "round20-v08-safety-missing-hud.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/round20-v08-safety-missing-hud.png",
+      "sha256": "f215b065b3937b48c6e37a755e68f7b1fa21f971ef9d6f78dd394df6ea70bfc9",
+      "full_pdf_page": 217,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S145",
+      "name": "round20-v08-safety-recovered-hud.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/round20-v08-safety-recovered-hud.png",
+      "sha256": "215d82fc99b46fdc8eb7a0281f8389bfdd9b961039acadc21eb4486ef19dd1b2",
+      "full_pdf_page": 218,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S146",
+      "name": "route-01-1.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-01-1.png",
+      "sha256": "d6a0d06c4fbf3829a05902072278298143ffab4020ebcc99bfea8041e3978849",
+      "full_pdf_page": 21,
+      "quick_pdf_page": 21
+    },
+    {
+      "id": "S147",
+      "name": "route-01-2.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-01-2.png",
+      "sha256": "ea62479e11b18eacd17a606e548b448cc6a26f91058d735b38a4237110ed8225",
+      "full_pdf_page": 27,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S148",
+      "name": "route-01-3.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-01-3.png",
+      "sha256": "ba7b80c190d7ee1669134c35dacdef42dba5b26c9ff4fa1998d3ff7c7ef10b2f",
+      "full_pdf_page": 28,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S149",
+      "name": "route-01-4.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-01-4.png",
+      "sha256": "ce45b73d9a40d2e3357f35707e8ebaaf931857fc7e15ab75b2e9c2f436e92df4",
+      "full_pdf_page": 29,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S150",
+      "name": "route-02-1.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-02-1.png",
+      "sha256": "adc7167132bc3e86595b4902cf46ab4156089721cb7543fbf4536bc6834eb797",
+      "full_pdf_page": 30,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S151",
+      "name": "route-02-2.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-02-2.png",
+      "sha256": "14348d74bff085e91868e3c0e20fbc7cdf632a02a3e1a15e5b9970be36473af5",
+      "full_pdf_page": 31,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S152",
+      "name": "route-02-3.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-02-3.png",
+      "sha256": "f5b3fb98918b55940bab5dc02358b9e57db75b0e364dc4bcd6b198575ea805f4",
+      "full_pdf_page": 32,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S153",
+      "name": "route-02-4.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-02-4.png",
+      "sha256": "8d7f0cda34f7ca013c1e8ab935d87bb1c35e1c105439d023c5aa47e1f6fe8d47",
+      "full_pdf_page": 33,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S154",
+      "name": "route-03-1.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-03-1.png",
+      "sha256": "570ae39fc2288618e3844a0f952009dd612ce902fa1eac6a35f8f6f1314f3875",
+      "full_pdf_page": 34,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S155",
+      "name": "route-03-2.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-03-2.png",
+      "sha256": "8c2915fc675e5060d3231d0203c0bcdfebaca60f8f87e83f0b787fa6b0f10aae",
+      "full_pdf_page": 35,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S156",
+      "name": "route-03-3.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-03-3.png",
+      "sha256": "ad3703e806a11b765f80b1002d1b65045ad6edd0169e93c3bcef72fc4f7e9e5e",
+      "full_pdf_page": 36,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S157",
+      "name": "route-03-4.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-03-4.png",
+      "sha256": "3f91e7dbbf5f20af9ab5f5b615b01c969e80ee8c698a5bdcd091908e02e95caa",
+      "full_pdf_page": 37,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S158",
+      "name": "route-04-1.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-04-1.png",
+      "sha256": "d754e306a35d6c7856a72111b28493f9344313e3b9057dd0ddd409eb9bdee8e7",
+      "full_pdf_page": 38,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S159",
+      "name": "route-04-2.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-04-2.png",
+      "sha256": "740e55c07f8a8a1d64de29f2203d5eb884cf513817635e2b4b3b62b3153b21df",
+      "full_pdf_page": 39,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S160",
+      "name": "route-04-3.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-04-3.png",
+      "sha256": "a98581ead081fafeca1ab54cafaa3744958d3685253ba366183e17326b7bb302",
+      "full_pdf_page": 40,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S161",
+      "name": "route-04-4.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-04-4.png",
+      "sha256": "794cac81c250fc18e2c3875edd00428fdffcbc296e2303a4feefed7d990caafc",
+      "full_pdf_page": 41,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S162",
+      "name": "route-05-1.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-05-1.png",
+      "sha256": "b4038eb09747baeb220610b74d05983bc569da6b529a8c4f247c983d902d51b2",
+      "full_pdf_page": 42,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S163",
+      "name": "route-05-2.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-05-2.png",
+      "sha256": "0382f727bf473b5e7a736cff7cb471327208eb282481b06b477db5f4e8e0da65",
+      "full_pdf_page": 43,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S164",
+      "name": "route-05-3.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-05-3.png",
+      "sha256": "b071a055b81be8913d96fb3427186f702ee7f96ea4d8f5bde1230fe957eb83f7",
+      "full_pdf_page": 44,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S165",
+      "name": "route-05-4.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-05-4.png",
+      "sha256": "5b693f5d1d8efafefa4c9e11aeec5c8c71d34acf6cffded0e588912b34a651c0",
+      "full_pdf_page": 45,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S166",
+      "name": "route-06-1.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-06-1.png",
+      "sha256": "ad48c7f504deccf6430660cfce0f537d378e8a9cdd78b6d0e30ba07cd6125fd5",
+      "full_pdf_page": 46,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S167",
+      "name": "route-06-2.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-06-2.png",
+      "sha256": "d9195e7a8444447fbfcd83e2142b67215694321466c9f2697787b0e77a2f4331",
+      "full_pdf_page": 47,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S168",
+      "name": "route-06-3.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-06-3.png",
+      "sha256": "0944f7326d5883037b5d671aa8c496457ca2b253d1f4e372f400da07e2cd1f94",
+      "full_pdf_page": 48,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S169",
+      "name": "route-06-4.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-06-4.png",
+      "sha256": "900f2282556b5963aab34c4b658c20dd36327515b18c07d8f6b35a023b022a61",
+      "full_pdf_page": 49,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S170",
+      "name": "route-07-1.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-07-1.png",
+      "sha256": "cd9eaf105a5faaecdabac46e210274eed939cbe78820b162b6cd02ea7a3d5dae",
+      "full_pdf_page": 50,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S171",
+      "name": "route-07-2.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-07-2.png",
+      "sha256": "d106bacb6fd580f189f18b61995d795ce6aa38a68db9c09d2d8b567adba4e7e4",
+      "full_pdf_page": 51,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S172",
+      "name": "route-07-3.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-07-3.png",
+      "sha256": "8434f146a19652a8525e463ae6e921d3b27a79a6c84158a2d097b9d89d5d6b54",
+      "full_pdf_page": 52,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S173",
+      "name": "route-07-4.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-07-4.png",
+      "sha256": "2664d1c964b128971466d27be6140eb3e1749897f3410bcb96c2e9f2f030b589",
+      "full_pdf_page": 53,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S174",
+      "name": "route-08-1.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-08-1.png",
+      "sha256": "44047b906139a401d9d3cf0da5180bb9570734a643e3712943af997aaaf69f59",
+      "full_pdf_page": 54,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S175",
+      "name": "route-08-2.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-08-2.png",
+      "sha256": "12f1040ea8c02a8656d8563b130bd3c940f5b50ad4f6ccdf61d229862016ffe0",
+      "full_pdf_page": 55,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S176",
+      "name": "route-08-3.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-08-3.png",
+      "sha256": "4840e73159541b6fec8bfaa0cdf67f82ed2112183dd636a4af1e3519c699e71e",
+      "full_pdf_page": 56,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S177",
+      "name": "route-08-4.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-08-4.png",
+      "sha256": "999e5145f45709148b84809d33ab6c23f39daded9812f9fabfb5036bf42d5166",
+      "full_pdf_page": 57,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S178",
+      "name": "route-09-1.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-09-1.png",
+      "sha256": "54b15dcdddf1f79187efebe72cbb10d2ae9d66637e21fc7d2eaade8a7dd26fc5",
+      "full_pdf_page": 58,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S179",
+      "name": "route-09-2.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-09-2.png",
+      "sha256": "a4f003c974434f9acfc624b7c462e399f4eaf4a2e5fa8bdb32e72048ca73cdfd",
+      "full_pdf_page": 59,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S180",
+      "name": "route-09-3.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-09-3.png",
+      "sha256": "c9394b6752cd13baaf7b060b14b1458fb56377907be7c48c21aa9541891b99c0",
+      "full_pdf_page": 60,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S181",
+      "name": "route-09-4.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-09-4.png",
+      "sha256": "17e00c95694f939c2e9f9cefa904aa2b651b42295117d04c06136cf9d3023ac4",
+      "full_pdf_page": 61,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S182",
+      "name": "route-10-1.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-10-1.png",
+      "sha256": "28e85826d1bdb3ee5026dd12d4f8dcd1cc889608d7991d325bf8781f97f754db",
+      "full_pdf_page": 62,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S183",
+      "name": "route-10-2.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-10-2.png",
+      "sha256": "a17a6359c5b24f77cbf10a6178891c0f1a7af0b2e27614e4ae4bae5aa451a5a7",
+      "full_pdf_page": 63,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S184",
+      "name": "route-10-3.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-10-3.png",
+      "sha256": "81cb2734e018257b91b6025aac8601dd9654bca4852fae100c9d09acd8b73ef0",
+      "full_pdf_page": 64,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S185",
+      "name": "route-10-4.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-10-4.png",
+      "sha256": "ef964b27884238dcf5828c1f0f68eac917f308c734fd2264cadc9e96c31057ac",
+      "full_pdf_page": 65,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S186",
+      "name": "route-11-1.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-11-1.png",
+      "sha256": "874d77bbb804f056bdb7c35706da2083834f7257f741fcd475131e087504f915",
+      "full_pdf_page": 66,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S187",
+      "name": "route-11-2.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-11-2.png",
+      "sha256": "577fdf21aea6341543b7ee46fdd516cc8527fe92f1a67bd9c20b75b80e7f2d53",
+      "full_pdf_page": 67,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S188",
+      "name": "route-11-3.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-11-3.png",
+      "sha256": "b855f0b2d22bb44b06857a5ba0090238fb053cb8cac9c42312fb7b86034131f4",
+      "full_pdf_page": 68,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S189",
+      "name": "route-11-4.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-11-4.png",
+      "sha256": "a6a40263c64e3a0764eae8ff5a7a1f2b90552b4e372d7a4861a1762883ea5a23",
+      "full_pdf_page": 69,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S190",
+      "name": "route-12-1.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-12-1.png",
+      "sha256": "2b3aca78328a0f8a0f9665182fa4a218481addf2969f1ff1d7056831512a4f42",
+      "full_pdf_page": 70,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S191",
+      "name": "route-12-2.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-12-2.png",
+      "sha256": "a193abc01ae85152a2f8cae4528893077cc7567962c93f47a563ebd742a5be84",
+      "full_pdf_page": 71,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S192",
+      "name": "route-12-3.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-12-3.png",
+      "sha256": "8ad6d53e54d9a43e323947c2246a6422aa68faf5dfab8abdc1504fcbc64487ef",
+      "full_pdf_page": 72,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S193",
+      "name": "route-12-4.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-12-4.png",
+      "sha256": "b7a43deb997ab7c38a8a0bc2fe780b3a5d41affdf284d70d5d03bb91241bc14b",
+      "full_pdf_page": 73,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S194",
+      "name": "route-13-1.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-13-1.png",
+      "sha256": "22ae07a93f5a9e13b98febfd811f2ed18785985029923dfe9657075ffb525e12",
+      "full_pdf_page": 74,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S195",
+      "name": "route-13-2.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-13-2.png",
+      "sha256": "f83a5dd26276f237ad701c373b1019a2b232db1115432e3a3970c6e08715ac68",
+      "full_pdf_page": 75,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S196",
+      "name": "route-13-3.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-13-3.png",
+      "sha256": "963af71981759cc69cc492268cd463e2761b176e7e403b6ea23426e4d8e2696f",
+      "full_pdf_page": 76,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S197",
+      "name": "route-13-4.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-13-4.png",
+      "sha256": "166607652b79d418865269f0cae53fc8c8e30187c88ab44c38268293bc0233b7",
+      "full_pdf_page": 77,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S198",
+      "name": "route-14-1.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-14-1.png",
+      "sha256": "be682774ca6967dc5b8dabffe931ece5014d2872b5faadd018b711c30c26b292",
+      "full_pdf_page": 78,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S199",
+      "name": "route-14-2.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-14-2.png",
+      "sha256": "6fb164b4e61808ca8d371e3ea548fb7042177e5ef19a6bb3da4c26dae4512d1b",
+      "full_pdf_page": 79,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S200",
+      "name": "route-14-3.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-14-3.png",
+      "sha256": "006ab197b5b8116d3b04e4a48bb383510a1b918200e1da78a7168f32fcff4e7a",
+      "full_pdf_page": 80,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S201",
+      "name": "route-14-4.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-14-4.png",
+      "sha256": "e7648b64dd5d52ebe91b34667c97394312a155136975082eda3ff3960788fcbb",
+      "full_pdf_page": 81,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S202",
+      "name": "route-15-1.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-15-1.png",
+      "sha256": "23b80e62b40e51a63842b223d6f65c7a4c6a1fd3a29d4c89ae2e464a404cf3e4",
+      "full_pdf_page": 82,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S203",
+      "name": "route-15-2.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-15-2.png",
+      "sha256": "60be900a54942be4d7d74df043c049fefcb9a252608935c66a05089396c6f356",
+      "full_pdf_page": 83,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S204",
+      "name": "route-15-3.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-15-3.png",
+      "sha256": "27f5bc23d310ada79af3495f9e93a574b4c9c042cb1e50ce40154dcec3431fd6",
+      "full_pdf_page": 84,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S205",
+      "name": "route-15-4.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-15-4.png",
+      "sha256": "9541713c5c40d47134c2e2bad19f0903bbe76ac6d751a229fe00292556c816bc",
+      "full_pdf_page": 85,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S206",
+      "name": "route-16-1.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-16-1.png",
+      "sha256": "1b62f8f56bbe58346f31db062f317bfc8b8a1d0c9a695a9f035b68b8dd470cd8",
+      "full_pdf_page": 86,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S207",
+      "name": "route-16-2.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-16-2.png",
+      "sha256": "4a3dee24ca0eb4eab77793c4b22bfceac27d0bc67c84d7b01827b6d7da4c583f",
+      "full_pdf_page": 87,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S208",
+      "name": "route-16-3.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-16-3.png",
+      "sha256": "ae6b42180b3df97f7d4130064a427adb3057df6f3f0998d5a110428b29585867",
+      "full_pdf_page": 88,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S209",
+      "name": "route-16-4.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-16-4.png",
+      "sha256": "0108ab58da96e2945b463151e9fd485857594a53021dd509f2c6c9f816cd568c",
+      "full_pdf_page": 89,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S210",
+      "name": "story-chapter-1.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/story-chapter-1.png",
+      "sha256": "2fb5c4c6372ecf2ea29e849902255b4dd86ce9e14ac3f848edd4f606035ec5b4",
+      "full_pdf_page": 233,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S211",
+      "name": "story-chapter-2.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/story-chapter-2.png",
+      "sha256": "0affe86cdb1958e5aa85914a921e8cdd3b184a45955057d60f7413ff2c5a2a30",
+      "full_pdf_page": 234,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S212",
+      "name": "story-chapter-3.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/story-chapter-3.png",
+      "sha256": "e20600a6295afdb409c86722630d894ad75eae19f073e7ba59dbf6c0f51c9173",
+      "full_pdf_page": 235,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S213",
+      "name": "story-chapter-4.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/story-chapter-4.png",
+      "sha256": "2011db411755c3efda6528cbd40e6a5bae0e8aa7528efe41585376d592a77233",
+      "full_pdf_page": 236,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S214",
+      "name": "street-0.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/street-0.png",
+      "sha256": "8eeeb5e7a6458eb83d3c0d9c6d07121be0d3c73f58df8a648c1c938822c593a1",
+      "full_pdf_page": 119,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S215",
+      "name": "street-1.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/street-1.png",
+      "sha256": "2d38ae3d4623ed23c85c7f0f49ef3604af32c4e6064144007fc1d091a790b0b2",
+      "full_pdf_page": 120,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S216",
+      "name": "street-2.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/street-2.png",
+      "sha256": "0cbeb04865427f3f5c41583bc8eff9228cf1998debbf2ab05779e76603976298",
+      "full_pdf_page": 121,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S217",
+      "name": "street-3.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/street-3.png",
+      "sha256": "7670f7a812885bd8d26a41eb0930c2c4cc5e5636103fc9a873314dbb68126248",
+      "full_pdf_page": 122,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S218",
+      "name": "vehicle-armored-car.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/vehicle-armored-car.png",
+      "sha256": "88fb7a25f96440626e674578bcfdc4dc9fca43512f55f0d52ad9832922762cca",
+      "full_pdf_page": 183,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S219",
+      "name": "vehicle-type97-chi-ha.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/vehicle-type97-chi-ha.png",
+      "sha256": "e4b6fe8ff86cef7fc6fb0b1aad9b8a25c3f5288d4a0747616f8413d836c4b2c0",
+      "full_pdf_page": 184,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S220",
+      "name": "weapon-Camera.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/weapon-Camera.png",
+      "sha256": "4ee688b22cd6905f105fa8ba0499f5735c0f7f70053b5cb65d8766dec671da80",
+      "full_pdf_page": 149,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S221",
+      "name": "weapon-Grenade.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/weapon-Grenade.png",
+      "sha256": "b07c9ddc2a776f7ed8976f487fbaa161a351e548013ff01c2850ef3d7956b485",
+      "full_pdf_page": 150,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S222",
+      "name": "weapon-Gun.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/weapon-Gun.png",
+      "sha256": "c1a773995696f1111c479489b5c01048e267e497990a9dbb853c81a6d280b4ae",
+      "full_pdf_page": 151,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S223",
+      "name": "weapon-HeavyGun.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/weapon-HeavyGun.png",
+      "sha256": "0f958f6e268f74aac0834df467d5a26cf39faedea5ae11577516ed6346e20fc9",
+      "full_pdf_page": 17,
+      "quick_pdf_page": 17
+    },
+    {
+      "id": "S224",
+      "name": "weapon-MachineGun.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/weapon-MachineGun.png",
+      "sha256": "a5e2031eda6ef6ad6bfcea2ab3da28b3c9ef659af88fb6be0e46cb1c4312b9a0",
+      "full_pdf_page": 152,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S225",
+      "name": "weapon-Pistol.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/weapon-Pistol.png",
+      "sha256": "6ff79e5eb9c7720e21e5a37ae88a153915fd02c287f07590e85f5307ee16a9db",
+      "full_pdf_page": 153,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S226",
+      "name": "weapon-Rifle.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/weapon-Rifle.png",
+      "sha256": "0e49f5c19f07a46c9c6f7158b2b43543e01b18b7523fb8e66ef574cbeb608032",
+      "full_pdf_page": 154,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S227",
+      "name": "weapon-Rocket.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/weapon-Rocket.png",
+      "sha256": "e89041d0030243da49e9c9c4eefa502e7709667524966b692acbde6780659314",
+      "full_pdf_page": 155,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S228",
+      "name": "weapon-pause-first.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/weapon-pause-first.png",
+      "sha256": "b86635b4bc726ad978797c7d4812e67fae4176cd98adc491e4f89db65c9417b8",
+      "full_pdf_page": 237,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S229",
+      "name": "weapon-pause-mid.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/weapon-pause-mid.png",
+      "sha256": "855e22023a4722cee92adede9fa40f2b8d63e0972363fefada329f8b8e5ffb95",
+      "full_pdf_page": 238,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S230",
+      "name": "weapon-pause-pre.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/weapon-pause-pre.png",
+      "sha256": "d2bd7ef78c9fd25194301ca39eda5b7f19eda4fcad5d78fcb8e9988e06d1731f",
+      "full_pdf_page": 239,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S231",
+      "name": "weapon-pause-resumed.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/weapon-pause-resumed.png",
+      "sha256": "516c79ab679d87262e1baad13873a22ef944a9af426a83fce690725b93548c2d",
+      "full_pdf_page": 240,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S232",
+      "name": "weapon-pause-settled.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/weapon-pause-settled.png",
+      "sha256": "390da7313914b906be2b322034c56d713c30cd179fe1c8303ff7aa9e9b88fb0f",
+      "full_pdf_page": 241,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S233",
+      "name": "weapon-tracer.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/weapon-tracer.png",
+      "sha256": "0fdd4cbbf2a40429e11ac4bd632da0d7abf9d964ea47ffba3d405ea27515e05b",
+      "full_pdf_page": 156,
+      "quick_pdf_page": null
+    },
+    {
+      "id": "S234",
+      "name": "01_officer_6m_front.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/officer-cue-evidence/01_officer_6m_front.png",
+      "sha256": "a4941422b2afca21929bc1beeadff0fa58fa407d3084993e954f9104777dc703",
+      "full_pdf_page": 3,
+      "quick_pdf_page": 3
+    },
+    {
+      "id": "S235",
+      "name": "02_officer_6m_oblique_45deg.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/officer-cue-evidence/02_officer_6m_oblique_45deg.png",
+      "sha256": "39ad9174d2360386351aadf498acba4480af65cff00e8bdef91883d8fe4e0d70",
+      "full_pdf_page": 4,
+      "quick_pdf_page": 4
+    },
+    {
+      "id": "S236",
+      "name": "03_officer_18m.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/officer-cue-evidence/03_officer_18m.png",
+      "sha256": "777f5adfd1c9d5290858ff90774fdb798a4ba8261acd1677da2b05832b172bfd",
+      "full_pdf_page": 5,
+      "quick_pdf_page": 5
+    },
+    {
+      "id": "S237",
+      "name": "04_officer_25m.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/officer-cue-evidence/04_officer_25m.png",
+      "sha256": "85545fa4678482f9496acab3b65825fcab9f0490d587499b46ba513847ab552f",
+      "full_pdf_page": 6,
+      "quick_pdf_page": 6
+    },
+    {
+      "id": "S238",
+      "name": "05_officer_suppressed_hidden.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/officer-cue-evidence/05_officer_suppressed_hidden.png",
+      "sha256": "4cd98b28701657be682e8d104b852230bee9941f5d7159a52524c21251e4deae",
+      "full_pdf_page": 7,
+      "quick_pdf_page": 7
+    },
+    {
+      "id": "S239",
+      "name": "06_officer_cover_occluded.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/officer-cue-evidence/06_officer_cover_occluded.png",
+      "sha256": "7f9c748b762fbdd335b2b3a6e47dd0cb8869cacba5fd1d7345903f51d73c2e10",
+      "full_pdf_page": 8,
+      "quick_pdf_page": 8
+    }
+  ]
+}

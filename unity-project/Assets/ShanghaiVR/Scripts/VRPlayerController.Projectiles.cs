@@ -90,6 +90,7 @@ namespace ShanghaiVR
         {
             if (Sim == null || SafetyPaused || Sim.Phase != GamePhase.Playing ||
                 dt <= 0f || float.IsNaN(dt) || float.IsInfinity(dt)) return;
+            TickPendingBlasts(dt);
             bool active = false;
             for (int i = 0; i < _projectiles.Length; i++) active |= _projectiles[i].Active;
             if (!active) return;
@@ -119,6 +120,12 @@ namespace ShanghaiVR
                     p.Travelled += delta.magnitude;
                     var hit = TraceSegment(new Ray(p.Position, delta.normalized), delta.magnitude, p.Shooter,
                         p.ShooterId, !p.Hostile);
+                    // Left-hand shield parry: swat or hold left grip near an incoming grenade/rocket to deflect it back!
+                    if (p.Hostile && !p.Shuriken && TryParryProjectile(i, ref p, p.Position, hit.Point))
+                    {
+                        _projectiles[i] = p;
+                        break;
+                    }
                     // Player colliders are ignored by scene rays, so sweep the tracked body separately.
                     bool playerHit = p.Hostile && PlayerSegmentHit(p.Position, hit.Point);
                     if (hit.HasHit || hit.Blocked || hit.ProjectileIndex >= 0 || playerHit ||
@@ -147,6 +154,65 @@ namespace ShanghaiVR
                 _projectiles[i] = p;
                 if (p.Active) _effects?.Projectile(i, p.Position, p.Velocity, p.Rocket, p.Hostile, p.Shuriken);
                 if (Sim.Phase != GamePhase.Playing) break;
+            }
+        }
+
+        private bool TryParryProjectile(int index, ref Projectile p, Vector3 from, Vector3 to)
+        {
+            if (LeftController == null || !_leftInput.Tracked || _leftGrenadeHeld) return false;
+            Vector3 hand = LeftController.position;
+            Vector3 seg = to - from;
+            float t = seg.sqrMagnitude < 0.000001f ? 0f : Mathf.Clamp01(Vector3.Dot(hand - from, seg) / seg.sqrMagnitude);
+            Vector3 closest = from + seg * t;
+            float radius = (_leftInput.Grip || _leftInput.Trigger) ? 0.95f : 0.55f;
+            if ((closest - hand).sqrMagnitude > radius * radius) return false;
+
+            p.Hostile = false;
+            p.Shooter = null;
+            p.ShooterId = null;
+            p.Age = 0f;
+            p.Travelled = 0f;
+            p.Position = closest;
+
+            Vector3 returnVel = LeftController.forward * 14f + Vector3.up * 3.2f;
+            EnemyState bestEnemy = null;
+            float bestDistSq = float.PositiveInfinity;
+            foreach (var enemy in Sim.Enemies)
+            {
+                if (enemy.Wave != Sim.RouteIndex || !enemy.IsPresent) continue;
+                float d = (enemy.Pos - closest).sqrMagnitude;
+                if (d < bestDistSq) { bestDistSq = d; bestEnemy = enemy; }
+            }
+            if (bestEnemy != null)
+            {
+                Vector3 target = bestEnemy.Pos + Vector3.up * 0.9f;
+                Vector3 delta = target - closest;
+                if (p.Rocket) returnVel = delta.normalized * 26f;
+                else
+                {
+                    float flight = Mathf.Clamp(delta.magnitude / 13.5f, 0.45f, 1.8f);
+                    returnVel = delta / flight + Vector3.up * (4.905f * flight);
+                }
+            }
+            p.Velocity = returnVel;
+            _effects?.HideProjectile(index);
+            _effects?.Projectile(index, p.Position, p.Velocity, p.Rocket, false, false);
+            _effects?.Impact(closest, returnVel.normalized, false, ImpactKind.Metal);
+            SendHaptics(_leftInput.Device, 0.85f, 0.09f);
+            GetComponent<ShanghaiVRHud>()?.NotifyParry();
+            return true;
+        }
+
+        private void TickPendingBlasts(float dt)
+        {
+            for (int i = 0; i < _pendingBlasts.Length; i++)
+            {
+                if (!_pendingBlasts[i].Active) continue;
+                _pendingBlasts[i].Delay -= dt;
+                if (_pendingBlasts[i].Delay > 0f) continue;
+                var b = _pendingBlasts[i];
+                _pendingBlasts[i].Active = false;
+                Explode(b.Center, b.Radius, b.Damage, false, b.CarBlast);
             }
         }
 
@@ -185,7 +251,7 @@ namespace ShanghaiVR
             return proxy != null && proxy.EnemyId == enemy.Id;
         }
 
-        private void Explode(Vector3 center, float radius, int damage, bool hostile)
+        private void Explode(Vector3 center, float radius, int damage, bool hostile, bool carBlastSource = false)
         {
             using var poses = new EnemyPhysicsScope(_enemyControllers);
             if (Sim == null || SafetyPaused || Sim.Phase != GamePhase.Playing ||
@@ -210,9 +276,12 @@ namespace ShanghaiVR
                 if (!enemy.IsPresent || Vector3.Distance(center, enemy.Pos + Vector3.up) > radius) continue;
                 if (EnemyVisibleFrom(center, enemy)) _blastVisible.Add(enemy.Id);
             }
-            bool damagedEnemy = Sim.ApplyExplosion(center, radius, damage, _blastVisible.ToArray());
+            bool damagedEnemy = Sim.ApplyExplosion(center, radius, damage, _blastVisible.ToArray(), carBlastSource);
             if (damagedEnemy) _effects?.ConfirmHit(center, Vector3.up);
+            bool prevInExplosion = _inExplosion;
+            _inExplosion = true;
             DamageRouteProps(center, radius, damage);
+            _inExplosion = prevInExplosion;
             foreach (var target in _targets)
             {
                 if (target == null || !target.gameObject.activeInHierarchy || target.StageIndex != Sim.StageIndex) continue;
@@ -228,10 +297,24 @@ namespace ShanghaiVR
             }
         }
 
-        internal void ExplodeRouteProp(Vector3 center, float radius, int damage)
+        internal void ExplodeRouteProp(Vector3 center, float radius, int damage, bool carBlastSource = false)
         {
             if (RouteEncounter == null || !RouteEncounter.CanInteract) return;
-            Explode(center, radius, damage, false);
+            if (_inExplosion)
+            {
+                int queued = 0;
+                for (int i = 0; i < _pendingBlasts.Length; i++) if (_pendingBlasts[i].Active) queued++;
+                for (int i = 0; i < _pendingBlasts.Length; i++)
+                {
+                    if (_pendingBlasts[i].Active) continue;
+                    _pendingBlasts[i] = new PendingBlast
+                    {
+                        Active = true, Delay = 0.14f * (1 + queued), Center = center, Radius = radius, Damage = damage, CarBlast = carBlastSource
+                    };
+                    return;
+                }
+            }
+            Explode(center, radius, damage, false, carBlastSource);
         }
 
         private void DamageRouteProps(Vector3 center, float radius, int damage)
@@ -263,7 +346,11 @@ namespace ShanghaiVR
             _effects?.Clear(projectiles);
             RouteEncounter?.AbortBlink();
             if (projectiles)
+            {
+                ResetWeaponFeel();
                 for (int i = 0; i < _projectiles.Length; i++) _projectiles[i] = default;
+                for (int i = 0; i < _pendingBlasts.Length; i++) _pendingBlasts[i] = default;
+            }
         }
 
         private bool IgnoreCollider(Collider collider, Transform shooter, string shooterId)

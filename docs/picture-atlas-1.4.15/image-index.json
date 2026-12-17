@@ -1,0 +1,3832 @@
+{
+  "version": "1.4.15",
+  "build": 21,
+  "images": 239,
+  "featured": 24,
+  "records": [
+    {
+      "number": 1,
+      "name": "01_officer_6m_front.png",
+      "title": "军官标记：正面 6 米",
+      "description": "看军帽上方的琥珀色菱形、与头部的间距，以及近距离清晰度。",
+      "section": "军官标记：远近与遮挡",
+      "source": "build-apk/review-1.4.15/officer-cue-evidence/01_officer_6m_front.png",
+      "source_sha256": "a4941422b2afca21929bc1beeadff0fa58fa407d3084993e954f9104777dc703",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "Original PNG (lossless)",
+      "full_pdf_page": 3,
+      "quick_pdf_page": 3
+    },
+    {
+      "number": 2,
+      "name": "02_officer_6m_oblique_45deg.png",
+      "title": "军官标记：6 米、45 度斜角",
+      "description": "从斜角查看菱形朝向与完整形状；机位在实际街景中。",
+      "section": "军官标记：远近与遮挡",
+      "source": "build-apk/review-1.4.15/officer-cue-evidence/02_officer_6m_oblique_45deg.png",
+      "source_sha256": "39ad9174d2360386351aadf498acba4480af65cff00e8bdef91883d8fe4e0d70",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "Original PNG (lossless)",
+      "full_pdf_page": 4,
+      "quick_pdf_page": 4
+    },
+    {
+      "number": 3,
+      "name": "03_officer_18m.png",
+      "title": "军官标记：18 米交战距离",
+      "description": "看中远距离的军官标记是否容易定位，以及与路障、敌兵和建筑的对比。",
+      "section": "军官标记：远近与遮挡",
+      "source": "build-apk/review-1.4.15/officer-cue-evidence/03_officer_18m.png",
+      "source_sha256": "777f5adfd1c9d5290858ff90774fdb798a4ba8261acd1677da2b05832b172bfd",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "Original PNG (lossless)",
+      "full_pdf_page": 5,
+      "quick_pdf_page": 5
+    },
+    {
+      "number": 4,
+      "name": "04_officer_25m.png",
+      "title": "军官标记：25 米远距",
+      "description": "看远处军官头顶的紧凑标记；PICO 双目可读性仍未实测。",
+      "section": "军官标记：远近与遮挡",
+      "source": "build-apk/review-1.4.15/officer-cue-evidence/04_officer_25m.png",
+      "source_sha256": "85545fa4678482f9496acab3b65825fcab9f0490d587499b46ba513847ab552f",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "Original PNG (lossless)",
+      "full_pdf_page": 6,
+      "quick_pdf_page": 6
+    },
+    {
+      "number": 5,
+      "name": "05_officer_suppressed_hidden.png",
+      "title": "军官受压制：标记隐藏",
+      "description": "军官实体仍在，头顶菱形已隐藏；这是压制后的桌面补证。",
+      "section": "军官标记：远近与遮挡",
+      "source": "build-apk/review-1.4.15/officer-cue-evidence/05_officer_suppressed_hidden.png",
+      "source_sha256": "4cd98b28701657be682e8d104b852230bee9941f5d7159a52524c21251e4deae",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "Original PNG (lossless)",
+      "full_pdf_page": 7,
+      "quick_pdf_page": 7
+    },
+    {
+      "number": 6,
+      "name": "06_officer_cover_occluded.png",
+      "title": "军官在墙后：遮挡状态",
+      "description": "实际建筑墙体挡住目标，查看有无标记透墙；机位位于墙体外侧。",
+      "section": "军官标记：远近与遮挡",
+      "source": "build-apk/review-1.4.15/officer-cue-evidence/06_officer_cover_occluded.png",
+      "source_sha256": "7f9c748b762fbdd335b2b3a6e47dd0cb8869cacba5fd1d7345903f51d73c2e10",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "Original PNG (lossless)",
+      "full_pdf_page": 8,
+      "quick_pdf_page": 8
+    },
+    {
+      "number": 7,
+      "name": "r22-hud-officer-cue.png",
+      "title": "战术提示：军官正在指挥",
+      "description": "HUD 功能取景。灰墙和天空是测试背景，本图只展示提示文字与排版。",
+      "section": "战术提示与结算",
+      "source": "build-apk/review-1.4.15/evidence/r22-hud-officer-cue.png",
+      "source_sha256": "55b3befa0ff274813f2d6a4e493cf771f512890e15f06b60a8adf06c163d4e5f",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "Original PNG (lossless)",
+      "full_pdf_page": 9,
+      "quick_pdf_page": 9
+    },
+    {
+      "number": 8,
+      "name": "r22-hud-officer-broken.png",
+      "title": "战术提示：指挥已瓦解",
+      "description": "HUD 功能取景。军官实体与三维标记效果请看前六张实际街景补证。",
+      "section": "战术提示与结算",
+      "source": "build-apk/review-1.4.15/evidence/r22-hud-officer-broken.png",
+      "source_sha256": "7697930dd78132c23bbafa283a95703adc42b36743971d4912e033cda457ac8c",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "Original PNG (lossless)",
+      "full_pdf_page": 10,
+      "quick_pdf_page": 10
+    },
+    {
+      "number": 9,
+      "name": "r21-hud-s0b1-supply-progress.png",
+      "title": "当前段进度与补给提示",
+      "description": "看当前段、敌人剩余与补给提示是否清楚；具体文字可放大查看。",
+      "section": "战术提示与结算",
+      "source": "build-apk/review-1.4.15/evidence/r21-hud-s0b1-supply-progress.png",
+      "source_sha256": "d69e9e4f39ee4642772a29783981984e75823143a4d38277242c408bd1e76248",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "Original PNG (lossless)",
+      "full_pdf_page": 11,
+      "quick_pdf_page": 11
+    },
+    {
+      "number": 10,
+      "name": "r21-hud-squad-arrival.png",
+      "title": "下一批敌人增援提示",
+      "description": "查看新一批敌人到达时的提示位置。",
+      "section": "战术提示与结算",
+      "source": "build-apk/review-1.4.15/evidence/r21-hud-squad-arrival.png",
+      "source_sha256": "9981b8a13104baeff5dace32221d77f20f61a704104da67790f2da63f0c06e44",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "Original PNG (lossless)",
+      "full_pdf_page": 12,
+      "quick_pdf_page": 12
+    },
+    {
+      "number": 11,
+      "name": "r21-hud-tactical-interrupt.png",
+      "title": "精准打断与回弹反馈",
+      "description": "查看打断奖励与回弹提示；图中数值来自该次功能取景。",
+      "section": "战术提示与结算",
+      "source": "build-apk/review-1.4.15/evidence/r21-hud-tactical-interrupt.png",
+      "source_sha256": "f859fa34e6a70b276a7dd1477721b17ade4256e9c197feb07687138f3e0a30a5",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "Original PNG (lossless)",
+      "full_pdf_page": 13,
+      "quick_pdf_page": 13
+    },
+    {
+      "number": 12,
+      "name": "r22-menu-controls-tactical.png",
+      "title": "操作指南与战术说明",
+      "description": "查看六行操作说明、返回按钮和下方战术说明的字号与排版。",
+      "section": "战术提示与结算",
+      "source": "build-apk/review-1.4.15/evidence/r22-menu-controls-tactical.png",
+      "source_sha256": "62db62c4bfb490001fb67511c89c44e0f6b875c5e336d96a15f57ac93a59e8e4",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "Original PNG (lossless)",
+      "full_pdf_page": 14,
+      "quick_pdf_page": 14
+    },
+    {
+      "number": 13,
+      "name": "r22-settlement-badges.png",
+      "title": "关卡结算：徽章与下次目标",
+      "description": "查看统计、徽章、下次目标和进入下一任务提示的层级。",
+      "section": "战术提示与结算",
+      "source": "build-apk/review-1.4.15/evidence/r22-settlement-badges.png",
+      "source_sha256": "52ff6dd71cef08f6fff153daff3a32ac67e8783d57883bab9d285a98246511ee",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "Original PNG (lossless)",
+      "full_pdf_page": 15,
+      "quick_pdf_page": 15
+    },
+    {
+      "number": 14,
+      "name": "hud-Won.png",
+      "title": "HUD：通关",
+      "description": "查看通关面板与保留进度、开始新战役的操作说明。",
+      "section": "战术提示与结算",
+      "source": "build-apk/review-1.4.15/evidence/hud-Won.png",
+      "source_sha256": "5f2f11f03543e563520940ea002eddde7439de1e47185c9d88620d05649660e9",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "Original PNG (lossless)",
+      "full_pdf_page": 16,
+      "quick_pdf_page": 16
+    },
+    {
+      "number": 15,
+      "name": "weapon-HeavyGun.png",
+      "title": "武器外观：马克沁二四式重机枪",
+      "description": "看重机枪、随枪弹药牌与左手手雷腕牌是否互相遮挡。",
+      "section": "武器与角色细节",
+      "source": "build-apk/review-1.4.15/evidence/weapon-HeavyGun.png",
+      "source_sha256": "0f958f6e268f74aac0834df467d5a26cf39faedea5ae11577516ed6346e20fc9",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "Original PNG (lossless)",
+      "full_pdf_page": 17,
+      "quick_pdf_page": 17
+    },
+    {
+      "number": 16,
+      "name": "r20-scope-off.png",
+      "title": "毛瑟狙击步枪：开镜前",
+      "description": "开镜前的枪体、主视野与状态牌。",
+      "section": "武器与角色细节",
+      "source": "build-apk/review-1.4.15/evidence/r20-scope-off.png",
+      "source_sha256": "2c37423e6f18bef5290ed509488925306b0a409cfb46448cca721bac218cda99",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "Original PNG (lossless)",
+      "full_pdf_page": 18,
+      "quick_pdf_page": 18
+    },
+    {
+      "number": 17,
+      "name": "r20-scope-on.png",
+      "title": "毛瑟狙击步枪：开镜状态",
+      "description": "同帧握把采样的功能取景，展示独立瞄准镜画面；不代表头显贴枪体验。",
+      "section": "武器与角色细节",
+      "source": "build-apk/review-1.4.15/evidence/r20-scope-on.png",
+      "source_sha256": "fca4aa1963646355de0484a5aef8e00afd031e552a3fb9fc2563173a3991d824",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "Original PNG (lossless)",
+      "full_pdf_page": 19,
+      "quick_pdf_page": 19
+    },
+    {
+      "number": 18,
+      "name": "r20-blade-slash.png",
+      "title": "浪人持刀：挥刀",
+      "description": "查看浪人的刀、手臂、蹲姿、靴底与场景接触关系。",
+      "section": "武器与角色细节",
+      "source": "build-apk/review-1.4.15/evidence/r20-blade-slash.png",
+      "source_sha256": "670e68e339552ce15d75cb8d6f1df0d0cbb8c2e7767e9aa024e07921324add05",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "Original PNG (lossless)",
+      "full_pdf_page": 20,
+      "quick_pdf_page": 20
+    },
+    {
+      "number": 19,
+      "name": "route-01-1.png",
+      "title": "第 01 关 牛刀小试：黄浦巷口",
+      "description": "路线说明（游戏文本）：车停在夜街。沿路灯向电报公司赶去。",
+      "section": "街景、爆炸与碰撞",
+      "source": "build-apk/review-1.4.15/evidence/route-01-1.png",
+      "source_sha256": "d6a0d06c4fbf3829a05902072278298143ffab4020ebcc99bfea8041e3978849",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "Original PNG (lossless)",
+      "full_pdf_page": 21,
+      "quick_pdf_page": 21
+    },
+    {
+      "number": 20,
+      "name": "r20-v07-blast-start.png",
+      "title": "爆炸表现：开始",
+      "description": "查看爆炸初始亮光、冲击环与碎片。",
+      "section": "街景、爆炸与碰撞",
+      "source": "build-apk/review-1.4.15/evidence/r20-v07-blast-start.png",
+      "source_sha256": "44b3d0de6211980364db840e58dca6a7ab1b819db132cae12f14df5025ca045b",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "Original PNG (lossless)",
+      "full_pdf_page": 22,
+      "quick_pdf_page": 22
+    },
+    {
+      "number": 21,
+      "name": "r20-v07-blast-mid.png",
+      "title": "爆炸表现：扩散",
+      "description": "查看爆炸扩散时的烟、碎片和街景可见性。",
+      "section": "街景、爆炸与碰撞",
+      "source": "build-apk/review-1.4.15/evidence/r20-v07-blast-mid.png",
+      "source_sha256": "519cd96e693738d0d7d901e81a72e4b5f4a6e7e3b56140569f9cd71cacdadd04",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "Original PNG (lossless)",
+      "full_pdf_page": 23,
+      "quick_pdf_page": 23
+    },
+    {
+      "number": 22,
+      "name": "round20-building-shikumen-grey-closeup.png",
+      "title": "石库门近景：灰砖",
+      "description": "查看灰砖、窗、招牌、灯与街边载具；保留现有模型的实际细节。",
+      "section": "街景、爆炸与碰撞",
+      "source": "build-apk/review-1.4.15/evidence/round20-building-shikumen-grey-closeup.png",
+      "source_sha256": "112005117bb6e9bf4aeeffe9092d750313206a21778003b6664079da33bfe129",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "Original PNG (lossless)",
+      "full_pdf_page": 24,
+      "quick_pdf_page": 24
+    },
+    {
+      "number": 23,
+      "name": "round20-building-shikumen-plaster-closeup.png",
+      "title": "石库门近景：旧灰泥",
+      "description": "查看旧灰泥纹理、遮篷、门窗和灯笼。",
+      "section": "街景、爆炸与碰撞",
+      "source": "build-apk/review-1.4.15/evidence/round20-building-shikumen-plaster-closeup.png",
+      "source_sha256": "070e6f2ad5bae21d1b0c33fc9177fe83020c5213168b7fd4ec60dec27be27607",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "Original PNG (lossless)",
+      "full_pdf_page": 25,
+      "quick_pdf_page": 25
+    },
+    {
+      "number": 24,
+      "name": "r20-rear-wall-blocked.png",
+      "title": "建筑后墙与射线阻挡",
+      "description": "射线命中后的测试机位，包含辅助射线与近处几何；不是常规玩家视点。",
+      "section": "街景、爆炸与碰撞",
+      "source": "build-apk/review-1.4.15/evidence/r20-rear-wall-blocked.png",
+      "source_sha256": "c8b58b72b3ad062f18674f5e6cdec831d1ebafa4228e4c747b5c43eb6cc74791",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "Original PNG (lossless)",
+      "full_pdf_page": 26,
+      "quick_pdf_page": 26
+    },
+    {
+      "number": 25,
+      "name": "route-01-2.png",
+      "title": "第 01 关 牛刀小试：油桶街角",
+      "description": "路线说明（游戏文本）：穿过街角，留意散落的补给。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-01-2.png",
+      "source_sha256": "ea62479e11b18eacd17a606e548b448cc6a26f91058d735b38a4237110ed8225",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 27,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 26,
+      "name": "route-01-3.png",
+      "title": "第 01 关 牛刀小试：电报巷楼下",
+      "description": "路线说明（游戏文本）：台阶旁的女子正要过街。注意楼上的投弹手。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-01-3.png",
+      "source_sha256": "ba7b80c190d7ee1669134c35dacdef42dba5b26c9ff4fa1998d3ff7c7ef10b2f",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 28,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 27,
+      "name": "route-01-4.png",
+      "title": "第 01 关 牛刀小试：大北电报公司",
+      "description": "路线说明（游戏文本）：增援卡车停在门前，持刀军官下车。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-01-4.png",
+      "source_sha256": "ce45b73d9a40d2e3357f35707e8ebaaf931857fc7e15ab75b2e9c2f436e92df4",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 29,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 28,
+      "name": "route-02-1.png",
+      "title": "第 02 关 百万黄金：银行后街",
+      "description": "路线说明（游戏文本）：浪人拦住了行人，先护她通过。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-02-1.png",
+      "source_sha256": "adc7167132bc3e86595b4902cf46ab4156089721cb7543fbf4536bc6834eb797",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 30,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 29,
+      "name": "route-02-2.png",
+      "title": "第 02 关 百万黄金：轿车路障",
+      "description": "路线说明（游戏文本）：轿车旁有动静，浪人正要冲出。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-02-2.png",
+      "source_sha256": "14348d74bff085e91868e3c0e20fbc7cdf632a02a3e1a15e5b9970be36473af5",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 31,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 30,
+      "name": "route-02-3.png",
+      "title": "第 02 关 百万黄金：银行侧巷",
+      "description": "路线说明（游戏文本）：上方有敌人跃下，押送队从巷口经过。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-02-3.png",
+      "source_sha256": "f5b3fb98918b55940bab5dc02358b9e57db75b0e364dc4bcd6b198575ea805f4",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 32,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 31,
+      "name": "route-02-4.png",
+      "title": "第 02 关 百万黄金：汇丰银行门廊",
+      "description": "路线说明（游戏文本）：军官在门前掩体间出没。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-02-4.png",
+      "source_sha256": "8d7f0cda34f7ca013c1e8ab935d87bb1c35e1c105439d023c5aa47e1f6fe8d47",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 33,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 32,
+      "name": "route-03-1.png",
+      "title": "第 03 关 投鼠忌器：银行大厅",
+      "description": "路线说明（游戏文本）：柱列间有平民跑出。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-03-1.png",
+      "source_sha256": "570ae39fc2288618e3844a0f952009dd612ce902fa1eac6a35f8f6f1314f3875",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 34,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 33,
+      "name": "route-03-2.png",
+      "title": "第 03 关 投鼠忌器：柜台内侧",
+      "description": "路线说明（游戏文本）：挟持者躲在员工身后。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-03-2.png",
+      "source_sha256": "8c2915fc675e5060d3231d0203c0bcdfebaca60f8f87e83f0b787fa6b0f10aae",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 35,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 34,
+      "name": "route-03-3.png",
+      "title": "第 03 关 投鼠忌器：楼梯转角",
+      "description": "路线说明（游戏文本）：留意高处跃下的浪人和可打碎的花盆。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-03-3.png",
+      "source_sha256": "ad3703e806a11b765f80b1002d1b65045ad6edd0169e93c3bcef72fc4f7e9e5e",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 36,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 35,
+      "name": "route-03-4.png",
+      "title": "第 03 关 投鼠忌器：金库铁门",
+      "description": "路线说明（游戏文本）：救出被押在金库前的员工。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-03-4.png",
+      "source_sha256": "3f91e7dbbf5f20af9ab5f5b615b01c969e80ee8c698a5bdcd091908e02e95caa",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 37,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 36,
+      "name": "route-04-1.png",
+      "title": "第 04 关 围城打援：银行外的夜街",
+      "description": "路线说明（游戏文本）：运金车队驶过银行，跟到河边货场。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-04-1.png",
+      "source_sha256": "d754e306a35d6c7856a72111b28493f9344313e3b9057dd0ddd409eb9bdee8e7",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 38,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 37,
+      "name": "route-04-2.png",
+      "title": "第 04 关 围城打援：水塔货场",
+      "description": "路线说明（游戏文本）：车顶和水塔上下都有敌人。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-04-2.png",
+      "source_sha256": "740e55c07f8a8a1d64de29f2203d5eb884cf513817635e2b4b3b62b3153b21df",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 39,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 38,
+      "name": "route-04-3.png",
+      "title": "第 04 关 围城打援：装卸仓库",
+      "description": "路线说明（游戏文本）：浪人从货堆间围上来。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-04-3.png",
+      "source_sha256": "a98581ead081fafeca1ab54cafaa3744958d3685253ba366183e17326b7bb302",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 40,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 39,
+      "name": "route-04-4.png",
+      "title": "第 04 关 围城打援：运金船泊位",
+      "description": "路线说明（游戏文本）：船队靠岸。倒下的龟田还可能再起。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-04-4.png",
+      "source_sha256": "794cac81c250fc18e2c3875edd00428fdffcbc296e2303a4feefed7d990caafc",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 41,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 40,
+      "name": "route-05-1.png",
+      "title": "第 05 关 血浓于水：中国银行卸货口",
+      "description": "路线说明（游戏文本）：侨胞的捐款刚到，守住卸货口。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-05-1.png",
+      "source_sha256": "b4038eb09747baeb220610b74d05983bc569da6b529a8c4f247c983d902d51b2",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 42,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 41,
+      "name": "route-05-2.png",
+      "title": "第 05 关 血浓于水：银行侧街",
+      "description": "路线说明（游戏文本）：民居上方出现投弹手。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-05-2.png",
+      "source_sha256": "0382f727bf473b5e7a736cff7cb471327208eb282481b06b477db5f4e8e0da65",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 43,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 42,
+      "name": "route-05-3.png",
+      "title": "第 05 关 血浓于水：据点外巷",
+      "description": "路线说明（游戏文本）：当心携带炸药冲近的人。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-05-3.png",
+      "source_sha256": "b071a055b81be8913d96fb3427186f702ee7f96ea4d8f5bde1230fe957eb83f7",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 44,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 43,
+      "name": "route-05-4.png",
+      "title": "第 05 关 血浓于水：据点箱阵",
+      "description": "路线说明（游戏文本）：军官借木箱遮掩，控制着增援。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-05-4.png",
+      "source_sha256": "5b693f5d1d8efafefa4c9e11aeec5c8c71d34acf6cffded0e588912b34a651c0",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 45,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 44,
+      "name": "route-06-1.png",
+      "title": "第 06 关 亡羊补牢：跑马场屋顶",
+      "description": "路线说明（游戏文本）：从高处寻找掳走侨胞的车队。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-06-1.png",
+      "source_sha256": "ad48c7f504deccf6430660cfce0f537d378e8a9cdd78b6d0e30ba07cd6125fd5",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 46,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 45,
+      "name": "route-06-2.png",
+      "title": "第 06 关 亡羊补牢：路口机枪阵地",
+      "description": "路线说明（游戏文本）：守军试图占用路边的固定机枪。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-06-2.png",
+      "source_sha256": "d9195e7a8444447fbfcd83e2142b67215694321466c9f2697787b0e77a2f4331",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 47,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 46,
+      "name": "route-06-3.png",
+      "title": "第 06 关 亡羊补牢：跑马场看台",
+      "description": "路线说明（游戏文本）：穿过看台与赛道，追上押送队。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-06-3.png",
+      "source_sha256": "0944f7326d5883037b5d671aa8c496457ca2b253d1f4e372f400da07e2cd1f94",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 48,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 47,
+      "name": "route-06-4.png",
+      "title": "第 06 关 亡羊补牢：会所门前",
+      "description": "路线说明（游戏文本）：护送移动的人质通过大楼前。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-06-4.png",
+      "source_sha256": "900f2282556b5963aab34c4b658c20dd36327515b18c07d8f6b35a023b022a61",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 49,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 48,
+      "name": "route-07-1.png",
+      "title": "第 07 关 犁庭扫穴：工厂街口",
+      "description": "路线说明（游戏文本）：摩托与军官卡车进入工厂街。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-07-1.png",
+      "source_sha256": "cd9eaf105a5faaecdabac46e210274eed939cbe78820b162b6cd02ea7a3d5dae",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 50,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 49,
+      "name": "route-07-2.png",
+      "title": "第 07 关 犁庭扫穴：基地外墙",
+      "description": "路线说明（游戏文本）：屋顶与地面同时来敌，箱边留有轻机枪。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-07-2.png",
+      "source_sha256": "d106bacb6fd580f189f18b61995d795ce6aa38a68db9c09d2d8b567adba4e7e4",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 51,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 50,
+      "name": "route-07-3.png",
+      "title": "第 07 关 犁庭扫穴：第一处押送点",
+      "description": "路线说明（游戏文本）：掩护第一批侨胞撤离。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-07-3.png",
+      "source_sha256": "8434f146a19652a8525e463ae6e921d3b27a79a6c84158a2d097b9d89d5d6b54",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 52,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 51,
+      "name": "route-07-4.png",
+      "title": "第 07 关 犁庭扫穴：基地装车区",
+      "description": "路线说明（游戏文本）：释放第二批人质，拦住卡车追兵。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-07-4.png",
+      "source_sha256": "2664d1c964b128971466d27be6140eb3e1749897f3410bcb96c2e9f2f030b589",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 53,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 52,
+      "name": "route-08-1.png",
+      "title": "第 08 关 力挽狂澜：教堂近路",
+      "description": "路线说明（游戏文本）：从油桶街口赶往教堂。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-08-1.png",
+      "source_sha256": "44047b906139a401d9d3cf0da5180bb9570734a643e3712943af997aaaf69f59",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 54,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 53,
+      "name": "route-08-2.png",
+      "title": "第 08 关 力挽狂澜：教堂侧门",
+      "description": "路线说明（游戏文本）：沿侧门进入，辨认经过的平民。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-08-2.png",
+      "source_sha256": "12f1040ea8c02a8656d8563b130bd3c940f5b50ad4f6ccdf61d229862016ffe0",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 55,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 54,
+      "name": "route-08-3.png",
+      "title": "第 08 关 力挽狂澜：礼拜堂内",
+      "description": "路线说明（游戏文本）：救出负责人，撤离后领取火箭筒。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-08-3.png",
+      "source_sha256": "4840e73159541b6fec8bfaa0cdf67f82ed2112183dd636a4af1e3519c699e71e",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 56,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 55,
+      "name": "route-08-4.png",
+      "title": "第 08 关 力挽狂澜：教堂外广场",
+      "description": "路线说明（游戏文本）：两辆装甲车和步兵挡住撤离路线。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-08-4.png",
+      "source_sha256": "999e5145f45709148b84809d33ab6c23f39daded9812f9fabfb5036bf42d5166",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 57,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 56,
+      "name": "route-09-1.png",
+      "title": "第 09 关 咽喉要道：苏州河岸",
+      "description": "路线说明（游戏文本）：河船和船上油桶进入视野。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-09-1.png",
+      "source_sha256": "54b15dcdddf1f79187efebe72cbb10d2ae9d66637e21fc7d2eaade8a7dd26fc5",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 58,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 57,
+      "name": "route-09-2.png",
+      "title": "第 09 关 咽喉要道：白渡桥桥头",
+      "description": "路线说明（游戏文本）：留意争夺固定机枪的敌人。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-09-2.png",
+      "source_sha256": "a4f003c974434f9acfc624b7c462e399f4eaf4a2e5fa8bdb32e72048ca73cdfd",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 59,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 58,
+      "name": "route-09-3.png",
+      "title": "第 09 关 咽喉要道：桥面桁架",
+      "description": "路线说明（游戏文本）：穿过钢桁架，到桥另一端。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-09-3.png",
+      "source_sha256": "c9394b6752cd13baaf7b060b14b1458fb56377907be7c48c21aa9541891b99c0",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 60,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 59,
+      "name": "route-09-4.png",
+      "title": "第 09 关 咽喉要道：桥外防御工事",
+      "description": "路线说明（游戏文本）：以桥头固定火力对付装甲增援。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-09-4.png",
+      "source_sha256": "17e00c95694f939c2e9f9cefa904aa2b651b42295117d04c06136cf9d3023ac4",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 61,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 60,
+      "name": "route-10-1.png",
+      "title": "第 10 关 耀武扬威：使馆区入口",
+      "description": "路线说明（游戏文本）：卡车停在油桶旁。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-10-1.png",
+      "source_sha256": "28e85826d1bdb3ee5026dd12d4f8dcd1cc889608d7991d325bf8781f97f754db",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 62,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 61,
+      "name": "route-10-2.png",
+      "title": "第 10 关 耀武扬威：使馆园亭",
+      "description": "路线说明（游戏文本）：园亭中有人开火，注意近处冲来的敌人。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-10-2.png",
+      "source_sha256": "a17a6359c5b24f77cbf10a6178891c0f1a7af0b2e27614e4ae4bae5aa451a5a7",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 63,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 62,
+      "name": "route-10-3.png",
+      "title": "第 10 关 耀武扬威：灰楼街口",
+      "description": "路线说明（游戏文本）：楼上投弹，地面还有逼近的浪人。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-10-3.png",
+      "source_sha256": "81cb2734e018257b91b6025aac8601dd9654bca4852fae100c9d09acd8b73ef0",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 64,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 63,
+      "name": "route-10-4.png",
+      "title": "第 10 关 耀武扬威：使馆门楼",
+      "description": "路线说明（游戏文本）：击退装甲车，守住面前街道。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-10-4.png",
+      "source_sha256": "ef964b27884238dcf5828c1f0f68eac917f308c734fd2264cadc9e96c31057ac",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 65,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 64,
+      "name": "route-11-1.png",
+      "title": "第 11 关 不动如山：民宅外街",
+      "description": "路线说明（游戏文本）：摩托与运送浪人的车辆驶来。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-11-1.png",
+      "source_sha256": "874d77bbb804f056bdb7c35706da2083834f7257f741fcd475131e087504f915",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 66,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 65,
+      "name": "route-11-2.png",
+      "title": "第 11 关 不动如山：民宅小门",
+      "description": "路线说明（游戏文本）：先出来的是平民，让他离开。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-11-2.png",
+      "source_sha256": "577fdf21aea6341543b7ee46fdd516cc8527fe92f1a67bd9c20b75b80e7f2d53",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 67,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 66,
+      "name": "route-11-3.png",
+      "title": "第 11 关 不动如山：浪人内院",
+      "description": "路线说明（游戏文本）：院内还有普通浪人和补给。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-11-3.png",
+      "source_sha256": "b855f0b2d22bb44b06857a5ba0090238fb053cb8cac9c42312fb7b86034131f4",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 68,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 67,
+      "name": "route-11-4.png",
+      "title": "第 11 关 不动如山：练武台",
+      "description": "路线说明（游戏文本）：三位新阴流高手依次出场。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-11-4.png",
+      "source_sha256": "a6a40263c64e3a0764eae8ff5a7a1f2b90552b4e372d7a4861a1762883ea5a23",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 69,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 68,
+      "name": "route-12-1.png",
+      "title": "第 12 关 魅影重重：俱乐部门口",
+      "description": "路线说明（游戏文本）：平民先穿过门口，守门军官随后出现。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-12-1.png",
+      "source_sha256": "2b3aca78328a0f8a0f9665182fa4a218481addf2969f1ff1d7056831512a4f42",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 70,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 69,
+      "name": "route-12-2.png",
+      "title": "第 12 关 魅影重重：俱乐部花园",
+      "description": "路线说明（游戏文本）：沿花园观察车辆与追来的守军。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-12-2.png",
+      "source_sha256": "a193abc01ae85152a2f8cae4528893077cc7567962c93f47a563ebd742a5be84",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 71,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 70,
+      "name": "route-12-3.png",
+      "title": "第 12 关 魅影重重：浴室与实验房",
+      "description": "路线说明（游戏文本）：穿过浴室，调查里面的实验。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-12-3.png",
+      "source_sha256": "8ad6d53e54d9a43e323947c2246a6422aa68faf5dfab8abdc1504fcbc64487ef",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 72,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 71,
+      "name": "route-12-4.png",
+      "title": "第 12 关 魅影重重：俱乐部广场",
+      "description": "路线说明（游戏文本）：外围之后还有两个生化头目。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-12-4.png",
+      "source_sha256": "b7a43deb997ab7c38a8a0bc2fe780b3a5d41affdf284d70d5d03bb91241bc14b",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 73,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 72,
+      "name": "route-13-1.png",
+      "title": "第 13 关 风驰电掣：追击起点",
+      "description": "路线说明（游戏文本）：先步行打开通往车辆的道路。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-13-1.png",
+      "source_sha256": "22ae07a93f5a9e13b98febfd811f2ed18785985029923dfe9657075ffb525e12",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 74,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 73,
+      "name": "route-13-2.png",
+      "title": "第 13 关 风驰电掣：登车街口",
+      "description": "路线说明（游戏文本）：登上车厢，留意路边快速现身的敌人。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-13-2.png",
+      "source_sha256": "f83a5dd26276f237ad701c373b1019a2b232db1115432e3a3970c6e08715ac68",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 75,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 74,
+      "name": "route-13-3.png",
+      "title": "第 13 关 风驰电掣：沿街追逐",
+      "description": "路线说明（游戏文本）：沿路油桶、补给和追兵一同进入射界。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-13-3.png",
+      "source_sha256": "963af71981759cc69cc492268cd463e2761b176e7e403b6ea23426e4d8e2696f",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 76,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 75,
+      "name": "route-13-4.png",
+      "title": "第 13 关 风驰电掣：车队交汇口",
+      "description": "路线说明（游戏文本）：应对两侧追来的车队。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-13-4.png",
+      "source_sha256": "166607652b79d418865269f0cae53fc8c8e30187c88ab44c38268293bc0233b7",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 77,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 76,
+      "name": "route-14-1.png",
+      "title": "第 14 关 伊贺上忍：小镇街口",
+      "description": "路线说明（游戏文本）：平民先行，随后才是摩托化援兵。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-14-1.png",
+      "source_sha256": "be682774ca6967dc5b8dabffe931ece5014d2872b5faadd018b711c30c26b292",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 78,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 77,
+      "name": "route-14-2.png",
+      "title": "第 14 关 伊贺上忍：街角机枪位",
+      "description": "路线说明（游戏文本）：忍者在阵地附近短暂试探。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-14-2.png",
+      "source_sha256": "6fb164b4e61808ca8d371e3ea548fb7042177e5ef19a6bb3da4c26dae4512d1b",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 79,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 78,
+      "name": "route-14-3.png",
+      "title": "第 14 关 伊贺上忍：小镇后巷",
+      "description": "路线说明（游戏文本）：穿过后巷，留意暗器和补给。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-14-3.png",
+      "source_sha256": "006ab197b5b8116d3b04e4a48bb383510a1b918200e1da78a7168f32fcff4e7a",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 80,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 79,
+      "name": "route-14-4.png",
+      "title": "第 14 关 伊贺上忍：忍者阵地",
+      "description": "路线说明（游戏文本）：辨认分身，等待本体进攻。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-14-4.png",
+      "source_sha256": "e7648b64dd5d52ebe91b34667c97394312a155136975082eda3ff3960788fcbb",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 81,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 80,
+      "name": "route-15-1.png",
+      "title": "第 15 关 九死一生：司令部池边",
+      "description": "路线说明（游戏文本）：沿池岸迎击装甲与运兵车辆。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-15-1.png",
+      "source_sha256": "23b80e62b40e51a63842b223d6f65c7a4c6a1fd3a29d4c89ae2e464a404cf3e4",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 82,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 81,
+      "name": "route-15-2.png",
+      "title": "第 15 关 九死一生：司令部高台",
+      "description": "路线说明（游戏文本）：高处和楼内都有守军。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-15-2.png",
+      "source_sha256": "60be900a54942be4d7d74df043c049fefcb9a252608935c66a05089396c6f356",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 83,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 82,
+      "name": "route-15-3.png",
+      "title": "第 15 关 九死一生：长廊防御工事",
+      "description": "路线说明（游戏文本）：夺下固定机枪阵地。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-15-3.png",
+      "source_sha256": "27f5bc23d310ada79af3495f9e93a574b4c9c042cb1e50ce40154dcec3431fd6",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 84,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 83,
+      "name": "route-15-4.png",
+      "title": "第 15 关 九死一生：司令部广场",
+      "description": "路线说明（游戏文本）：击毁赶来阻拦的九七式坦克。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-15-4.png",
+      "source_sha256": "9541713c5c40d47134c2e2bad19f0903bbe76ac6d751a229fe00292556c816bc",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 85,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 84,
+      "name": "route-16-1.png",
+      "title": "第 16 关 国士无双：官邸门前",
+      "description": "路线说明（游戏文本）：军官与敢死队掩护撤退。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-16-1.png",
+      "source_sha256": "1b62f8f56bbe58346f31db062f317bfc8b8a1d0c9a695a9f035b68b8dd470cd8",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 86,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 85,
+      "name": "route-16-2.png",
+      "title": "第 16 关 国士无双：官邸前庭",
+      "description": "路线说明（游戏文本）：忍者集群护住红衣首领服部千军。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-16-2.png",
+      "source_sha256": "4a3dee24ca0eb4eab77793c4b22bfceac27d0bc67c84d7b01827b6d7da4c583f",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 87,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 86,
+      "name": "route-16-3.png",
+      "title": "第 16 关 国士无双：官邸回廊",
+      "description": "路线说明（游戏文本）：沿回廊追上护卫，小心再次来袭。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-16-3.png",
+      "source_sha256": "ae6b42180b3df97f7d4130064a427adb3057df6f3f0998d5a110428b29585867",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 88,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 87,
+      "name": "route-16-4.png",
+      "title": "第 16 关 国士无双：内庭与官邸里间",
+      "description": "路线说明（游戏文本）：在内庭迎战服部，再进里间寻找长谷川清。",
+      "section": "十六关地点总览",
+      "source": "build-apk/review-1.4.15/evidence/route-16-4.png",
+      "source_sha256": "0108ab58da96e2945b463151e9fd485857594a53021dd509f2c6c9f816cd568c",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 89,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 88,
+      "name": "bank-sample-close-cover.png",
+      "title": "银行场景：掩体近景",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "街景与建筑",
+      "source": "build-apk/review-1.4.15/evidence/bank-sample-close-cover.png",
+      "source_sha256": "cdd2701b832dfdb322520ab7f6f507f0d7eb2decd9975315b16e98e0ed4cbcf8",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 90,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 89,
+      "name": "bank-sample-view-180.png",
+      "title": "银行场景：180 度方向",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "街景与建筑",
+      "source": "build-apk/review-1.4.15/evidence/bank-sample-view-180.png",
+      "source_sha256": "1710b05374fd164bb2024a708cae93adf9311836c58982fab74a9db990a3abbf",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 91,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 90,
+      "name": "bank-sample-view-270.png",
+      "title": "银行场景：270 度方向",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "街景与建筑",
+      "source": "build-apk/review-1.4.15/evidence/bank-sample-view-270.png",
+      "source_sha256": "27095424beb6ca9cbebb730690213e53876373740853e125d4d50b80dafaef69",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 92,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 91,
+      "name": "bank-sample-view-90.png",
+      "title": "银行场景：90 度方向",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "街景与建筑",
+      "source": "build-apk/review-1.4.15/evidence/bank-sample-view-90.png",
+      "source_sha256": "08a60c278efe53dc57b5430693a2a13b7905e367231636b9430dee3cf79bf5c5",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 93,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 92,
+      "name": "chapter-0-view-180.png",
+      "title": "章节场景：狭路相逢 / 180 度方向",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "街景与建筑",
+      "source": "build-apk/review-1.4.15/evidence/chapter-0-view-180.png",
+      "source_sha256": "98e58c91658e72b4356092dd4ee66ebc0633237b9c7d21a899f5d5a51b5da820",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 94,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 93,
+      "name": "chapter-0-view-270.png",
+      "title": "章节场景：狭路相逢 / 270 度方向",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "街景与建筑",
+      "source": "build-apk/review-1.4.15/evidence/chapter-0-view-270.png",
+      "source_sha256": "864b9cd36916e4323e32bc826a64a308d900d710b0989edce54b9b71724a8716",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 95,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 94,
+      "name": "chapter-0-view-90.png",
+      "title": "章节场景：狭路相逢 / 90 度方向",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "街景与建筑",
+      "source": "build-apk/review-1.4.15/evidence/chapter-0-view-90.png",
+      "source_sha256": "c8427f24c13a298bc0a2c9cb1a2270a517f12785eefc3fdf74c6e0f651e87a3d",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 96,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 95,
+      "name": "chapter-1-view-180.png",
+      "title": "章节场景：同仇敌忾 / 180 度方向",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "街景与建筑",
+      "source": "build-apk/review-1.4.15/evidence/chapter-1-view-180.png",
+      "source_sha256": "7a4257e8054e4b9f05be9d43cf24e65155676339a261880e945ea2267307ea51",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 97,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 96,
+      "name": "chapter-1-view-270.png",
+      "title": "章节场景：同仇敌忾 / 270 度方向",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "街景与建筑",
+      "source": "build-apk/review-1.4.15/evidence/chapter-1-view-270.png",
+      "source_sha256": "4913ebd37bfcd02b17700e0d35bb7edd22cb16bed0284429607213d88e23b428",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 98,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 97,
+      "name": "chapter-1-view-90.png",
+      "title": "章节场景：同仇敌忾 / 90 度方向",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "街景与建筑",
+      "source": "build-apk/review-1.4.15/evidence/chapter-1-view-90.png",
+      "source_sha256": "b730e29203d42ae4631e4fdd7e181500259bfcf1965c40b74f3e24dfa4caf064",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 99,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 98,
+      "name": "chapter-2-view-180.png",
+      "title": "章节场景：群魔乱舞 / 180 度方向",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "街景与建筑",
+      "source": "build-apk/review-1.4.15/evidence/chapter-2-view-180.png",
+      "source_sha256": "67c75dfc77099891ce4212e8185d8c94101d298dd502bbb4c3f45ad583fd129b",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 100,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 99,
+      "name": "chapter-2-view-270.png",
+      "title": "章节场景：群魔乱舞 / 270 度方向",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "街景与建筑",
+      "source": "build-apk/review-1.4.15/evidence/chapter-2-view-270.png",
+      "source_sha256": "ad2bfbd8ddd8fea07a57b8b0b4e3d15724e0aea8290d8ad59b20ec78fb1b7256",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 101,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 100,
+      "name": "chapter-2-view-90.png",
+      "title": "章节场景：群魔乱舞 / 90 度方向",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "街景与建筑",
+      "source": "build-apk/review-1.4.15/evidence/chapter-2-view-90.png",
+      "source_sha256": "82da7e1c5921b7cc1404c284be8dfb378caf07eb3976e7089ecfadc939a446aa",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 102,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 101,
+      "name": "chapter-3-view-180.png",
+      "title": "章节场景：独力回天 / 180 度方向",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "街景与建筑",
+      "source": "build-apk/review-1.4.15/evidence/chapter-3-view-180.png",
+      "source_sha256": "8a218f67817b0cb36caeeb9769af41f0e1504d7916f4540c6dc06c3fd43127e3",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 103,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 102,
+      "name": "chapter-3-view-270.png",
+      "title": "章节场景：独力回天 / 270 度方向",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "街景与建筑",
+      "source": "build-apk/review-1.4.15/evidence/chapter-3-view-270.png",
+      "source_sha256": "54ce99985e0ec73397376726c9de0de177f1e3380ff6df51b51e83a73133d7d1",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 104,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 103,
+      "name": "chapter-3-view-90.png",
+      "title": "章节场景：独力回天 / 90 度方向",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "街景与建筑",
+      "source": "build-apk/review-1.4.15/evidence/chapter-3-view-90.png",
+      "source_sha256": "fb2745a6d1a339813d3f23656c663a8ddac4ddd0a2923a69fb7e0c945cf61830",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 105,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 104,
+      "name": "final-duel-room.png",
+      "title": "最终决斗房间",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "街景与建筑",
+      "source": "build-apk/review-1.4.15/evidence/final-duel-room.png",
+      "source_sha256": "8fcb49a3727580f2fbf3b4b9a98505c2d8fe234c3be3926602b17b9f896a075d",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 106,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 105,
+      "name": "huangpu-explosion.png",
+      "title": "黄浦街景：爆炸",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "街景与建筑",
+      "source": "build-apk/review-1.4.15/evidence/huangpu-explosion.png",
+      "source_sha256": "7ed849f595a01809e980b24c14608921c65b5b862b9c2fba9cf426b32503910a",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 107,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 106,
+      "name": "round20-building-generic-recessed-3q.png",
+      "title": "建筑近景：凹进立面",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "街景与建筑",
+      "source": "build-apk/review-1.4.15/evidence/round20-building-generic-recessed-3q.png",
+      "source_sha256": "059c09595eb503d6a97f1a395ee7b1bae4a8a8c360b2d0fcab04c208d7512474",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 108,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 107,
+      "name": "round20-building-shikumen-red-closeup.png",
+      "title": "石库门近景：红砖",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "街景与建筑",
+      "source": "build-apk/review-1.4.15/evidence/round20-building-shikumen-red-closeup.png",
+      "source_sha256": "26e3fd61d18d443ef4d2d3978d83bc35be92caf3691fabf1276dda92a06af257",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 109,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 108,
+      "name": "round20-v01-streetbay-sign-closeup.png",
+      "title": "街边招牌近景",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "街景与建筑",
+      "source": "build-apk/review-1.4.15/evidence/round20-v01-streetbay-sign-closeup.png",
+      "source_sha256": "6e1ec19e903f42691adbafa3d17f717f1e05b70f671d7b9b8f3266362b11ab68",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 110,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 109,
+      "name": "round20-v02-fixed-crate-closeup.png",
+      "title": "固定木箱近景",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "街景与建筑",
+      "source": "build-apk/review-1.4.15/evidence/round20-v02-fixed-crate-closeup.png",
+      "source_sha256": "5f6ff5b7a87530a5adbf93ba37a70561a5d787fb92491f5a282cb521e7414b98",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 111,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 110,
+      "name": "round20-v02-supply-and-crate-closeup.png",
+      "title": "补给与木箱近景",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "街景与建筑",
+      "source": "build-apk/review-1.4.15/evidence/round20-v02-supply-and-crate-closeup.png",
+      "source_sha256": "b7aad7c8d95aec12ca91284a04271466f591d57385e9348c10b97bb8394e944f",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 112,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 111,
+      "name": "round20-v03-grandstand-bench-closeup.png",
+      "title": "看台长凳近景",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "街景与建筑",
+      "source": "build-apk/review-1.4.15/evidence/round20-v03-grandstand-bench-closeup.png",
+      "source_sha256": "2a84792a5399df1fe7ee722a9720f4c19d92e3714c989dce8d4359301634b9dc",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 113,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 112,
+      "name": "round20-v04-indoor-lantern-closeup.png",
+      "title": "室内灯笼近景",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "街景与建筑",
+      "source": "build-apk/review-1.4.15/evidence/round20-v04-indoor-lantern-closeup.png",
+      "source_sha256": "7354877963c6a3376028b887db11e594f6daa8f3e6f74d8137ee8ab3ccefd67a",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 114,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 113,
+      "name": "round20-v04-sidelantern-post-closeup.png",
+      "title": "侧街灯柱近景",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "街景与建筑",
+      "source": "build-apk/review-1.4.15/evidence/round20-v04-sidelantern-post-closeup.png",
+      "source_sha256": "07c096b0c1eb93a7e7349e6898bf5eda03d662277d2dde7fec615a27d0611ac8",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 115,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 114,
+      "name": "round20-v04-streetbay-lantern-closeup.png",
+      "title": "街边灯笼近景",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "街景与建筑",
+      "source": "build-apk/review-1.4.15/evidence/round20-v04-streetbay-lantern-closeup.png",
+      "source_sha256": "3891be2d562f8eb7b9149f4ba9ff17c5cc4ab53ff26a743e49c4589ea0bf013d",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 116,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 115,
+      "name": "round20-v05-tram-stage12-closeup.png",
+      "title": "电车近景",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "街景与建筑",
+      "source": "build-apk/review-1.4.15/evidence/round20-v05-tram-stage12-closeup.png",
+      "source_sha256": "698e01428023c8ad162f851f893e3c5f298e166744e90383108bdec04ff37ab3",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 117,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 116,
+      "name": "round20-v06-bank-arch-seam-closeup.png",
+      "title": "银行拱门接缝近景",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "街景与建筑",
+      "source": "build-apk/review-1.4.15/evidence/round20-v06-bank-arch-seam-closeup.png",
+      "source_sha256": "c44024d8d0cce94087a577e29885f3715e1058aeb6b631411a68d2e55745bc73",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 118,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 117,
+      "name": "street-0.png",
+      "title": "街景总览：第 1 组",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "街景与建筑",
+      "source": "build-apk/review-1.4.15/evidence/street-0.png",
+      "source_sha256": "8eeeb5e7a6458eb83d3c0d9c6d07121be0d3c73f58df8a648c1c938822c593a1",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 119,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 118,
+      "name": "street-1.png",
+      "title": "街景总览：第 2 组",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "街景与建筑",
+      "source": "build-apk/review-1.4.15/evidence/street-1.png",
+      "source_sha256": "2d38ae3d4623ed23c85c7f0f49ef3604af32c4e6064144007fc1d091a790b0b2",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 120,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 119,
+      "name": "street-2.png",
+      "title": "街景总览：第 3 组",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "街景与建筑",
+      "source": "build-apk/review-1.4.15/evidence/street-2.png",
+      "source_sha256": "0cbeb04865427f3f5c41583bc8eff9228cf1998debbf2ab05779e76603976298",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 121,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 120,
+      "name": "street-3.png",
+      "title": "街景总览：第 4 组",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "街景与建筑",
+      "source": "build-apk/review-1.4.15/evidence/street-3.png",
+      "source_sha256": "7670f7a812885bd8d26a41eb0930c2c4cc5e5636103fc9a873314dbb68126248",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 122,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 121,
+      "name": "left-grenade-arc.png",
+      "title": "左手投雷：弹道预览",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "武器、准心与投掷",
+      "source": "build-apk/review-1.4.15/evidence/left-grenade-arc.png",
+      "source_sha256": "1ad8a6276efaaf1e9a63f6aad9112b5c05b42026bd861749c96400c278924c8d",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 123,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 122,
+      "name": "left-grenade-held-right-pistol.png",
+      "title": "左手持雷与右手持枪",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "武器、准心与投掷",
+      "source": "build-apk/review-1.4.15/evidence/left-grenade-held-right-pistol.png",
+      "source_sha256": "a13cca2d5c947374584d8fd20db866c0e86508f3a8b13a258cbbf312e9bb8929",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 124,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 123,
+      "name": "r20-scope-aim-target.png",
+      "title": "瞄准镜与目标对齐",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "武器、准心与投掷",
+      "source": "build-apk/review-1.4.15/evidence/r20-scope-aim-target.png",
+      "source_sha256": "e51f6c75c394c5c109be1b924ff8ae746713e569a45461f8605fe1447dcb2c3a",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 125,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 124,
+      "name": "r20-scope-camera-zoom.png",
+      "title": "瞄准镜相机画面",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "武器、准心与投掷",
+      "source": "build-apk/review-1.4.15/evidence/r20-scope-camera-zoom.png",
+      "source_sha256": "f39ea14754ccb31091a51bcb74656464a8fb1e936747efaf9495533843fdddbe",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 126,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 125,
+      "name": "r20-v07-blast-clear.png",
+      "title": "爆炸表现：消退",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "武器、准心与投掷",
+      "source": "build-apk/review-1.4.15/evidence/r20-v07-blast-clear.png",
+      "source_sha256": "775420a77b2ca55b697ea7a9d7be0b4a729fdec68cb73d21265b3e948f1e13dd",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 127,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 126,
+      "name": "r20-v09-grenade-warning-near-eye.png",
+      "title": "手雷危险提示：近眼位置",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "武器、准心与投掷",
+      "source": "build-apk/review-1.4.15/evidence/r20-v09-grenade-warning-near-eye.png",
+      "source_sha256": "496cedea29f29dcd1e36cb88c6d4de818bf73b16c5c0fe7f3a8219ee79128ce1",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 128,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 127,
+      "name": "r20-w01-weapon-camera.png",
+      "title": "随枪状态牌：折叠捕获相机",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "武器、准心与投掷",
+      "source": "build-apk/review-1.4.15/evidence/r20-w01-weapon-camera.png",
+      "source_sha256": "8185c0fb659fa16386325d27b6896df3e8db571874d24297d246978ff8a16c46",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 129,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 128,
+      "name": "r20-w01-weapon-grenade.png",
+      "title": "随枪状态牌：手榴弹",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "武器、准心与投掷",
+      "source": "build-apk/review-1.4.15/evidence/r20-w01-weapon-grenade.png",
+      "source_sha256": "1f4068a3c7f995f3c25236b739872536ed9b60680102f0938a9f5e36f2d32449",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 130,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 129,
+      "name": "r20-w01-weapon-gun.png",
+      "title": "随枪状态牌：汤姆森冲锋枪",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "武器、准心与投掷",
+      "source": "build-apk/review-1.4.15/evidence/r20-w01-weapon-gun.png",
+      "source_sha256": "13bd9f1ff0ed92f039fdb06bc0716be9bad78cd590e5030d1d495199a44ccfcb",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 131,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 130,
+      "name": "r20-w01-weapon-heavygun.png",
+      "title": "随枪状态牌：马克沁二四式重机枪",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "武器、准心与投掷",
+      "source": "build-apk/review-1.4.15/evidence/r20-w01-weapon-heavygun.png",
+      "source_sha256": "de7f83e59cb60dbc51ad4ee37f86d801a58e682924052c9eebd4883ed04aae23",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 132,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 131,
+      "name": "r20-w01-weapon-machinegun.png",
+      "title": "随枪状态牌：捷克ZB-26轻机枪",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "武器、准心与投掷",
+      "source": "build-apk/review-1.4.15/evidence/r20-w01-weapon-machinegun.png",
+      "source_sha256": "a2a033ac9261f781d27ca8a4155b1b1701894c26649b9d0b8d82e88d990a3025",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 133,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 132,
+      "name": "r20-w01-weapon-pistol.png",
+      "title": "随枪状态牌：毛瑟半自动手枪",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "武器、准心与投掷",
+      "source": "build-apk/review-1.4.15/evidence/r20-w01-weapon-pistol.png",
+      "source_sha256": "0692d9de35e35b4fd0a648852a2e2dadc9e11cef4e8a9be75de40a7d32d7376b",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 134,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 133,
+      "name": "r20-w01-weapon-rifle.png",
+      "title": "随枪状态牌：毛瑟狙击步枪",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "武器、准心与投掷",
+      "source": "build-apk/review-1.4.15/evidence/r20-w01-weapon-rifle.png",
+      "source_sha256": "6d50ae90d5f2e3fa3b085cb993456f6c2664df6764e22638bf6368b2c929c8ba",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 135,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 134,
+      "name": "r20-w01-weapon-rocket.png",
+      "title": "随枪状态牌：巴祖卡火箭筒",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "武器、准心与投掷",
+      "source": "build-apk/review-1.4.15/evidence/r20-w01-weapon-rocket.png",
+      "source_sha256": "0aa3f8e760aff35b18eaca934f5a72bc1bb80e8eed7b5a93b069b393626acdc9",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 136,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 135,
+      "name": "reticle-blocked.png",
+      "title": "准心：阻挡",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "武器、准心与投掷",
+      "source": "build-apk/review-1.4.15/evidence/reticle-blocked.png",
+      "source_sha256": "63bcc83d6f3e88866b4a57cb9ccb53b0e39726df664bdfb64e522481a8f5edbe",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 137,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 136,
+      "name": "reticle-clear-off.png",
+      "title": "准心：无遮挡 / 关闭",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "武器、准心与投掷",
+      "source": "build-apk/review-1.4.15/evidence/reticle-clear-off.png",
+      "source_sha256": "feb0705d2a02112821a3ddfe59c102ac5d3eb013997b66d5ff39910fe7de307b",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 138,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 137,
+      "name": "reticle-clear.png",
+      "title": "准心：无遮挡",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "武器、准心与投掷",
+      "source": "build-apk/review-1.4.15/evidence/reticle-clear.png",
+      "source_sha256": "fa7d079f3d3a645c22e0c43b458f185ba79d292bd084f06ffe3464ddd95991a1",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 139,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 138,
+      "name": "reticle-hit.png",
+      "title": "准心：命中",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "武器、准心与投掷",
+      "source": "build-apk/review-1.4.15/evidence/reticle-hit.png",
+      "source_sha256": "871b78bb9cc5238d4ebee0d07efcf7e8651f0fab550a5cacb3ecc8faa871bdb5",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 140,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 139,
+      "name": "reticle-oblique-off.png",
+      "title": "准心：斜向 / 关闭",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "武器、准心与投掷",
+      "source": "build-apk/review-1.4.15/evidence/reticle-oblique-off.png",
+      "source_sha256": "9cc3c494757c608e95ad928f85da38fa4ebe75d8405c3a82093f47d2d3252d19",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 141,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 140,
+      "name": "reticle-oblique.png",
+      "title": "准心：斜向",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "武器、准心与投掷",
+      "source": "build-apk/review-1.4.15/evidence/reticle-oblique.png",
+      "source_sha256": "96bfa74c7be69d21cdf0eff4449cfef9f7e550c931cfc334bf344c629bab1f1c",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 142,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 141,
+      "name": "reticle-size-100-off.png",
+      "title": "准心尺寸 100%：关闭",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "武器、准心与投掷",
+      "source": "build-apk/review-1.4.15/evidence/reticle-size-100-off.png",
+      "source_sha256": "a7cbcbc94880541480ce1fa61af022e609df83c3643cff67bcfcdab90a6c96b8",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 143,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 142,
+      "name": "reticle-size-100.png",
+      "title": "准心尺寸 100%：开启",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "武器、准心与投掷",
+      "source": "build-apk/review-1.4.15/evidence/reticle-size-100.png",
+      "source_sha256": "e0feea641422a21af5aef298feb21376a3855f054a57d0cd5b8f1a3ec0b4b92c",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 144,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 143,
+      "name": "reticle-size-160-off.png",
+      "title": "准心尺寸 160%：关闭",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "武器、准心与投掷",
+      "source": "build-apk/review-1.4.15/evidence/reticle-size-160-off.png",
+      "source_sha256": "a7cbcbc94880541480ce1fa61af022e609df83c3643cff67bcfcdab90a6c96b8",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 145,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 144,
+      "name": "reticle-size-160.png",
+      "title": "准心尺寸 160%：开启",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "武器、准心与投掷",
+      "source": "build-apk/review-1.4.15/evidence/reticle-size-160.png",
+      "source_sha256": "b6d81a84f4ddb674690cfa27b15995bf069f2f3e751199195a161010794c79f7",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 146,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 145,
+      "name": "reticle-size-70-off.png",
+      "title": "准心尺寸 70%：关闭",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "武器、准心与投掷",
+      "source": "build-apk/review-1.4.15/evidence/reticle-size-70-off.png",
+      "source_sha256": "a7cbcbc94880541480ce1fa61af022e609df83c3643cff67bcfcdab90a6c96b8",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 147,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 146,
+      "name": "reticle-size-70.png",
+      "title": "准心尺寸 70%：开启",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "武器、准心与投掷",
+      "source": "build-apk/review-1.4.15/evidence/reticle-size-70.png",
+      "source_sha256": "032757ec44d5a45bc7d46a5cc33a912aaef49ccdd0e042f793cc3e020fa42777",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 148,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 147,
+      "name": "weapon-Camera.png",
+      "title": "武器外观：折叠捕获相机",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "武器、准心与投掷",
+      "source": "build-apk/review-1.4.15/evidence/weapon-Camera.png",
+      "source_sha256": "4ee688b22cd6905f105fa8ba0499f5735c0f7f70053b5cb65d8766dec671da80",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 149,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 148,
+      "name": "weapon-Grenade.png",
+      "title": "武器外观：手榴弹",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "武器、准心与投掷",
+      "source": "build-apk/review-1.4.15/evidence/weapon-Grenade.png",
+      "source_sha256": "b07c9ddc2a776f7ed8976f487fbaa161a351e548013ff01c2850ef3d7956b485",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 150,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 149,
+      "name": "weapon-Gun.png",
+      "title": "武器外观：汤姆森冲锋枪",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "武器、准心与投掷",
+      "source": "build-apk/review-1.4.15/evidence/weapon-Gun.png",
+      "source_sha256": "c1a773995696f1111c479489b5c01048e267e497990a9dbb853c81a6d280b4ae",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 151,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 150,
+      "name": "weapon-MachineGun.png",
+      "title": "武器外观：捷克ZB-26轻机枪",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "武器、准心与投掷",
+      "source": "build-apk/review-1.4.15/evidence/weapon-MachineGun.png",
+      "source_sha256": "a5e2031eda6ef6ad6bfcea2ab3da28b3c9ef659af88fb6be0e46cb1c4312b9a0",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 152,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 151,
+      "name": "weapon-Pistol.png",
+      "title": "武器外观：毛瑟半自动手枪",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "武器、准心与投掷",
+      "source": "build-apk/review-1.4.15/evidence/weapon-Pistol.png",
+      "source_sha256": "6ff79e5eb9c7720e21e5a37ae88a153915fd02c287f07590e85f5307ee16a9db",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 153,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 152,
+      "name": "weapon-Rifle.png",
+      "title": "武器外观：毛瑟狙击步枪",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "武器、准心与投掷",
+      "source": "build-apk/review-1.4.15/evidence/weapon-Rifle.png",
+      "source_sha256": "0e49f5c19f07a46c9c6f7158b2b43543e01b18b7523fb8e66ef574cbeb608032",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 154,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 153,
+      "name": "weapon-Rocket.png",
+      "title": "武器外观：巴祖卡火箭筒",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "武器、准心与投掷",
+      "source": "build-apk/review-1.4.15/evidence/weapon-Rocket.png",
+      "source_sha256": "e89041d0030243da49e9c9c4eefa502e7709667524966b692acbde6780659314",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 155,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 154,
+      "name": "weapon-tracer.png",
+      "title": "射击反馈：曳光线",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "武器、准心与投掷",
+      "source": "build-apk/review-1.4.15/evidence/weapon-tracer.png",
+      "source_sha256": "0fdd4cbbf2a40429e11ac4bd632da0d7abf9d964ea47ffba3d405ea27515e05b",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 156,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 155,
+      "name": "huangpu-enemy-closeup.png",
+      "title": "黄浦街景：敌人近景",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "敌人与载具",
+      "source": "build-apk/review-1.4.15/evidence/huangpu-enemy-closeup.png",
+      "source_sha256": "86f3f8edbcc48c179264b82baa9ee7560c7d65392ee27a9cad26752c1e91a487",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 157,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 156,
+      "name": "r20-armored-car-death.png",
+      "title": "装甲车：终结状态",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "敌人与载具",
+      "source": "build-apk/review-1.4.15/evidence/r20-armored-car-death.png",
+      "source_sha256": "0558d602636334125fa6743bcbdf3ef431066b023a934432d9f93d248da294a7",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 158,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 157,
+      "name": "r20-blade-approach.png",
+      "title": "浪人持刀：接近",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "敌人与载具",
+      "source": "build-apk/review-1.4.15/evidence/r20-blade-approach.png",
+      "source_sha256": "26c7298aa2b654ebbf20047fe317b99b3c1c5d79b0707c4447f772236f56ba72",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 159,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 158,
+      "name": "r20-blade-windup.png",
+      "title": "浪人持刀：蓄势",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "敌人与载具",
+      "source": "build-apk/review-1.4.15/evidence/r20-blade-windup.png",
+      "source_sha256": "69aca652ab5474a5eafb8dc1bc7ed3ce3cc397addaa9ad0a241e6019ee21a9ee",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 160,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 159,
+      "name": "r20-crouch-deck-crouching.png",
+      "title": "高台姿态：下蹲",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "敌人与载具",
+      "source": "build-apk/review-1.4.15/evidence/r20-crouch-deck-crouching.png",
+      "source_sha256": "1f6f0c59c8478942e1efd89fdbab322d90a3cbe38e522172705b65bbf1e5ac03",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 161,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 160,
+      "name": "r20-crouch-deck-restored.png",
+      "title": "高台姿态：恢复",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "敌人与载具",
+      "source": "build-apk/review-1.4.15/evidence/r20-crouch-deck-restored.png",
+      "source_sha256": "38036d244d8d13cd8bf2815c4ec2a55b6394f6addd4af10472dc600929e1ee06",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 162,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 161,
+      "name": "r20-crouch-deck-standing.png",
+      "title": "高台姿态：站立",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "敌人与载具",
+      "source": "build-apk/review-1.4.15/evidence/r20-crouch-deck-standing.png",
+      "source_sha256": "6e7b64381f93918ab5c615cad7ddc2c042d309947091815c7752b9910875c769",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 163,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 162,
+      "name": "r20-crouch-ground-crouching.png",
+      "title": "地面姿态：下蹲",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "敌人与载具",
+      "source": "build-apk/review-1.4.15/evidence/r20-crouch-ground-crouching.png",
+      "source_sha256": "bfb292323b303050553783ca208b03f7c2f8cc0089406ffe119578ed493155d5",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 164,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 163,
+      "name": "r20-crouch-ground-restored.png",
+      "title": "地面姿态：恢复",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "敌人与载具",
+      "source": "build-apk/review-1.4.15/evidence/r20-crouch-ground-restored.png",
+      "source_sha256": "b5e6e3536914d7e1eb75d8a5a599c1266a1278fe54a48494dfae9d6e5c9bfbfd",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 165,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 164,
+      "name": "r20-crouch-ground-standing.png",
+      "title": "地面姿态：站立",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "敌人与载具",
+      "source": "build-apk/review-1.4.15/evidence/r20-crouch-ground-standing.png",
+      "source_sha256": "8f3f8341525cc008e7b2225b664aa896e16b37f6dfc1c5443c887e718956b487",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 166,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 165,
+      "name": "r20-deck-position-a.png",
+      "title": "高台狙击手：换位前",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "敌人与载具",
+      "source": "build-apk/review-1.4.15/evidence/r20-deck-position-a.png",
+      "source_sha256": "d88f1a60ab923b9f87a828509ab153e3d11db26996c03a5fb9272a63aa3f1943",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 167,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 166,
+      "name": "r20-deck-position-b.png",
+      "title": "高台狙击手：换位后",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "敌人与载具",
+      "source": "build-apk/review-1.4.15/evidence/r20-deck-position-b.png",
+      "source_sha256": "3db7d16956daf72ee1c4314a9c10fc1f1aefd3986ef67efe29b762242f22f651",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 168,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 167,
+      "name": "r20-hostage-before.png",
+      "title": "人质误伤测试：射击前",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "敌人与载具",
+      "source": "build-apk/review-1.4.15/evidence/r20-hostage-before.png",
+      "source_sha256": "58adfb457af24ccb686ba51547850c5bac31c8fac1c18b247d27065bb1e4de0f",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 169,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 168,
+      "name": "r20-hostage-shot-lost.png",
+      "title": "人质误伤测试：失败状态",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "敌人与载具",
+      "source": "build-apk/review-1.4.15/evidence/r20-hostage-shot-lost.png",
+      "source_sha256": "c42e6bf76bd19506c4a0b09138702f37c1783a8ba2c71c590b0366f59a2f932a",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 170,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 169,
+      "name": "r20-moto-seq-1-riding.png",
+      "title": "摩托车序列：骑行",
+      "description": "按顺序对照骑行、骑手倒下与后续画面；单张截图不能证明完整滑行过程。",
+      "section": "敌人与载具",
+      "source": "build-apk/review-1.4.15/evidence/r20-moto-seq-1-riding.png",
+      "source_sha256": "99ca844c871b1f28629906dce4c0a413876e94da935273e3aadce66432614588",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 171,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 170,
+      "name": "r20-moto-seq-2-rider-dead.png",
+      "title": "摩托车序列：骑手倒下",
+      "description": "按顺序对照骑行、骑手倒下与后续画面；单张截图不能证明完整滑行过程。",
+      "section": "敌人与载具",
+      "source": "build-apk/review-1.4.15/evidence/r20-moto-seq-2-rider-dead.png",
+      "source_sha256": "428e33055f8f02ef07aaa616a59d35b675dcb3bbd616c42a2b497f665deb0e7a",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 172,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 171,
+      "name": "r20-moto-seq-3-others.png",
+      "title": "摩托车序列：后续状态",
+      "description": "按顺序对照骑行、骑手倒下与后续画面；单张截图不能证明完整滑行过程。",
+      "section": "敌人与载具",
+      "source": "build-apk/review-1.4.15/evidence/r20-moto-seq-3-others.png",
+      "source_sha256": "cf82f7d662fe6233b7ca67f465220a69efadb893bcbf2a43608d8bca5225dd02",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 173,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 172,
+      "name": "r20-tank-death.png",
+      "title": "坦克：终结状态",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "敌人与载具",
+      "source": "build-apk/review-1.4.15/evidence/r20-tank-death.png",
+      "source_sha256": "7506faaba4c882bf99c90abef35f12a300168ce1b85e6654d2bcc90f91ce1a92",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 174,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 173,
+      "name": "r20-vehicle-boat-after.png",
+      "title": "船破坏状态：之后",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "敌人与载具",
+      "source": "build-apk/review-1.4.15/evidence/r20-vehicle-boat-after.png",
+      "source_sha256": "48c155aa32c857a9ff1ed76a43cd241786913e28cbc34b8ee58221814ce89aa9",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 175,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 174,
+      "name": "r20-vehicle-boat-before.png",
+      "title": "船破坏状态：之前",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "敌人与载具",
+      "source": "build-apk/review-1.4.15/evidence/r20-vehicle-boat-before.png",
+      "source_sha256": "a6d994ccb6973a5fbce2d991cafebf03e1778fe792a74af97d0f0efef99a55d0",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 176,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 175,
+      "name": "r20-vehicle-car-after.png",
+      "title": "轿车破坏状态：之后",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "敌人与载具",
+      "source": "build-apk/review-1.4.15/evidence/r20-vehicle-car-after.png",
+      "source_sha256": "5adae9fc5f98627421e9f5e719c540b3f170dd0887ed2d231f9c846f042c2485",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 177,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 176,
+      "name": "r20-vehicle-car-before.png",
+      "title": "轿车破坏状态：之前",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "敌人与载具",
+      "source": "build-apk/review-1.4.15/evidence/r20-vehicle-car-before.png",
+      "source_sha256": "9bba793de94e6b5f3561fcd65b1d4c7862b0c2b91490b1c44c91a1c45523a986",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 178,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 177,
+      "name": "r20-vehicle-motorbike-after.png",
+      "title": "摩托车破坏状态：之后",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "敌人与载具",
+      "source": "build-apk/review-1.4.15/evidence/r20-vehicle-motorbike-after.png",
+      "source_sha256": "6c94932e4a9404ff8615afc322b659c2e1f59896062968f208b43ddf999fc0c4",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 179,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 178,
+      "name": "r20-vehicle-motorbike-before.png",
+      "title": "摩托车破坏状态：之前",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "敌人与载具",
+      "source": "build-apk/review-1.4.15/evidence/r20-vehicle-motorbike-before.png",
+      "source_sha256": "1c690051bb3d06f0ea76a839e0c4fa6c15b059a1f8e43c9e758efc4186f076e3",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 180,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 179,
+      "name": "r20-vehicle-truck-after.png",
+      "title": "卡车破坏状态：之后",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "敌人与载具",
+      "source": "build-apk/review-1.4.15/evidence/r20-vehicle-truck-after.png",
+      "source_sha256": "1ac66ab539e90e3dcc9c29a3681c8e44e2b532cbf7a6143f1fab6e319ab4b20a",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 181,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 180,
+      "name": "r20-vehicle-truck-before.png",
+      "title": "卡车破坏状态：之前",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "敌人与载具",
+      "source": "build-apk/review-1.4.15/evidence/r20-vehicle-truck-before.png",
+      "source_sha256": "6389fa1b172f2f11cc027dcdc254a1c632b5870f8539e6bb45ea64535891b36c",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 182,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 181,
+      "name": "vehicle-armored-car.png",
+      "title": "装甲车模型",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "敌人与载具",
+      "source": "build-apk/review-1.4.15/evidence/vehicle-armored-car.png",
+      "source_sha256": "88fb7a25f96440626e674578bcfdc4dc9fca43512f55f0d52ad9832922762cca",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 183,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 182,
+      "name": "vehicle-type97-chi-ha.png",
+      "title": "九七式坦克模型",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "敌人与载具",
+      "source": "build-apk/review-1.4.15/evidence/vehicle-type97-chi-ha.png",
+      "source_sha256": "e4b6fe8ff86cef7fc6fb0b1aad9b8a25c3f5288d4a0747616f8413d836c4b2c0",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 184,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 183,
+      "name": "hud-Lost.png",
+      "title": "HUD：失败",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "菜单与 HUD",
+      "source": "build-apk/review-1.4.15/evidence/hud-Lost.png",
+      "source_sha256": "5898fb8e5eca9900291a526049b59ad5e48284f56986c153ad248792261cb779",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 185,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 184,
+      "name": "hud-Paused.png",
+      "title": "HUD：暂停",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "菜单与 HUD",
+      "source": "build-apk/review-1.4.15/evidence/hud-Paused.png",
+      "source_sha256": "7c6e64a4a15a2a24c01609d794042b2a520c9c4cb7daad38de217bd6c0add0a6",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 186,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 185,
+      "name": "hud-Playing.png",
+      "title": "HUD：战斗中",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "菜单与 HUD",
+      "source": "build-apk/review-1.4.15/evidence/hud-Playing.png",
+      "source_sha256": "553f369da5958fec3d3856ac4256147885271e8bb6551108194a7cff3ccae74e",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 187,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 186,
+      "name": "hud-Ready.png",
+      "title": "HUD：战役首页",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "菜单与 HUD",
+      "source": "build-apk/review-1.4.15/evidence/hud-Ready.png",
+      "source_sha256": "2d08e71ac6a60cd58d1dcf99df76197a59eb1830e9d9671be4a2d91054e9ef77",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 188,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 187,
+      "name": "hud-r18-left-grenade-infinite.png",
+      "title": "HUD：手雷无限库存",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "菜单与 HUD",
+      "source": "build-apk/review-1.4.15/evidence/hud-r18-left-grenade-infinite.png",
+      "source_sha256": "485084c7079b39f43762553003e68bab7fbb1674f3b1672fba0a4476eab5e574",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 189,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 188,
+      "name": "hud-r18-left-grenade-zero.png",
+      "title": "HUD：手雷零库存",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "菜单与 HUD",
+      "source": "build-apk/review-1.4.15/evidence/hud-r18-left-grenade-zero.png",
+      "source_sha256": "f76f43f6a1d806be7f6034775b327653e0d1dbdb7e243630c0f738b259eb330f",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 190,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 189,
+      "name": "hud-r18-reticle-off-camera-winding.png",
+      "title": "HUD：准心关闭 / 相机操作",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "菜单与 HUD",
+      "source": "build-apk/review-1.4.15/evidence/hud-r18-reticle-off-camera-winding.png",
+      "source_sha256": "5cfb32372eaf0b0653e5fef3f387ae7e2e171abf8c6d1db189524332dbdd9260",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 191,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 190,
+      "name": "hud-r18-reticle-off-empty-no-reserve.png",
+      "title": "HUD：准心关闭 / 空弹无备用",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "菜单与 HUD",
+      "source": "build-apk/review-1.4.15/evidence/hud-r18-reticle-off-empty-no-reserve.png",
+      "source_sha256": "79126b9b2168315de492cdf171d00e27e7f87aa53b53ea2de91db9c3fd88990d",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 192,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 191,
+      "name": "hud-r18-reticle-off-empty-reserve.png",
+      "title": "HUD：准心关闭 / 空弹有备用",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "菜单与 HUD",
+      "source": "build-apk/review-1.4.15/evidence/hud-r18-reticle-off-empty-reserve.png",
+      "source_sha256": "292e648e076f6b65ac26ce77fd78f1d124360fe19721206ccdae747140475ab2",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 193,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 192,
+      "name": "hud-r18-reticle-off-grenade-empty.png",
+      "title": "HUD：准心关闭 / 手雷用尽",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "菜单与 HUD",
+      "source": "build-apk/review-1.4.15/evidence/hud-r18-reticle-off-grenade-empty.png",
+      "source_sha256": "46cb1ca517f74f114dda2373bccf30b7f8581e98dde1eb4b96e746c369b79ab9",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 194,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 193,
+      "name": "hud-r19-notice-end.png",
+      "title": "战斗提示：结束",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "菜单与 HUD",
+      "source": "build-apk/review-1.4.15/evidence/hud-r19-notice-end.png",
+      "source_sha256": "d764670fd24a003bb8174709ef2f0c3cf34bf1cf408f7ecd91fbe8bfcc92420a",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 195,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 194,
+      "name": "hud-r19-notice-fade.png",
+      "title": "战斗提示：淡出",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "菜单与 HUD",
+      "source": "build-apk/review-1.4.15/evidence/hud-r19-notice-fade.png",
+      "source_sha256": "08e1500e95d20cfad4856ca94535af01ead3717b14b2eb61428a5e94aaf52d51",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 196,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 195,
+      "name": "hud-r19-notice-start.png",
+      "title": "战斗提示：开始",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "菜单与 HUD",
+      "source": "build-apk/review-1.4.15/evidence/hud-r19-notice-start.png",
+      "source_sha256": "60d61caf93033fac5b7198e382520ace40124c11e9c67cc0d0dd603907acb50c",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 197,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 196,
+      "name": "menu-a-confirm-new.png",
+      "title": "菜单：新战役确认",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "菜单与 HUD",
+      "source": "build-apk/review-1.4.15/evidence/menu-a-confirm-new.png",
+      "source_sha256": "733ce4348f2f3ae5c6337df0cb859e47bd81c7c131c15dd256fa6c15cbd3583b",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 198,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 197,
+      "name": "menu-a-confirm-switch.png",
+      "title": "菜单：切关确认",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "菜单与 HUD",
+      "source": "build-apk/review-1.4.15/evidence/menu-a-confirm-switch.png",
+      "source_sha256": "da83ba78d2d265552dc2f3c2a92887981d0322376a7eeaa45c740b5237863987",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 199,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 198,
+      "name": "menu-a-controls.png",
+      "title": "菜单：操作指南",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "菜单与 HUD",
+      "source": "build-apk/review-1.4.15/evidence/menu-a-controls.png",
+      "source_sha256": "18f5d36e75971b5d0c06c71fee1f705f6c1ea968e4367521b9bf2eb684dd982f",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 200,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 199,
+      "name": "menu-a-home-continue.png",
+      "title": "菜单：首页：继续战役",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "菜单与 HUD",
+      "source": "build-apk/review-1.4.15/evidence/menu-a-home-continue.png",
+      "source_sha256": "b8df79e5e15ff69b3d7eafca0d702a102f6d5761ade68d46174d794fb888521f",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 201,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 200,
+      "name": "menu-a-home-new.png",
+      "title": "菜单：首页：新战役",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "菜单与 HUD",
+      "source": "build-apk/review-1.4.15/evidence/menu-a-home-new.png",
+      "source_sha256": "04cf5efd6aaba5d8d44c25604d108a14747d57f34e5e8b0cf344db19f8dc37c8",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 202,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 201,
+      "name": "menu-a-missions.png",
+      "title": "菜单：任务选择",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "菜单与 HUD",
+      "source": "build-apk/review-1.4.15/evidence/menu-a-missions.png",
+      "source_sha256": "e48ff1545ec9d9135ed690d8767e3e4fcebae420c34f19c97f2a659f432dbcd3",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 203,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 202,
+      "name": "menu-a-pause-assist.png",
+      "title": "菜单：暂停：辅助说明",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "菜单与 HUD",
+      "source": "build-apk/review-1.4.15/evidence/menu-a-pause-assist.png",
+      "source_sha256": "c230fb128e18b80fe6a8bc6b85c8b7a79941846a06b7f2441f7b290c0c2b77e9",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 204,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 203,
+      "name": "menu-a-pause-home.png",
+      "title": "菜单：暂停：返回首页",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "菜单与 HUD",
+      "source": "build-apk/review-1.4.15/evidence/menu-a-pause-home.png",
+      "source_sha256": "6f20eaf7dd0188fb62884d810d7cf8c23309874433a523b6c986fd94df9803b7",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 205,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 204,
+      "name": "menu-a-pause-safety.png",
+      "title": "菜单：暂停：安全提示",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "菜单与 HUD",
+      "source": "build-apk/review-1.4.15/evidence/menu-a-pause-safety.png",
+      "source_sha256": "c19e04d21b2053a9855b8bc83644439213814e65f4f652edecc6f9e2f68d2506",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 206,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 205,
+      "name": "menu-a-settings.png",
+      "title": "菜单：设置",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "菜单与 HUD",
+      "source": "build-apk/review-1.4.15/evidence/menu-a-settings.png",
+      "source_sha256": "a6b21dc14df65d8f156e70ebedf8fdb831339f4d29d051c0ec549020c63fdb81",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 207,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 206,
+      "name": "menu-occ-before.png",
+      "title": "近掩体菜单：之前",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "菜单与 HUD",
+      "source": "build-apk/review-1.4.15/evidence/menu-occ-before.png",
+      "source_sha256": "3c3571676c6beeab9768f9f7a327a1d4de64ea922ba03d611d3f59774b0e6e9a",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 208,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 207,
+      "name": "menu-occ-restored.png",
+      "title": "近掩体菜单：恢复",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "菜单与 HUD",
+      "source": "build-apk/review-1.4.15/evidence/menu-occ-restored.png",
+      "source_sha256": "81fb28344bbc47f2a078575b754d68da068397350dcbdca6ce2ad0f2c52428d2",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 209,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 208,
+      "name": "menu-occ-runtime.png",
+      "title": "近掩体菜单：运行中",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "菜单与 HUD",
+      "source": "build-apk/review-1.4.15/evidence/menu-occ-runtime.png",
+      "source_sha256": "790f87b87c430003a814fa5516585d4fd968b58827369d680b319af1fdaad670",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 210,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 209,
+      "name": "round20-hud-merged-camera.png",
+      "title": "血量与弹药合并牌：相机",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "菜单与 HUD",
+      "source": "build-apk/review-1.4.15/evidence/round20-hud-merged-camera.png",
+      "source_sha256": "160b915f585a468c00e8fc758be33ef53d84385bd134515262122a6e6d6d6148",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 211,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 210,
+      "name": "round20-hud-merged-empty-ammo.png",
+      "title": "血量与弹药合并牌：空弹",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "菜单与 HUD",
+      "source": "build-apk/review-1.4.15/evidence/round20-hud-merged-empty-ammo.png",
+      "source_sha256": "f0d9c7bda1ce42ca0ae5b9237c4dc791042f594b47a80826bf563b5a03ba0801",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 212,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 211,
+      "name": "round20-hud-merged-low-health.png",
+      "title": "血量与弹药合并牌：低血量",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "菜单与 HUD",
+      "source": "build-apk/review-1.4.15/evidence/round20-hud-merged-low-health.png",
+      "source_sha256": "d5fa92ee92fac672397b9a214c2cc460e34d0c063045dd65222cc5fd500da953",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 213,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 212,
+      "name": "round20-hud-merged-normal.png",
+      "title": "血量与弹药合并牌：正常",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "菜单与 HUD",
+      "source": "build-apk/review-1.4.15/evidence/round20-hud-merged-normal.png",
+      "source_sha256": "d2e41079aeaeab5c21d06b4ba54bc277f8a75b49677c40a1143eea0e08238ffc",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 214,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 213,
+      "name": "round20-hud-merged-reloading.png",
+      "title": "血量与弹药合并牌：装填",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "菜单与 HUD",
+      "source": "build-apk/review-1.4.15/evidence/round20-hud-merged-reloading.png",
+      "source_sha256": "06fbe7d64153f1f59492d117eac16309d4f71a0214e534bc1e2e05b1a4b95f0d",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 215,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 214,
+      "name": "round20-hud-merged-rifle.png",
+      "title": "血量与弹药合并牌：步枪",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "菜单与 HUD",
+      "source": "build-apk/review-1.4.15/evidence/round20-hud-merged-rifle.png",
+      "source_sha256": "1873d39f8fac025366f67a1d351a18c60b7ed5d987fe4cb06b0f034a0ecefb2c",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 216,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 215,
+      "name": "round20-v08-safety-missing-hud.png",
+      "title": "安全提示：追踪缺样",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "菜单与 HUD",
+      "source": "build-apk/review-1.4.15/evidence/round20-v08-safety-missing-hud.png",
+      "source_sha256": "f215b065b3937b48c6e37a755e68f7b1fa21f971ef9d6f78dd394df6ea70bfc9",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 217,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 216,
+      "name": "round20-v08-safety-recovered-hud.png",
+      "title": "安全提示：追踪恢复",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "菜单与 HUD",
+      "source": "build-apk/review-1.4.15/evidence/round20-v08-safety-recovered-hud.png",
+      "source_sha256": "215d82fc99b46fdc8eb7a0281f8389bfdd9b961039acadc21eb4486ef19dd1b2",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 218,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 217,
+      "name": "anim-menu-pause-mid.png",
+      "title": "暂停菜单：中段",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "演出、转场与生命周期",
+      "source": "build-apk/review-1.4.15/evidence/anim-menu-pause-mid.png",
+      "source_sha256": "27082841913c3a727e480829a4521deb743aac7480853761ebd81fa0c09d9476",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 219,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 218,
+      "name": "anim-menu-pause-settled.png",
+      "title": "暂停菜单：稳定后",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "演出、转场与生命周期",
+      "source": "build-apk/review-1.4.15/evidence/anim-menu-pause-settled.png",
+      "source_sha256": "4c6876098374adc9f72cecbddf8f5f32b2fb61e5ee3969962e9e171a0defdea6",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 220,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 219,
+      "name": "anim-route-blink-clear.png",
+      "title": "路线转场：转场结束",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "演出、转场与生命周期",
+      "source": "build-apk/review-1.4.15/evidence/anim-route-blink-clear.png",
+      "source_sha256": "2763baa593bec3f22e3525d88c28cae5f65b09018028b80ee012d4241e22df35",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 221,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 220,
+      "name": "anim-route-blink-mid.png",
+      "title": "路线转场：中段",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "演出、转场与生命周期",
+      "source": "build-apk/review-1.4.15/evidence/anim-route-blink-mid.png",
+      "source_sha256": "a34f443a7b2b591f499a647ff1635458d1cd2baf80c2778d0bd3a14c01642260",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 222,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 221,
+      "name": "anim-won-mid.png",
+      "title": "结算演出：中段",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "演出、转场与生命周期",
+      "source": "build-apk/review-1.4.15/evidence/anim-won-mid.png",
+      "source_sha256": "308471c26fc771beb55c825f63b5924b59a3b0b774875d85f88067725fa76bec",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 223,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 222,
+      "name": "anim-won-settled.png",
+      "title": "结算演出：稳定后",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "演出、转场与生命周期",
+      "source": "build-apk/review-1.4.15/evidence/anim-won-settled.png",
+      "source_sha256": "5d436b7486d7f2a314d187a94ba7eaa0246d744a9cd78b10e431d4d94dd5924a",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 224,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 223,
+      "name": "quit-hold-paused-cancel.png",
+      "title": "长按返回首页：暂停 / 取消",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "演出、转场与生命周期",
+      "source": "build-apk/review-1.4.15/evidence/quit-hold-paused-cancel.png",
+      "source_sha256": "8749e76ccb65df039ed44684f254d7732c8b3fe16c2d8ff4962bdd5766e9311d",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 225,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 224,
+      "name": "quit-hold-paused-early.png",
+      "title": "长按返回首页：暂停 / 开始",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "演出、转场与生命周期",
+      "source": "build-apk/review-1.4.15/evidence/quit-hold-paused-early.png",
+      "source_sha256": "f2b364f62bb6031e860f44cf99f50437d897840b6c83359dfeaa493cf806eb58",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 226,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 225,
+      "name": "quit-hold-paused-mid.png",
+      "title": "长按返回首页：暂停 / 中段",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "演出、转场与生命周期",
+      "source": "build-apk/review-1.4.15/evidence/quit-hold-paused-mid.png",
+      "source_sha256": "bac6be21becbdbe8b883702e289838750872327eed84f37a1ad788c1d312e600",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 227,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 226,
+      "name": "quit-hold-playing-cancel.png",
+      "title": "长按返回首页：战斗 / 取消",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "演出、转场与生命周期",
+      "source": "build-apk/review-1.4.15/evidence/quit-hold-playing-cancel.png",
+      "source_sha256": "c19a4e037a12d3d3472aba306491e566696ed30146c3aba062aba432bcc456fe",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 228,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 227,
+      "name": "quit-hold-playing-early.png",
+      "title": "长按返回首页：战斗 / 开始",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "演出、转场与生命周期",
+      "source": "build-apk/review-1.4.15/evidence/quit-hold-playing-early.png",
+      "source_sha256": "61bfcc81b4061d54015ea2fd54c2f3153475fa0dad0506663a3b007c1793a77a",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 229,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 228,
+      "name": "quit-hold-playing-mid.png",
+      "title": "长按返回首页：战斗 / 中段",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "演出、转场与生命周期",
+      "source": "build-apk/review-1.4.15/evidence/quit-hold-playing-mid.png",
+      "source_sha256": "73b753da5e995ab268ff349090d0dd50d742f7a5243fd400d1fe7b2555170b54",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 230,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 229,
+      "name": "quit-hold-playing-normal.png",
+      "title": "长按返回首页：战斗 / 正常",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "演出、转场与生命周期",
+      "source": "build-apk/review-1.4.15/evidence/quit-hold-playing-normal.png",
+      "source_sha256": "4b7e200794613782a306bca365f74b6641ad8ff7e0c1982a7fc37b1460beddd4",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 231,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 230,
+      "name": "quit-hold-ready.png",
+      "title": "长按返回首页：首页",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "演出、转场与生命周期",
+      "source": "build-apk/review-1.4.15/evidence/quit-hold-ready.png",
+      "source_sha256": "6f0aff36e08c1214ed9cbc3ecded682e72c116cdb2f14019caa7f29583f515f3",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 232,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 231,
+      "name": "story-chapter-1.png",
+      "title": "第 1 章故事卡：狭路相逢",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "演出、转场与生命周期",
+      "source": "build-apk/review-1.4.15/evidence/story-chapter-1.png",
+      "source_sha256": "2fb5c4c6372ecf2ea29e849902255b4dd86ce9e14ac3f848edd4f606035ec5b4",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 233,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 232,
+      "name": "story-chapter-2.png",
+      "title": "第 2 章故事卡：同仇敌忾",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "演出、转场与生命周期",
+      "source": "build-apk/review-1.4.15/evidence/story-chapter-2.png",
+      "source_sha256": "0affe86cdb1958e5aa85914a921e8cdd3b184a45955057d60f7413ff2c5a2a30",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 234,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 233,
+      "name": "story-chapter-3.png",
+      "title": "第 3 章故事卡：群魔乱舞",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "演出、转场与生命周期",
+      "source": "build-apk/review-1.4.15/evidence/story-chapter-3.png",
+      "source_sha256": "e20600a6295afdb409c86722630d894ad75eae19f073e7ba59dbf6c0f51c9173",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 235,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 234,
+      "name": "story-chapter-4.png",
+      "title": "第 4 章故事卡：独力回天",
+      "description": "Unity 桌面取景，保留完整画幅。可放大检查模型、材质、灯光与画面细节。",
+      "section": "演出、转场与生命周期",
+      "source": "build-apk/review-1.4.15/evidence/story-chapter-4.png",
+      "source_sha256": "2011db411755c3efda6528cbd40e6a5bae0e8aa7528efe41585376d592a77233",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 236,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 235,
+      "name": "weapon-pause-first.png",
+      "title": "武器暂停表现：暂停首帧",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "演出、转场与生命周期",
+      "source": "build-apk/review-1.4.15/evidence/weapon-pause-first.png",
+      "source_sha256": "b86635b4bc726ad978797c7d4812e67fae4176cd98adc491e4f89db65c9417b8",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 237,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 236,
+      "name": "weapon-pause-mid.png",
+      "title": "武器暂停表现：中段",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "演出、转场与生命周期",
+      "source": "build-apk/review-1.4.15/evidence/weapon-pause-mid.png",
+      "source_sha256": "855e22023a4722cee92adede9fa40f2b8d63e0972363fefada329f8b8e5ffb95",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 238,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 237,
+      "name": "weapon-pause-pre.png",
+      "title": "武器暂停表现：暂停前",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "演出、转场与生命周期",
+      "source": "build-apk/review-1.4.15/evidence/weapon-pause-pre.png",
+      "source_sha256": "d2bd7ef78c9fd25194301ca39eda5b7f19eda4fcad5d78fcb8e9988e06d1731f",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 239,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 238,
+      "name": "weapon-pause-resumed.png",
+      "title": "武器暂停表现：恢复",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "演出、转场与生命周期",
+      "source": "build-apk/review-1.4.15/evidence/weapon-pause-resumed.png",
+      "source_sha256": "516c79ab679d87262e1baad13873a22ef944a9af426a83fce690725b93548c2d",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 240,
+      "quick_pdf_page": null
+    },
+    {
+      "number": 239,
+      "name": "weapon-pause-settled.png",
+      "title": "武器暂停表现：稳定后",
+      "description": "功能或状态取景。请放大查看文字、遮挡、对齐及变化；保留原始测试背景。",
+      "section": "演出、转场与生命周期",
+      "source": "build-apk/review-1.4.15/evidence/weapon-pause-settled.png",
+      "source_sha256": "390da7313914b906be2b322034c56d713c30cd179fe1c8303ff7aa9e9b88fb0f",
+      "original_size": [
+        1280,
+        720
+      ],
+      "embedding": "JPEG quality 92, original 1280x720 pixels",
+      "full_pdf_page": 241,
+      "quick_pdf_page": null
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "reviewer": "main assistant",
+  "formed_before_reading_gemini_findings": true,
+  "scope": "12 more full-size original PNGs opened individually. Main independent focused coverage now 68 originals; not 239.",
+  "images": [
+    {"id":"S106","name":"r21-hud-s0b1-supply-progress.png","observations":"HUD/notice appears in a small card at right of an empty street scene. The capture does not expose supply interaction or gun-mounted card at readable normal player distance.","finding":"HUD_EVIDENCE_INSUFFICIENT","confidence":"high_for_capture_limit"},
+    {"id":"S107","name":"r21-hud-squad-arrival.png","observations":"Small right-side card shows an arrival notice; no incoming squad is visible in this frame. This does not prove reinforcement timing or recognition during battle.","finding":"HUD_EVIDENCE_INSUFFICIENT","confidence":"high_for_capture_limit"},
+    {"id":"S108","name":"r21-hud-tactical-interrupt.png","observations":"Small right-side card includes reward text; no target interruption action visible. Functional reward tests do not establish readable feedback at player POV.","finding":"HUD_EVIDENCE_INSUFFICIENT","confidence":"high_for_capture_limit"},
+    {"id":"S112","name":"r22-settlement-badges.png","observations":"Large centered settlement panel has legible headings and several dense small statistics. Next mission and next station are both displayed, which may require interaction context for comprehension. No confirmed overlapping text in this frame; timer/read-pause behavior unverified.","finding":"SETTLEMENT_READABILITY_AND_CAPTURE_LIMIT","confidence":"limited_to_frame"},
+    {"id":"S110","name":"r22-hud-officer-cue.png","observations":"Small right-side card over sky/gray wall; no officer visible. Main ammo plate is partly clipped at lower left. This cannot establish recognition of the cue in a real firefight.","finding":"HUD_EVIDENCE_INSUFFICIENT","confidence":"high_for_capture_limit"},
+    {"id":"S109","name":"r22-hud-officer-broken.png","observations":"Small right card again; faint story card behind raised weapon. No officer state transition visible. Distinguish faded transition opacity from persistent unreadability.","finding":"HUD_EVIDENCE_INSUFFICIENT","confidence":"high_for_capture_limit"},
+    {"id":"S111","name":"r22-menu-controls-tactical.png","observations":"Large controls panel legible; bottom tactical instructions are smaller and need headset readability check. No definite text collision established.","finding":"HEADSET_TEXT_READABILITY_UNVERIFIED","confidence":"limited_to_frame"},
+    {"id":"S051","name":"menu-a-settings.png","observations":"Centered settings rows and selected gold row legible in this desktop capture. Menu background remains visible. No new confirmed geometry or text overlap defect.","finding":"NO_NEW_CONFIRMED_MENU_LAYOUT_DEFECT","confidence":"limited_to_frame"},
+    {"id":"S039","name":"hud-r19-notice-start.png","observations":"Story card readable at left, small right card notice. Static frame alone does not establish timing of the notice fade.","finding":"NOTICE_TIMING_CAPTURE_LIMIT","confidence":"limited_to_frame"},
+    {"id":"S038","name":"hud-r19-notice-fade.png","observations":"Story card readable and small right card remains; cannot reliably assess notice alpha/timing from this lone frame.","finding":"NOTICE_TIMING_CAPTURE_LIMIT","confidence":"limited_to_frame"},
+    {"id":"S037","name":"hud-r19-notice-end.png","observations":"Story card and normal ammo plate readable. Notice end requires comparing actual timed state and card details; image filename is not confirmation.","finding":"NOTICE_TIMING_CAPTURE_LIMIT","confidence":"limited_to_frame"},
+    {"id":"S044","name":"menu-a-controls.png","observations":"Centered control instructions legible in desktop image, smaller footer text needs headset test. No new confirmed overlapping text.","finding":"HEADSET_TEXT_READABILITY_UNVERIFIED","confidence":"limited_to_frame"}
+  ]
+}

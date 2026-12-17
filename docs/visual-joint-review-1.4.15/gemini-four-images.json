@@ -1,0 +1,196 @@
+{
+  "reviewer": "Gemini (Independent Visual Review)",
+  "review_stage": "four_user_examples_independent",
+  "generated_at": "2026-12-17T20:05:00+09:00",
+  "independence_statement": "独立视觉复核：未读取 main-before-gemini.md、项目 docs 内更正报告、旧 final-image-review/PASS 报告、历史对话或外部审查结论。仅依据 neutral-inputs.json 提供的路径，逐张打开 U1-U4 原图及其对应的 4 张 1280x720 全尺寸原始截图（S236/S084/S065/S126）形成视觉判断。本阶段尚未读取任何源码，所有结论严格限定于截图可见画面。",
+  "actual_originals_opened": [
+    {
+      "id": "U1",
+      "path": "/Users/bytedance/hub/shanghai-vr/docs/visual-review-correction-1.4.15/01-character.png",
+      "size": [
+        201,
+        276
+      ],
+      "opened_original": true
+    },
+    {
+      "id": "S236",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/officer-cue-evidence/03_officer_18m.png",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true
+    },
+    {
+      "id": "U2",
+      "path": "/Users/bytedance/hub/shanghai-vr/docs/visual-review-correction-1.4.15/02-scope.png",
+      "size": [
+        493,
+        562
+      ],
+      "opened_original": true
+    },
+    {
+      "id": "S084",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-scope-on.png",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true
+    },
+    {
+      "id": "U3",
+      "path": "/Users/bytedance/hub/shanghai-vr/docs/visual-review-correction-1.4.15/03-sword-grip.png",
+      "size": [
+        744,
+        547
+      ],
+      "opened_original": true
+    },
+    {
+      "id": "S065",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-blade-slash.png",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true
+    },
+    {
+      "id": "U4",
+      "path": "/Users/bytedance/hub/shanghai-vr/docs/visual-review-correction-1.4.15/04-vehicle.png",
+      "size": [
+        375,
+        312
+      ],
+      "opened_original": true
+    },
+    {
+      "id": "S126",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/round20-building-shikumen-grey-closeup.png",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true
+    }
+  ],
+  "items": [
+    {
+      "id": "U1",
+      "path": "/Users/bytedance/hub/shanghai-vr/docs/visual-review-correction-1.4.15/01-character.png",
+      "sha256": "df3d5e17d9877ab0e40fdf0009210d013d8c90210ec91a499ff5c5b5a8797541",
+      "related_original_id": "S236",
+      "related_original_name": "03_officer_18m.png",
+      "related_original_path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/officer-cue-evidence/03_officer_18m.png",
+      "verdict": "FAIL",
+      "severity": "P0",
+      "dimensions": {
+        "character_pose": "失败：U1 中的近战浪人角色严重驼背前倾，呈僵硬踮脚扑跃姿态；全尺寸原图 S236 右侧前景的步枪兵出现明显骨骼/蒙皮变形，双臂呈不自然的软管/U形弯曲（面条臂）。",
+        "hand_and_weapon_grip": "失败：U1 角色右手五指张开举在身前、左手虚握胸前，双手均未握住刀柄；武士刀/刀镡在右手腕左后方近似垂直悬浮/脱手，未与手掌贴合。S236 右侧步枪兵持枪手腕与枪托贴合亦不自然。",
+        "feet_and_ground": "存在问题：U1 角色双脚（分趾靴）仅以脚尖点地，足底与石板路贴合不实、略显悬浮滑步感；S236 右侧前景士兵奔跑帧脚底接触受地面投影与 HUD 牌遮挡影响，动态接地稳定性需运行时待复查。",
+        "scope_reticle_hud_occlusion": "U1 裁切图本身无瞄准镜/准心/HUD（不适用）；但对应原图 S236 中，右下角世界空间黑色波次 HUD 面板直接挡在右侧前景奔跑士兵的小腿/脚踝前方，造成明显空间穿插遮挡。",
+        "model_proportion_and_material": "失败：U1 角色为白发高马尾、蒙眼黑布条、奇幻风忍者/浪人造型，与“写实上海抗战 VR 射击游戏”美术风格严重割裂；角色后方翻倒的黑色/木色物体（疑似推车/掩体）与人行道马路牙子穿模，且边缘有突兀的红色发光。S236 左侧人行道存在简陋方块贴砖广告牌，天空中有生硬的竖直暗色烟柱条带。"
+      },
+      "visual_issues": [
+        "U1 角色双手空握/五指张开，武士刀在右手外侧脱手悬浮，未真正握持刀柄。",
+        "U1 角色踮脚前倾姿态僵硬，足尖接地感差。",
+        "U1 角色造型偏奇幻风忍者/浪人，不符合写实历史射击题材要求。",
+        "S236 全图右侧前景步枪兵手臂骨骼权重/IK异常，呈严重软管弯曲变形。",
+        "S236 右下角世界空间 HUD 面板遮挡前景士兵腿部，左侧翻倒物体与路缘穿模并伴随不自然红光。"
+      ],
+      "source_corroboration": "本阶段尚未核对源码（待完成全部 239 张原图独立视觉复核后再按需只读核对）。",
+      "runtime_pending_checks": [
+        "近战角色移动与攻击完整动画帧序列的接地与刀柄绑定表现（静帧无法确认是否为单帧过渡穿帮或全程脱手）。",
+        "步枪兵在奔跑/瞄准切换过程中的骨骼 IK 连续表现。"
+      ]
+    },
+    {
+      "id": "U2",
+      "path": "/Users/bytedance/hub/shanghai-vr/docs/visual-review-correction-1.4.15/02-scope.png",
+      "sha256": "564262af3f2cb499e9e3f9b5606b8f16f9b397439cb0dcd79a502d0eac62b299",
+      "related_original_id": "S084",
+      "related_original_name": "r20-scope-on.png",
+      "related_original_path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-scope-on.png",
+      "verdict": "FAIL",
+      "severity": "P0",
+      "dimensions": {
+        "character_pose": "第一人称仅见双前臂与双手（全身姿态不适用）；但双前臂靠近枪托位置过近且手腕角度别扭，不符合长步枪抵肩/托举的写实人机姿态。",
+        "hand_and_weapon_grip": "失败：右手位置偏下且手指直接穿模进入木质枪托内部（可见苍白指尖从枪托侧面穿出），未正确包覆握把与扳机；戴黑色露指手套的左手挤在机匣/扳机护圈下方近处悬空虚托，并未托住步枪前护木。",
+        "feet_and_ground": "不适用（第一人称视角未显示脚部与地面接触）。",
+        "scope_reticle_hud_occlusion": "严重失败：瞄准镜画面未渲染在圆形目镜筒内，而是作为一个巨大的方形/矩形平面片（Quad）突兀地悬浮/外凸在瞄准镜目镜左后侧，尺寸远超镜筒直径；镜内显示的是偏左建筑立面与灯笼的歪斜画面（与枪口指向街道正前方完全错位），并带有黑色 T 形分划。该方形瞄镜面片直接裁切/遮挡左下角武器 HUD 面板（“毛瑟狙击步枪 05 / 备用 30 / 生命 100”）的右上角；同时瞄镜面片与镜筒彻底遮挡了中后方的黑色操作提示框文字，导致文字被截断不可读。",
+        "model_proportion_and_material": "失败：瞄准镜镜环上带有明显的黄色/金色粗糙方块（原始几何体即视感），材质粗糙；步枪在透视下显得极度细长；前景木箱掩体贴图拉伸模糊、金属包角为简单方块。"
+      },
+      "visual_issues": [
+        "瞄准镜视图呈现为脱离圆形镜筒的巨大方形悬浮面片，严重破坏写实观感。",
+        "瞄准镜内视角与枪口/街道朝向明显错位。",
+        "方形瞄准镜面片与镜筒严重遮挡武器 HUD 面板及操作提示文字框。",
+        "右手手指穿模进入步枪木托，左手挤在扳机附近未托护木。",
+        "瞄准镜支架存在明显粗糙黄色方块几何体。"
+      ],
+      "source_corroboration": "本阶段尚未核对源码。",
+      "runtime_pending_checks": [
+        "PICO 真机立体视觉下双眼观察该瞄准镜是否产生重影/视差错乱及贴眼开镜实际体验。",
+        "双手握持长枪时左手副握把吸附与枪口指向联动表现。"
+      ]
+    },
+    {
+      "id": "U3",
+      "path": "/Users/bytedance/hub/shanghai-vr/docs/visual-review-correction-1.4.15/03-sword-grip.png",
+      "sha256": "22ed4ad10ec354a23d381bb1ba0628ce3018c68ed2228c21594498da336aa42f",
+      "related_original_id": "S065",
+      "related_original_name": "r20-blade-slash.png",
+      "related_original_path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-blade-slash.png",
+      "verdict": "FAIL",
+      "severity": "P0",
+      "dimensions": {
+        "character_pose": "失败：角色呈低头含胸的僵硬半蹲姿势，视线看向脚下地面，整体毫无“挥刀/劈砍”的发力动态与攻击张力。",
+        "hand_and_weapon_grip": "严重失败：武士刀完全未按正常方式握持。右手五指张开下垂在红柄下方，刀柄仅擦过/穿插在右手背与手腕附近，并未被手指握紧；更严重的是，左手直接抓握/穿插在裸露的黑色刀刃中前段（刀身横穿左手掌心与手指），呈现“右手松开刀柄、左手抓刀刃”的穿帮效果，且刀身横置在胯前。",
+        "feet_and_ground": "基本接地但略显生硬：左脚分趾鞋贴合斜坡路缘，右脚前掌着地、脚跟微抬，整体与地面接触尚可，无明显高空悬空。",
+        "scope_reticle_hud_occlusion": "存在问题：无瞄准镜/准心（不适用），但世界空间黑色波次 HUD 面板（“牛刀小试 · 日军开端...”）直接悬浮并重叠在武士刀刀尖处，遮挡武器末端。",
+        "model_proportion_and_material": "失败：角色外观仍为奇幻风白发蒙眼浪人，与写实抗战题材冲突；全尺寸原图 S065 中，角色左后方的石板路面出现大面积深黑色锯齿状 Z-fighting（面片闪烁/重面撕裂）瑕疵；远处人行道仍有带突兀红光的翻倒黑箱。"
+      },
+      "visual_issues": [
+        "右手未握紧刀柄（五指张开，刀柄浮于手腕/手背外侧）。",
+        "左手直接抓握并穿插在裸露刀刃上，存在严重握持与穿模错误。",
+        "所谓“挥刀”帧角色仅呈低头僵硬半蹲，无挥砍姿态。",
+        "世界空间 HUD 面板直接重叠遮挡刀尖。",
+        "S065 角色左后方石板路面存在明显黑色 Z-fighting / 重面撕裂瑕疵。"
+      ],
+      "source_corroboration": "本阶段尚未核对源码。",
+      "runtime_pending_checks": [
+        "完整挥刀动画曲线中刀柄挂点（Hand Socket）的绑定骨骼与旋转偏移，确认是否全程穿掌/抓刃。"
+      ]
+    },
+    {
+      "id": "U4",
+      "path": "/Users/bytedance/hub/shanghai-vr/docs/visual-review-correction-1.4.15/04-vehicle.png",
+      "sha256": "cef116a7f5a35f6f1fb648a2636754848b2ebb0a71d703ba6cce1dbe4268807c",
+      "related_original_id": "S126",
+      "related_original_name": "round20-building-shikumen-grey-closeup.png",
+      "related_original_path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/round20-building-shikumen-grey-closeup.png",
+      "verdict": "FAIL",
+      "severity": "P0",
+      "dimensions": {
+        "character_pose": "不适用（画面中无人物）。",
+        "hand_and_weapon_grip": "不适用（画面中无手掌与武器）。",
+        "feet_and_ground": "人物脚部不适用；就载具接地而言，绿色老爷车停在狭窄人行道上且车轮贴合尚可，但车身与多处建筑/道具严重穿模。",
+        "scope_reticle_hud_occlusion": "存在问题：无瞄准镜/准心（不适用），但黑色世界空间 HUD 面板（“牛刀小试 · 日军开端...”）直接穿插/重叠在橙米色商铺雨棚左角上。",
+        "model_proportion_and_material": "严重失败：1) 致命穿模——商铺二楼垂下的棕色木质立柱直接从绿色汽车车顶与前挡风玻璃/驾驶舱正中垂直贯穿到底；一辆木箱直接嵌入并穿模进入车身左侧车门与脚踏板；车尾保险杠穿入右侧建筑石柱/门框。2) 比例严重失调——该绿色汽车相比旁边的木门、门框和路灯柱明显缩水，呈“玩具车/模型车”比例（车顶高度仅与商铺木门下半部相当）。3) 建模与材质极度简陋不写实——车窗为不透明纯灰多边形无玻璃反射、车身为低模平滑着色塑料感绿色且翼子板处法线折痕明显、车轮为无胎纹纯灰圆柱、前灯为粗糙圆柱块、上方雨棚为无纹理纯色橙黄方块，与旁边的砖墙写实度差距悬殊。"
+      },
+      "visual_issues": [
+        "建筑木立柱直接垂直贯穿绿色汽车驾驶舱与车顶（严重静态场景穿模）。",
+        "木箱直接穿模嵌入汽车左侧车门及脚踏板。",
+        "汽车尺寸比例严重偏小（玩具车比例），与相邻建筑门窗/路灯不匹配，且硬塞在人行道雨棚下。",
+        "汽车模型低模塑料感极强（不透明灰块车窗、无胎纹灰圆柱车轮、法线拉伸、无写实材质细节），达不到写实标准。",
+        "商铺雨棚为无纹理纯色方块，且世界空间 HUD 面板穿插在雨棚边缘。"
+      ],
+      "source_corroboration": "本阶段尚未核对源码。",
+      "runtime_pending_checks": [
+        "确认该穿模车辆是否为固定布景摆件或动态刷出车辆，以及同款低模车辆在其他街区关卡的复用范围。"
+      ]
+    }
+  ]
+}

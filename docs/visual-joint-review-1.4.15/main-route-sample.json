@@ -1,0 +1,23 @@
+{
+  "reviewer": "main assistant",
+  "formed_before_reading_gemini_findings": true,
+  "scope": "16 more full-size originals, one representative from each mission. Main independent focused coverage now 84 originals; not 239. No full-playthrough claim.",
+  "images": [
+    {"name":"route-01-1.png","observations":"Street with three distant soldiers, wood cover, opaque repeated windows and broad empty road. Story/ammo text readable in desktop frame; close character pose and mechanics not covered.","finding":"REPEATED_SCENE_ART_AND_CAPTURE_LIMIT"},
+    {"name":"route-02-1.png","observations":"Similar street funnel, sandbag cover and opaque repeated windows. Right swordsman has open-looking hand; distant rifle soldiers too small for detailed pose judgment.","finding":"REPEATED_SCENE_ART_AND_SWORD_POSE"},
+    {"name":"route-03-1.png","observations":"Bank interior with repeated green walls, columns and floor panels; right swordsman again open-looking grip. Story/card legible, full wave dynamics not covered.","finding":"REPEATED_INTERIOR_ART_AND_SWORD_POSE"},
+    {"name":"route-04-1.png","observations":"Waterfront scene has darker broad flat ground and motorbike/truck in distance. Static frame does not establish vehicle/rider interactions or stop behavior.","finding":"ENVIRONMENT_ART_AND_CAPTURE_LIMIT"},
+    {"name":"route-05-1.png","observations":"Street funnel repeats with sandbags and distant armored car; bank/signs distinguish location. Story/ammo text readable, distant pose details unverified.","finding":"REPEATED_SCENE_ART_AND_CAPTURE_LIMIT"},
+    {"name":"route-06-1.png","observations":"Grandstand/courtyard with repeated buildings, platforms and water tower. One distant elevated soldier. No new definite clipping established at this distance.","finding":"ENVIRONMENT_ART_AND_CAPTURE_LIMIT"},
+    {"name":"route-07-1.png","observations":"Street rails and very block-like tram with opaque window rectangles; flat windows on surrounding buildings. Weapons/HUD legible in frame.","finding":"TRAM_AND_REPEATED_SCENE_ART"},
+    {"name":"route-08-1.png","observations":"Street funnel with distant church facade, repeated shopfronts and barrels. No new definite geometry defect established, detailed character poses unverified.","finding":"REPEATED_SCENE_ART_AND_CAPTURE_LIMIT"},
+    {"name":"route-09-1.png","observations":"Waterfront/warehouse scene retains broad sparse play lane with sandbags, barrels and flat building surfaces. Static frame does not establish objective variety.","finding":"ENVIRONMENT_ART_AND_CAPTURE_LIMIT"},
+    {"name":"route-10-1.png","observations":"Street variant with fence, truck and repeated windows/shopfronts; distant enemies. No new definite geometry failure, full mission loop not covered.","finding":"REPEATED_SCENE_ART_AND_CAPTURE_LIMIT"},
+    {"name":"route-11-4.png","observations":"Training courtyard has sparse flat walls/ground and several distant armed soldiers. This does not closely cover ronin boot/collider contact or sword grip.","finding":"ENVIRONMENT_ART_AND_RONIN_CAPTURE_LIMIT"},
+    {"name":"route-12-1.png","observations":"Foreground-left car wheels appear separated from the sidewalk in this still; exact mounting/moving state requires runtime/source confirmation. Right swordsman has open-looking hand. Car/windows simplified.","finding":"CAR_CONTACT_SUSPECT_AND_ART_QUALITY"},
+    {"name":"route-13-1.png","observations":"Street/rail variant with distant block-like tram and repeated window rectangles. Distant fighters cannot be judged for fine pose or persistent floating.","finding":"TRAM_AND_REPEATED_SCENE_ART"},
+    {"name":"route-14-1.png","observations":"Street variant with distant motorcycle and right swordsman, repeated buildings/cover. Grip looks open on sword hand; moving rider behavior not established.","finding":"SWORD_POSE_AND_REPEATED_SCENE_ART"},
+    {"name":"route-15-1.png","observations":"Headquarters street variant with simple tall columns and repeated window surfaces; distant armored car. Story/card text readable, full encounter quality unverified.","finding":"REPEATED_SCENE_ART_AND_CAPTURE_LIMIT"},
+    {"name":"route-16-1.png","observations":"Courtyard/compound variant with oversized simple lantern shapes and repeated walls. Guns/card legible, distant soldiers. Final encounter staging/variety not established by still.","finding":"SIMPLIFIED_PROPS_AND_CAPTURE_LIMIT"}
+  ]
+}

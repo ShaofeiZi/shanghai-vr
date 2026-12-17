@@ -238,7 +238,8 @@ def build_shop_signs():
 
 def build_street_kit():
     """Modular 360-degree 1930s Shanghai Shikumen & commercial shophouse kit.
-    Each module has real recessed openings, stone lintels, tiled sloped roofs, and full 4-sided volume."""
+    Each module uses segmented masonry walls with true recessed openings, chamfered stone surrounds,
+    stepped gables, overhanging eaves, and full 4-sided light-tight volume."""
     b = GLBBuilder()
     m_gbrick = b.add_pbr_material("GreyBrick", *pbr_paths("environment", "shanghai-grey-brick"))
     m_rbrick = b.add_pbr_material("RedBrick", *pbr_paths("environment", "shanghai-red-brick"))
@@ -256,26 +257,171 @@ def build_street_kit():
         emissive=(0.48, 0.32, 0.12),
     )
 
-    def add_window(wall_z_front, x, y, w, h, stone_md, wood_md, glass_md, warm_md, is_warm=False):
-        """Recessed window opening with stone sill, lintel, wooden mullions, and glass."""
-        # Recessed dark frame + glass
-        (warm_md if is_warm else glass_md).add_box(x, y, wall_z_front - 0.14, w - 0.14, h - 0.14, 0.04)
-        # Wood outer casing & mullions
-        wood_md.add_box(x - w * 0.5 + 0.05, y, wall_z_front - 0.07, 0.10, h, 0.16)
-        wood_md.add_box(x + w * 0.5 - 0.05, y, wall_z_front - 0.07, 0.10, h, 0.16)
-        wood_md.add_box(x, y + h * 0.5 - 0.05, wall_z_front - 0.07, w, 0.10, 0.16)
-        wood_md.add_box(x, y - h * 0.5 + 0.05, wall_z_front - 0.07, w, 0.10, 0.16)
-        wood_md.add_box(x, y, wall_z_front - 0.09, 0.05, h - 0.14, 0.06)
-        wood_md.add_box(x, y + 0.14, wall_z_front - 0.09, w - 0.14, 0.05, 0.06)
-        # Side wooden shutters (partially open)
-        for sx in (-1, 1):
-            wood_md.add_box(x + sx * (w * 0.5 + 0.16), y, wall_z_front + 0.03, 0.28, h - 0.08, 0.04, uv_scale=1.2)
-        # Projecting granite sill & carved lintel
-        stone_md.add_box(x, y - h * 0.5 - 0.07, wall_z_front + 0.10, w + 0.28, 0.14, 0.34, uv_scale=0.6)
-        stone_md.add_box(x, y + h * 0.5 + 0.10, wall_z_front + 0.06, w + 0.26, 0.20, 0.24, uv_scale=0.6)
+    def add_world_box(md, x0, x1, y0, y1, z0, z1, uv_scale=0.38):
+        """Axis-aligned box with continuous world-space UVs so segmented brick courses align seamlessly."""
+        if x1 <= x0 + 1e-5 or y1 <= y0 + 1e-5 or z1 <= z0 + 1e-5:
+            return
+        s = uv_scale
+        faces = [
+            # +Z
+            ([(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)],
+             (0.0, 0.0, 1.0),
+             [(x0 * s, -y0 * s), (x1 * s, -y0 * s), (x1 * s, -y1 * s), (x0 * s, -y1 * s)]),
+            # -Z
+            ([(x1, y0, z0), (x0, y0, z0), (x0, y1, z0), (x1, y1, z0)],
+             (0.0, 0.0, -1.0),
+             [(-x1 * s, -y0 * s), (-x0 * s, -y0 * s), (-x0 * s, -y1 * s), (-x1 * s, -y1 * s)]),
+            # +X
+            ([(x1, y0, z1), (x1, y0, z0), (x1, y1, z0), (x1, y1, z1)],
+             (1.0, 0.0, 0.0),
+             [(-z1 * s, -y0 * s), (-z0 * s, -y0 * s), (-z0 * s, -y1 * s), (-z1 * s, -y1 * s)]),
+            # -X
+            ([(x0, y0, z0), (x0, y0, z1), (x0, y1, z1), (x0, y1, z0)],
+             (-1.0, 0.0, 0.0),
+             [(z0 * s, -y0 * s), (z1 * s, -y0 * s), (z1 * s, -y1 * s), (z0 * s, -y1 * s)]),
+            # +Y
+            ([(x0, y1, z1), (x1, y1, z1), (x1, y1, z0), (x0, y1, z0)],
+             (0.0, 1.0, 0.0),
+             [(x0 * s, z1 * s), (x1 * s, z1 * s), (x1 * s, z0 * s), (x0 * s, z0 * s)]),
+            # -Y
+            ([(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)],
+             (0.0, -1.0, 0.0),
+             [(x0 * s, -z0 * s), (x1 * s, -z0 * s), (x1 * s, -z1 * s), (x0 * s, -z1 * s)]),
+        ]
+        pos, nrm, uv, idx = [], [], [], []
+        for verts, n, uvs in faces:
+            base = len(pos)
+            for v, uvc in zip(verts, uvs):
+                pos.append(v)
+                nrm.append(n)
+                uv.append(uvc)
+            idx.extend([base, base + 1, base + 2, base, base + 2, base + 3])
+        md.add_raw(pos, nrm, uv, idx)
 
-    def make_building_bay(name, wall_mat, height=9.4, width=12.4, depth=6.2, has_shikumen=True, warm_slots=(1,)):
-        """Build a 3D shophouse/Shikumen bay with front facing +Z (front facade at z = +depth/2)."""
+    def _dedupe_sorted(vals, lo, hi):
+        clamped = sorted(max(lo, min(hi, v)) for v in vals)
+        out = []
+        for v in clamped:
+            if not out or v - out[-1] > 1e-4:
+                out.append(v)
+        return out
+
+    def add_segmented_wall_z(md, x_min, x_max, y_min, y_max, z0, z1, openings, uv_scale=0.38):
+        """Build a Z-facing masonry wall slab subdivided around rectangular openings (ox0, ox1, oy0, oy1)."""
+        xs = _dedupe_sorted([x_min, x_max] + [v for op in openings for v in (op[0], op[1])], x_min, x_max)
+        ys = _dedupe_sorted([y_min, y_max] + [v for op in openings for v in (op[2], op[3])], y_min, y_max)
+        for yi in range(len(ys) - 1):
+            ya, yb = ys[yi], ys[yi + 1]
+            ym = 0.5 * (ya + yb)
+            run_x0 = None
+            for xi in range(len(xs) - 1):
+                xa, xb = xs[xi], xs[xi + 1]
+                xm = 0.5 * (xa + xb)
+                in_opening = any(op[0] < xm < op[1] and op[2] < ym < op[3] for op in openings)
+                if not in_opening:
+                    if run_x0 is None:
+                        run_x0 = xa
+                else:
+                    if run_x0 is not None:
+                        add_world_box(md, run_x0, xa, ya, yb, z0, z1, uv_scale)
+                        run_x0 = None
+            if run_x0 is not None:
+                add_world_box(md, run_x0, xs[-1], ya, yb, z0, z1, uv_scale)
+
+    def add_segmented_wall_x(md, x0, x1, y_min, y_max, z_min, z_max, openings_zy, uv_scale=0.38):
+        """Build an X-facing masonry wall slab subdivided around rectangular openings (oz0, oz1, oy0, oy1)."""
+        zs = _dedupe_sorted([z_min, z_max] + [v for op in openings_zy for v in (op[0], op[1])], z_min, z_max)
+        ys = _dedupe_sorted([y_min, y_max] + [v for op in openings_zy for v in (op[2], op[3])], y_min, y_max)
+        for yi in range(len(ys) - 1):
+            ya, yb = ys[yi], ys[yi + 1]
+            ym = 0.5 * (ya + yb)
+            run_z0 = None
+            for zi in range(len(zs) - 1):
+                za, zb = zs[zi], zs[zi + 1]
+                zm = 0.5 * (za + zb)
+                in_opening = any(op[0] < zm < op[1] and op[2] < ym < op[3] for op in openings_zy)
+                if not in_opening:
+                    if run_z0 is None:
+                        run_z0 = za
+                else:
+                    if run_z0 is not None:
+                        add_world_box(md, x0, x1, ya, yb, run_z0, za, uv_scale)
+                        run_z0 = None
+            if run_z0 is not None:
+                add_world_box(md, x0, x1, ya, yb, run_z0, zs[-1], uv_scale)
+
+    def add_recessed_window_z(
+        wall_z_front, x, y, w, h, stone_md, wood_md, iron_md, glass_md, warm_md,
+        is_warm=False, has_shutters=True, has_balcony=False, has_keystone=True
+    ):
+        """Recessed window fitted inside a true masonry opening (glass set 0.22m behind facade)."""
+        glass_z = wall_z_front - 0.22
+        frame_z = wall_z_front - 0.17
+        # Deeply recessed glass pane
+        (warm_md if is_warm else glass_md).add_box(x, y, glass_z, w - 0.12, h - 0.12, 0.035)
+        # Slim outer timber casing inside reveal
+        ct = 0.062
+        cd = 0.14
+        wood_md.add_box(x - w * 0.5 + ct * 0.5, y, frame_z, ct, h, cd, uv_scale=1.1)
+        wood_md.add_box(x + w * 0.5 - ct * 0.5, y, frame_z, ct, h, cd, uv_scale=1.1)
+        wood_md.add_box(x, y + h * 0.5 - ct * 0.5, frame_z, w - ct * 2, ct, cd, uv_scale=1.1)
+        wood_md.add_box(x, y - h * 0.5 + ct * 0.5, frame_z, w - ct * 2, ct, cd, uv_scale=1.1)
+        # Slender mullions (center vertical + transom + lower cross bar)
+        wood_md.add_box(x, y, glass_z + 0.025, 0.036, h - ct * 2, 0.042, uv_scale=1.2)
+        wood_md.add_box(x, y + h * 0.16, glass_z + 0.025, w - ct * 2, 0.040, 0.045, uv_scale=1.2)
+        wood_md.add_box(x, y - h * 0.18, glass_z + 0.025, w - ct * 2, 0.032, 0.038, uv_scale=1.2)
+        # Chamfered/stepped granite sill with drip edge + slim reveal jamb trim
+        stone_md.add_box(x, y - h * 0.5 - 0.045, wall_z_front - 0.02, w + 0.22, 0.09, 0.34, uv_scale=0.55)
+        stone_md.add_box(x, y - h * 0.5 - 0.105, wall_z_front + 0.05, w + 0.14, 0.04, 0.14, uv_scale=0.55)
+        # Stepped stone lintel + subtle keystone
+        stone_md.add_box(x, y + h * 0.5 + 0.075, wall_z_front + 0.02, w + 0.22, 0.15, 0.22, uv_scale=0.55)
+        stone_md.add_box(x, y + h * 0.5 + 0.165, wall_z_front + 0.05, w + 0.30, 0.055, 0.26, uv_scale=0.55)
+        if has_keystone:
+            stone_md.add_box(x, y + h * 0.5 + 0.105, wall_z_front + 0.07, 0.22, 0.22, 0.14, uv_scale=0.6)
+        # Hinged wooden louver shutters (restrained thickness)
+        if has_shutters:
+            sw = 0.28
+            for sx in (-1, 1):
+                sh_x = x + sx * (w * 0.5 + sw * 0.5 + 0.03)
+                wood_md.add_box(sh_x, y, wall_z_front + 0.025, sw, h - 0.06, 0.032, uv_scale=1.2)
+                wood_md.add_box(sh_x, y + h * 0.36, wall_z_front + 0.042, sw - 0.05, 0.05, 0.016, uv_scale=1.2)
+                wood_md.add_box(sh_x, y - h * 0.36, wall_z_front + 0.042, sw - 0.05, 0.05, 0.016, uv_scale=1.2)
+        # Wrought-iron Juliet balcony guardrail (for commercial red-brick shophouse accent)
+        if has_balcony:
+            bh = 0.72
+            by = y - h * 0.5 + bh * 0.5 + 0.03
+            bz = wall_z_front + 0.14
+            bw = w + 0.18
+            iron_md.add_box(x, by + bh * 0.5, bz, bw, 0.036, 0.036)
+            iron_md.add_box(x, by - bh * 0.5, bz, bw, 0.032, 0.032)
+            for bx_off in (-bw * 0.48, -bw * 0.24, 0.0, bw * 0.24, bw * 0.48):
+                iron_md.add_box(x + bx_off, by, bz, 0.024, bh, 0.024)
+            for sx in (-1, 1):
+                iron_md.add_box(x + sx * bw * 0.48, by + bh * 0.5, wall_z_front + 0.07, 0.032, 0.032, 0.14)
+                iron_md.add_box(x + sx * bw * 0.48, by - bh * 0.5, wall_z_front + 0.07, 0.032, 0.032, 0.14)
+
+    def add_recessed_window_x(side, wall_x_outer, y, z, w_z, h, stone_md, wood_md, glass_md, warm_md, is_warm=False):
+        """Recessed window fitted inside an X-facing side-wall opening (side=+1 for +X, -1 for -X)."""
+        glass_x = wall_x_outer - side * 0.22
+        frame_x = wall_x_outer - side * 0.16
+        (warm_md if is_warm else glass_md).add_box(glass_x, y, z, 0.035, h - 0.12, w_z - 0.12)
+        ct = 0.06
+        cd = 0.14
+        wood_md.add_box(frame_x, y, z - w_z * 0.5 + ct * 0.5, cd, h, ct, uv_scale=1.1)
+        wood_md.add_box(frame_x, y, z + w_z * 0.5 - ct * 0.5, cd, h, ct, uv_scale=1.1)
+        wood_md.add_box(frame_x, y + h * 0.5 - ct * 0.5, z, cd, ct, w_z - ct * 2, uv_scale=1.1)
+        wood_md.add_box(frame_x, y - h * 0.5 + ct * 0.5, z, cd, ct, w_z - ct * 2, uv_scale=1.1)
+        wood_md.add_box(glass_x + side * 0.025, y, z, 0.04, h - ct * 2, 0.036, uv_scale=1.2)
+        wood_md.add_box(glass_x + side * 0.025, y + h * 0.14, z, 0.04, 0.038, w_z - ct * 2, uv_scale=1.2)
+        stone_md.add_box(wall_x_outer - side * 0.02, y - h * 0.5 - 0.045, z, 0.30, 0.09, w_z + 0.20, uv_scale=0.55)
+        stone_md.add_box(wall_x_outer + side * 0.02, y + h * 0.5 + 0.075, z, 0.22, 0.15, w_z + 0.22, uv_scale=0.55)
+
+    def make_building_bay(
+        name, wall_mat, height=9.4, width=12.4, depth=6.2,
+        has_shikumen=True, warm_slots=(1,), variant="grey"
+    ):
+        """Build a 3D shophouse/Shikumen bay with front facing +Z (front facade at z = +depth/2).
+        Front and side walls are truly subdivided around every window, shopfront, and doorway opening."""
         wall = MeshData()
         stone = MeshData()
         roof = MeshData()
@@ -284,67 +430,204 @@ def build_street_kit():
         glass = MeshData()
         warm = MeshData()
 
+        hw = width * 0.5
         zf = depth * 0.5
-        # Main masonry body (set slightly back from facade piers for depth)
-        wall.add_box(0, height * 0.5, -0.15, width, height, depth - 0.30, uv_scale=0.38)
-        # Granite plinth base on all 4 sides
-        stone.add_box(0, 0.55, 0, width + 0.08, 1.10, depth + 0.08, uv_scale=0.4)
-        # Stringcourse stone belts between floors
-        for fy in [3.45, 6.45, height - 0.18]:
-            if fy < height:
-                stone.add_box(0, fy, 0.04, width + 0.18, 0.22, depth + 0.22, uv_scale=0.45)
+        wall_t = 0.40
+        z_front_in = zf - wall_t  # 2.70m
 
-        # Ground floor: 3 bays (center Shikumen stone gate or shopfront, flanking shopfronts)
+        # 1) Collect all front-facade openings (ox0, ox1, oy0, oy1)
+        front_openings = []
+        ground_intervals = []
         for idx, bx in enumerate([-4.1, 0.0, 4.1]):
-            # Vertical masonry pilasters separating bays
-            wall.add_box(bx - 2.02, 1.72, zf - 0.04, 0.46, 3.45, 0.36, uv_scale=0.4)
-            if idx == 2:
-                wall.add_box(bx + 2.02, 1.72, zf - 0.04, 0.46, 3.45, 0.36, uv_scale=0.4)
             if has_shikumen and idx == 1:
-                # Classic Shanghai Shikumen carved granite gatehouse!
-                stone.add_box(bx - 1.18, 1.48, zf + 0.04, 0.34, 2.96, 0.42, uv_scale=0.5)
-                stone.add_box(bx + 1.18, 1.48, zf + 0.04, 0.34, 2.96, 0.42, uv_scale=0.5)
-                stone.add_box(bx, 3.04, zf + 0.08, 2.86, 0.34, 0.48, uv_scale=0.5)
-                # Baroque-Chinese curved pediment crown
-                ped = [(-1.28, 0.0), (1.28, 0.0), (1.05, 0.32), (0.48, 0.56), (0.0, 0.64), (-0.48, 0.56), (-1.05, 0.32)]
-                stone.add_extruded_poly(ped, -0.18, 0.22, cx=bx, cy=3.20, cz=zf + 0.08, uv_scale=0.5)
-                # Recessed heavy black-lacquered double doors + brass knockers
-                wood.add_box(bx - 0.50, 1.38, zf - 0.22, 0.96, 2.74, 0.12, uv_scale=0.8)
-                wood.add_box(bx + 0.50, 1.38, zf - 0.22, 0.96, 2.74, 0.12, uv_scale=0.8)
-                iron.add_cylinder(bx - 0.14, 1.36, zf - 0.14, 0.075, 0.075, 0.03, segs=14, rx=math.pi / 2)
-                iron.add_cylinder(bx + 0.14, 1.36, zf - 0.14, 0.075, 0.075, 0.03, segs=14, rx=math.pi / 2)
-                # Stone threshold step
-                stone.add_box(bx, 0.10, zf + 0.12, 2.55, 0.20, 0.56, uv_scale=0.5)
+                op = (bx - 1.06, bx + 1.06, 0.0, 2.86)
             else:
-                # Recessed 1930s Shanghai shopfront with wooden folding shutter boards
-                wood.add_box(bx, 1.42, zf - 0.20, 2.65, 2.65, 0.10, uv_scale=0.7)
-                # Upper transom glass
-                (warm if (idx == 0 and 0 in warm_slots) else glass).add_box(bx, 2.82, zf - 0.16, 2.60, 0.42, 0.06)
-                wood.add_box(bx, 2.60, zf - 0.08, 2.75, 0.12, 0.22)
-                for sx in (-1.34, 1.34):
-                    stone.add_box(bx + sx, 1.48, zf - 0.02, 0.22, 2.96, 0.30, uv_scale=0.5)
+                op = (bx - 1.32, bx + 1.32, 0.0, 2.98)
+            front_openings.append(op)
+            ground_intervals.append((op[0], op[1]))
 
-        # Upper floors recessed windows (front + side gables for 360-degree view!)
         floors = [4.90] + ([7.85] if height >= 9.0 else [])
+        win_w, win_h = 1.34, 1.84
+        for fy in floors:
+            for wx in (-4.1, -1.35, 1.35, 4.1):
+                front_openings.append((wx - win_w * 0.5, wx + win_w * 0.5, fy - win_h * 0.5, fy + win_h * 0.5))
+
+        # 2) Build truly segmented front masonry wall + side walls with recessed openings + light-tight core
+        add_segmented_wall_z(wall, -hw, hw, 0.0, height, z_front_in, zf, front_openings, uv_scale=0.38)
+        # Rear solid wall + interior dark backing strictly at z <= 2.32 (< 2.40 probe plane)
+        add_world_box(wall, -hw, hw, 0.0, height, -zf, -zf + wall_t, uv_scale=0.38)
+        add_world_box(wall, -hw + wall_t, hw - wall_t, 0.0, height, 2.12, 2.32, uv_scale=0.38)
+        add_world_box(wall, -hw + wall_t, hw - wall_t, height - 0.16, height, -zf + wall_t, 2.32, uv_scale=0.38)
+
+        # Left & right side walls with 2 recessed side-alley windows per upper floor
+        side_win_z = (-0.95, 1.05)
+        side_win_w, side_win_h = 1.12, 1.66
+        side_openings = [
+            (sz - side_win_w * 0.5, sz + side_win_w * 0.5, fy - side_win_h * 0.5, fy + side_win_h * 0.5)
+            for fy in floors for sz in side_win_z
+        ]
+        add_segmented_wall_x(wall, -hw, -hw + wall_t, 0.0, height, -zf + wall_t, z_front_in, side_openings, uv_scale=0.38)
+        add_segmented_wall_x(wall, hw - wall_t, hw, 0.0, height, -zf + wall_t, z_front_in, side_openings, uv_scale=0.38)
+        # Light-tight interior backing behind side windows
+        add_world_box(wall, -hw + 0.68, -hw + 0.84, 0.0, height, -zf + wall_t, 2.12, uv_scale=0.38)
+        add_world_box(wall, hw - 0.84, hw - 0.68, 0.0, height, -zf + wall_t, 2.12, uv_scale=0.38)
+
+        # 3) Granite plinth base: segmented on front solid piers ONLY (never blocking doorway/shopfront!)
+        plinth_h = 1.04
+        pier_xs = []
+        cur_x = -hw - 0.04
+        for gx0, gx1 in sorted(ground_intervals):
+            if gx0 > cur_x + 0.02:
+                pier_xs.append((cur_x, gx0))
+            cur_x = max(cur_x, gx1)
+        if hw + 0.04 > cur_x + 0.02:
+            pier_xs.append((cur_x, hw + 0.04))
+        for px0, px1 in pier_xs:
+            add_world_box(stone, px0, px1, 0.0, plinth_h, zf - 0.06, zf + 0.05, uv_scale=0.45)
+            add_world_box(stone, px0, px1, plinth_h, plinth_h + 0.05, zf - 0.04, zf + 0.075, uv_scale=0.5)
+        # Side & rear plinths (z <= z_front_in so front openings stay completely clear)
+        add_world_box(stone, -hw - 0.04, -hw + 0.04, 0.0, plinth_h, -zf - 0.04, z_front_in + 0.04, uv_scale=0.45)
+        add_world_box(stone, hw - 0.04, hw + 0.04, 0.0, plinth_h, -zf - 0.04, z_front_in + 0.04, uv_scale=0.45)
+        add_world_box(stone, -hw - 0.04, hw + 0.04, 0.0, plinth_h, -zf - 0.04, -zf + 0.04, uv_scale=0.45)
+
+        # 4) Stringcourse stone belts & stepped eaves cornice + corner pilasters
+        for fy in [3.45, 6.45]:
+            if fy < height - 0.6:
+                stone.add_box(0.0, fy, 0.02, width + 0.16, 0.16, depth + 0.18, uv_scale=0.45)
+                stone.add_box(0.0, fy + 0.095, 0.03, width + 0.22, 0.055, depth + 0.24, uv_scale=0.5)
+        # Upper stepped eaves cornice + fascia under roof overhang
+        stone.add_box(0.0, height - 0.22, 0.02, width + 0.20, 0.14, depth + 0.22, uv_scale=0.45)
+        stone.add_box(0.0, height - 0.09, 0.03, width + 0.34, 0.11, depth + 0.36, uv_scale=0.48)
+        # Corner vertical pilasters / quoins for clean street-row transitions
+        for side in (-1, 1):
+            px = side * (hw - 0.06)
+            if variant == "plaster":
+                for qy in range(0, int(height - 1.2)):
+                    qw = 0.34 if (qy % 2 == 0) else 0.24
+                    stone.add_box(side * (hw - qw * 0.5 + 0.03), 1.30 + qy * 0.72, zf + 0.015, qw, 0.34, 0.08, uv_scale=0.55)
+            else:
+                stone.add_box(px, height * 0.5, zf + 0.02, 0.24, height - 0.24, 0.12, uv_scale=0.48)
+                stone.add_box(side * (hw + 0.02), height * 0.5, zf - 0.10, 0.08, height - 0.24, 0.24, uv_scale=0.48)
+            # Side-alley rain downpipe (wrought iron) near rear corner
+            iron.add_cylinder(side * (hw + 0.06), height * 0.5, -zf + 0.55, 0.042, 0.042, height - 0.3, segs=8)
+            for cy_band in (2.2, 5.2, height - 1.2):
+                if cy_band < height - 0.4:
+                    iron.add_box(side * (hw + 0.04), cy_band, -zf + 0.55, 0.10, 0.06, 0.12)
+
+        # 5) Ground floor architectural trim inside true openings
+        for idx, bx in enumerate([-4.1, 0.0, 4.1]):
+            if has_shikumen and idx == 1:
+                # Classic Shanghai Shikumen carved granite gatehouse around [-1.06, +1.06] x [0, 2.86]
+                for sx in (-1, 1):
+                    jx = bx + sx * 1.18
+                    stone.add_box(jx, 1.48, zf + 0.03, 0.28, 2.96, 0.36, uv_scale=0.5)
+                    stone.add_box(jx, 0.28, zf + 0.07, 0.34, 0.56, 0.42, uv_scale=0.5)
+                    stone.add_box(jx, 2.82, zf + 0.06, 0.34, 0.18, 0.42, uv_scale=0.5)
+                stone.add_box(bx, 2.98, zf + 0.06, 2.74, 0.26, 0.42, uv_scale=0.5)
+                # Refined Baroque-Chinese curved pediment crown
+                ped = [(-1.24, 0.0), (1.24, 0.0), (1.02, 0.28), (0.46, 0.50), (0.0, 0.58), (-0.46, 0.50), (-1.02, 0.28)]
+                stone.add_extruded_poly(ped, -0.14, 0.18, cx=bx, cy=3.11, cz=zf + 0.06, uv_scale=0.5)
+                stone.add_box(bx, 3.28, zf + 0.17, 0.44, 0.26, 0.08, uv_scale=0.6)
+                # Deeply recessed black-lacquered double doors (z = zf - 0.25) + raised panel stiles + knockers
+                door_z = zf - 0.25
+                for sx in (-1, 1):
+                    dx = bx + sx * 0.50
+                    wood.add_box(dx, 1.32, door_z, 0.96, 2.34, 0.09, uv_scale=0.8)
+                    wood.add_box(dx, 1.88, door_z + 0.052, 0.72, 0.86, 0.024, uv_scale=0.9)
+                    wood.add_box(dx, 0.78, door_z + 0.052, 0.72, 0.76, 0.024, uv_scale=0.9)
+                wood.add_box(bx, 1.32, door_z + 0.055, 0.055, 2.34, 0.032, uv_scale=0.9)
+                iron.add_cylinder(bx - 0.14, 1.34, door_z + 0.075, 0.068, 0.068, 0.026, segs=12, rx=math.pi / 2)
+                iron.add_cylinder(bx + 0.14, 1.34, door_z + 0.075, 0.068, 0.068, 0.026, segs=12, rx=math.pi / 2)
+                # Recessed transom fanlight + wrought-iron grille bars (y in [2.49, 2.86])
+                wood.add_box(bx, 2.50, zf - 0.18, 2.12, 0.08, 0.18, uv_scale=0.9)
+                (warm if 1 in warm_slots else glass).add_box(bx, 2.68, zf - 0.23, 2.04, 0.32, 0.035)
+                for gx in (-0.72, -0.36, 0.0, 0.36, 0.72):
+                    iron.add_box(bx + gx, 2.68, zf - 0.16, 0.024, 0.34, 0.024)
+                # Low stepped granite threshold (y <= 0.15, well below y=0.55 doorway probe!)
+                stone.add_box(bx, 0.075, zf + 0.06, 2.32, 0.15, 0.56, uv_scale=0.5)
+            else:
+                # Recessed 1930s Shanghai commercial shopfront inside [bx-1.32, bx+1.32] x [0, 2.98]
+                shutter_z = zf - 0.24
+                wood.add_box(bx, 1.26, shutter_z, 2.60, 2.36, 0.08, uv_scale=0.75)
+                # Folding shutter vertical stiles + kickplate
+                for sx_off in (-0.96, -0.32, 0.32, 0.96):
+                    wood.add_box(bx + sx_off, 1.26, shutter_z + 0.048, 0.055, 2.32, 0.024, uv_scale=0.9)
+                wood.add_box(bx, 0.22, shutter_z + 0.05, 2.60, 0.28, 0.028, uv_scale=0.9)
+                # Recessed upper transom glass + mullions
+                wood.add_box(bx, 2.48, zf - 0.14, 2.64, 0.10, 0.22, uv_scale=0.85)
+                (warm if (idx == 0 and 0 in warm_slots) else glass).add_box(bx, 2.74, zf - 0.21, 2.56, 0.42, 0.035)
+                for mx in (-0.64, 0.0, 0.64):
+                    wood.add_box(bx + mx, 2.74, zf - 0.18, 0.036, 0.42, 0.045, uv_scale=1.1)
+                # Slim dressed granite side piers & shopfront lintel
+                for sx in (-1.38, 1.38):
+                    stone.add_box(bx + sx, 1.49, zf - 0.01, 0.16, 2.98, 0.24, uv_scale=0.5)
+                stone.add_box(bx, 3.05, zf + 0.02, 2.92, 0.14, 0.28, uv_scale=0.5)
+                stone.add_box(bx, 0.04, zf - 0.02, 2.68, 0.08, 0.44, uv_scale=0.5)
+
+        # 6) Upper-floor recessed windows (front + side elevations)
         for fi, fy in enumerate(floors):
             for wi, wx in enumerate([-4.1, -1.35, 1.35, 4.1]):
-                add_window(zf, wx, fy, 1.32, 1.82, stone, wood, glass, warm, is_warm=((fi * 4 + wi) in warm_slots))
-            # Side-wall windows (so looking down side alleys shows real architecture)
+                use_balcony = (variant == "red" and fi == 0 and wi in (1, 2))
+                use_shutters = not use_balcony
+                add_recessed_window_z(
+                    zf, wx, fy, win_w, win_h, stone, wood, iron, glass, warm,
+                    is_warm=((fi * 4 + wi) in warm_slots),
+                    has_shutters=use_shutters,
+                    has_balcony=use_balcony,
+                    has_keystone=(variant != "red" or wi in (1, 2)),
+                )
             for side in (-1, 1):
-                sw_x = side * (width * 0.5)
-                glass.add_box(sw_x + side * 0.02, fy, 0.0, 0.05, 1.65, 1.25)
-                stone.add_box(sw_x + side * 0.06, fy - 0.90, 0.0, 0.18, 0.14, 1.50, uv_scale=0.5)
-                stone.add_box(sw_x + side * 0.06, fy + 0.90, 0.0, 0.18, 0.18, 1.48, uv_scale=0.5)
+                for sz in side_win_z:
+                    add_recessed_window_x(side, side * hw, fy, sz, side_win_w, side_win_h, stone, wood, glass, warm, is_warm=False)
 
-        # Pitched Chinese grey-tile roof + stepped gable parapet walls
-        roof_h = 1.85
-        roof.add_box(0, height + roof_h * 0.46, zf * 0.5 + 0.06, width + 0.36, 0.18, depth * 0.58, rx=0.46, uv_scale=0.55)
-        roof.add_box(0, height + roof_h * 0.46, -zf * 0.5 - 0.06, width + 0.36, 0.18, depth * 0.58, rx=-0.46, uv_scale=0.55)
-        stone.add_box(0, height + roof_h - 0.02, 0, width + 0.40, 0.26, 0.32, uv_scale=0.5)  # ridge cap
-        # Left & right gable end triangles
-        gable = [(-depth * 0.5, 0.0), (depth * 0.5, 0.0), (0.0, roof_h)]
+        # 7) Overhanging pitched Chinese grey-tile roof + ridge finials + stepped Shanghai gable parapets
+        roof_h = 1.65 if variant == "plaster" else 1.92
+        slope_run = zf + 0.38
+        slope_len = math.hypot(slope_run, roof_h)
+        slope_ang = math.atan2(roof_h, slope_run)
+        roof_w = width + 0.44
+        for sz_sign in (1, -1):
+            roof.add_box(
+                0.0,
+                height + roof_h * 0.5,
+                sz_sign * slope_run * 0.5,
+                roof_w,
+                0.15,
+                slope_len,
+                rx=sz_sign * slope_ang,
+                uv_scale=0.55,
+            )
+            # Subtle eaves fascia board under overhang
+            wood.add_box(0.0, height - 0.04, sz_sign * (zf + 0.34), roof_w + 0.02, 0.14, 0.05, uv_scale=0.8)
+            # 3 low-poly standing-seam/tile ribs per slope for readable silhouette
+            for rx_rib in (-4.1, 0.0, 4.1):
+                roof.add_box(
+                    rx_rib,
+                    height + roof_h * 0.5 + 0.075,
+                    sz_sign * slope_run * 0.5,
+                    0.09,
+                    0.055,
+                    slope_len - 0.08,
+                    rx=sz_sign * slope_ang,
+                    uv_scale=0.6,
+                )
+        # Carved stone ridge beam + raised ridge-end finials
+        stone.add_box(0.0, height + roof_h + 0.03, 0.0, roof_w + 0.06, 0.22, 0.26, uv_scale=0.5)
         for side in (-1, 1):
-            wall.add_extruded_poly(gable, -0.18, 0.18, cx=side * (width * 0.5 - 0.04), cy=height, cz=0.0, ry=math.pi * 0.5, uv_scale=0.38)
+            stone.add_box(side * (hw + 0.12), height + roof_h + 0.18, 0.0, 0.24, 0.26, 0.30, uv_scale=0.55)
+
+        # Left & right stepped fire-wall gable parapets (Shikumen Matouqiang silhouette, 3 convex world-UV tiers)
+        g_half = zf + 0.12
+        for side in (-1, 1):
+            gx = side * (hw - 0.02)
+            add_world_box(wall, gx - 0.16, gx + 0.16, height, height + 0.52, -g_half, g_half, uv_scale=0.38)
+            add_world_box(wall, gx - 0.16, gx + 0.16, height + 0.52, height + roof_h * 0.64, -g_half * 0.62, g_half * 0.62, uv_scale=0.38)
+            add_world_box(wall, gx - 0.16, gx + 0.16, height + roof_h * 0.64, height + roof_h + 0.28, -g_half * 0.26, g_half * 0.26, uv_scale=0.38)
+            # Stone coping caps on the stepped gable shoulders and crown
+            stone.add_box(gx, height + roof_h + 0.31, 0.0, 0.42, 0.08, g_half * 0.56, uv_scale=0.5)
+            for sz_sign in (-1, 1):
+                stone.add_box(gx, height + roof_h * 0.64 + 0.04, sz_sign * g_half * 0.44, 0.40, 0.08, g_half * 0.40, uv_scale=0.5)
+                stone.add_box(gx, height + 0.55, sz_sign * g_half * 0.81, 0.40, 0.08, g_half * 0.42, uv_scale=0.5)
 
         m_idx = b.add_mesh(
             name,
@@ -355,55 +638,129 @@ def build_street_kit():
         )
         return b.add_node(name, mesh=m_idx, is_root=False)
 
-    n_grey = make_building_bay("ShikumenBay_Grey", m_gbrick, height=9.4, width=12.4, depth=6.2, has_shikumen=True, warm_slots=(1, 5))
-    n_red = make_building_bay("ShikumenBay_Red", m_rbrick, height=10.2, width=12.4, depth=6.2, has_shikumen=False, warm_slots=(0, 3))
-    n_plaster = make_building_bay("ShikumenBay_Plaster", m_plaster, height=8.2, width=12.4, depth=6.2, has_shikumen=True, warm_slots=(2,))
+    n_grey = make_building_bay("ShikumenBay_Grey", m_gbrick, height=9.4, width=12.4, depth=6.2, has_shikumen=True, warm_slots=(1, 5), variant="grey")
+    n_red = make_building_bay("ShikumenBay_Red", m_rbrick, height=10.2, width=12.4, depth=6.2, has_shikumen=False, warm_slots=(0, 3), variant="red")
+    n_plaster = make_building_bay("ShikumenBay_Plaster", m_plaster, height=8.2, width=12.4, depth=6.2, has_shikumen=True, warm_slots=(2,), variant="plaster")
 
-    # 90-degree Corner Building (detailed on BOTH +Z and +X facades)
-    c_wall, c_stone, c_roof, c_wood, c_glass, c_warm = MeshData(), MeshData(), MeshData(), MeshData(), MeshData(), MeshData()
+    # 90-degree Corner Building (detailed with true recessed openings on BOTH +Z and +X facades)
+    c_wall, c_stone, c_roof, c_wood, c_iron, c_glass, c_warm = (
+        MeshData(), MeshData(), MeshData(), MeshData(), MeshData(), MeshData(), MeshData()
+    )
     CH, CW = 10.6, 7.6
-    c_wall.add_box(0, CH * 0.5, 0, CW, CH, CW, uv_scale=0.38)
-    c_stone.add_box(0, 0.6, 0, CW + 0.14, 1.2, CW + 0.14, uv_scale=0.4)
-    for fy in [3.6, 6.8, CH - 0.2]:
-        c_stone.add_box(0, fy, 0, CW + 0.24, 0.24, CW + 0.24, uv_scale=0.45)
-    # Chamfered corner entrance column
-    c_stone.add_cylinder(CW * 0.48, CH * 0.5, CW * 0.48, 0.42, 0.42, CH, segs=12, uv_scale=0.5)
-    for fy in [5.1, 8.3]:
-        for offset in [-1.8, 1.6]:
-            add_window(CW * 0.5, offset, fy, 1.35, 1.85, c_stone, c_wood, c_glass, c_warm, is_warm=(fy < 6 and offset > 0))
-            # +X face windows
-            c_glass.add_box(CW * 0.5 + 0.02, fy, offset, 0.05, 1.75, 1.25)
-            c_stone.add_box(CW * 0.5 + 0.07, fy - 0.92, offset, 0.20, 0.14, 1.50, uv_scale=0.5)
-            c_stone.add_box(CW * 0.5 + 0.07, fy + 0.92, offset, 0.20, 0.18, 1.48, uv_scale=0.5)
-    c_roof.add_cylinder(0, CH + 1.15, 0, CW * 0.72, 0.4, 2.2, segs=4, ry=math.pi / 4, uv_scale=0.5)
-    m_corner = b.add_mesh("CornerBuilding", [(c_wall, m_rbrick), (c_stone, m_stone), (c_roof, m_roof), (c_wood, m_wood), (c_glass, m_glass), (c_warm, m_warm_win)])
+    ch = CW * 0.5
+    c_wt = 0.40
+    c_win_w, c_win_h = 1.32, 1.82
+    c_open_z = [
+        (-1.8 - 1.05, -1.8 + 1.05, 0.0, 2.90),
+        (1.6 - 1.05, 1.6 + 1.05, 0.0, 2.90),
+    ] + [(off - c_win_w * 0.5, off + c_win_w * 0.5, fy - c_win_h * 0.5, fy + c_win_h * 0.5)
+         for fy in (5.1, 8.3) for off in (-1.8, 1.6)]
+    c_open_x = [
+        (-1.8 - 1.05, -1.8 + 1.05, 0.0, 2.90),
+        (1.6 - 1.05, 1.6 + 1.05, 0.0, 2.90),
+    ] + [(off - c_win_w * 0.5, off + c_win_w * 0.5, fy - c_win_h * 0.5, fy + c_win_h * 0.5)
+         for fy in (5.1, 8.3) for off in (-1.8, 1.6)]
+    # Segmented +Z and +X outer walls + solid -Z/-X rear walls + interior core
+    add_segmented_wall_z(c_wall, -ch, ch, 0.0, CH, ch - c_wt, ch, c_open_z, uv_scale=0.38)
+    add_segmented_wall_x(c_wall, ch - c_wt, ch, 0.0, CH, -ch, ch - c_wt, c_open_x, uv_scale=0.38)
+    add_world_box(c_wall, -ch, ch - c_wt, 0.0, CH, -ch, -ch + c_wt, uv_scale=0.38)
+    add_world_box(c_wall, -ch, -ch + c_wt, 0.0, CH, -ch + c_wt, ch - c_wt, uv_scale=0.38)
+    add_world_box(c_wall, -ch + c_wt, ch - 0.68, 0.0, CH, -ch + c_wt, ch - 0.68, uv_scale=0.38)
+    # Segmented plinth on non-opening corner piers + rear
+    for seg0, seg1 in [(-ch - 0.05, -2.85), (-0.75, 0.55), (2.65, ch + 0.05)]:
+        add_world_box(c_stone, seg0, seg1, 0.0, 1.12, ch - 0.06, ch + 0.06, uv_scale=0.42)
+        add_world_box(c_stone, ch - 0.06, ch + 0.06, 0.0, 1.12, seg0, seg1, uv_scale=0.42)
+    add_world_box(c_stone, -ch - 0.05, ch + 0.05, 0.0, 1.12, -ch - 0.05, -ch + 0.05, uv_scale=0.42)
+    add_world_box(c_stone, -ch - 0.05, -ch + 0.05, 0.0, 1.12, -ch - 0.05, ch + 0.05, uv_scale=0.42)
+    for fy in [3.55, 6.75, CH - 0.22]:
+        c_stone.add_box(0.0, fy, 0.0, CW + 0.24, 0.20, CW + 0.24, uv_scale=0.45)
+    c_stone.add_box(0.0, CH - 0.06, 0.0, CW + 0.42, 0.14, CW + 0.42, uv_scale=0.48)
+    # Chamfered corner entrance column with capital & base
+    c_stone.add_cylinder(ch - 0.14, CH * 0.5, ch - 0.14, 0.40, 0.36, CH - 0.2, segs=12, uv_scale=0.5)
+    c_stone.add_cylinder(ch - 0.14, 0.55, ch - 0.14, 0.48, 0.44, 1.10, segs=12, uv_scale=0.5)
+    c_stone.add_cylinder(ch - 0.14, CH - 0.22, ch - 0.14, 0.44, 0.50, 0.34, segs=12, uv_scale=0.5)
+    # Ground-floor recessed shopfronts on +Z and +X
+    for off in (-1.8, 1.6):
+        c_wood.add_box(off, 1.24, ch - 0.24, 2.04, 2.34, 0.08, uv_scale=0.8)
+        c_glass.add_box(off, 2.66, ch - 0.20, 2.00, 0.38, 0.04)
+        c_stone.add_box(off, 2.98, ch + 0.02, 2.32, 0.16, 0.28, uv_scale=0.5)
+        c_wood.add_box(ch - 0.24, 1.24, off, 0.08, 2.34, 2.04, uv_scale=0.8)
+        c_glass.add_box(ch - 0.20, 2.66, off, 0.04, 0.38, 2.00)
+        c_stone.add_box(ch + 0.02, 2.98, off, 0.28, 0.16, 2.32, uv_scale=0.5)
+    for fy in (5.1, 8.3):
+        for off in (-1.8, 1.6):
+            add_recessed_window_z(
+                ch, off, fy, c_win_w, c_win_h, c_stone, c_wood, c_iron, c_glass, c_warm,
+                is_warm=(fy < 6.0 and off > 0.0), has_shutters=True, has_balcony=False, has_keystone=True
+            )
+            add_recessed_window_x(1, ch, fy, off, c_win_w, c_win_h, c_stone, c_wood, c_glass, c_warm, is_warm=False)
+    # Hipped pavilion roof + stone crown cap & finial
+    c_roof.add_cylinder(0.0, CH + 1.15, 0.0, CW * 0.74, 0.38, 2.25, segs=4, ry=math.pi / 4, uv_scale=0.5)
+    c_stone.add_box(0.0, CH + 2.30, 0.0, 0.85, 0.18, 0.85, uv_scale=0.55)
+    c_stone.add_cylinder(0.0, CH + 2.62, 0.0, 0.16, 0.05, 0.50, segs=8, uv_scale=0.6)
+    m_corner = b.add_mesh(
+        "CornerBuilding",
+        [(c_wall, m_rbrick), (c_stone, m_stone), (c_roof, m_roof), (c_wood, m_wood), (c_iron, m_iron), (c_glass, m_glass), (c_warm, m_warm_win)],
+    )
     n_corner = b.add_node("CornerBuilding", mesh=m_corner, is_root=False)
 
-    # Alley Archway Gate ("永安里" / rear entrance landmark)
+    # Alley Archway Gate ("永安里" / rear entrance landmark; exact clearance preserved)
     a_stone, a_roof, a_brick = MeshData(), MeshData(), MeshData()
     for sx in (-5.25, 5.25):
-        a_stone.add_box(sx, 0.45, 0, 0.88, 0.90, 0.92, uv_scale=0.5)
-        a_brick.add_box(sx, 2.85, 0, 0.68, 4.10, 0.72, uv_scale=0.45)
-        a_stone.add_box(sx, 5.05, 0, 0.86, 0.34, 0.88, uv_scale=0.5)
-    a_stone.add_box(0, 5.38, 0, 11.4, 0.68, 0.82, uv_scale=0.45)
-    a_brick.add_box(0, 6.02, 0, 4.6, 0.78, 0.68, uv_scale=0.45)
-    a_roof.add_box(0, 6.52, 0.22, 5.1, 0.16, 0.68, rx=0.42, uv_scale=0.6)
-    a_roof.add_box(0, 6.52, -0.22, 5.1, 0.16, 0.68, rx=-0.42, uv_scale=0.6)
+        a_stone.add_box(sx, 0.45, 0, 0.90, 0.90, 0.94, uv_scale=0.5)
+        a_stone.add_box(sx, 0.96, 0, 0.80, 0.12, 0.84, uv_scale=0.5)
+        a_brick.add_box(sx, 2.95, 0, 0.68, 3.88, 0.72, uv_scale=0.45)
+        a_stone.add_box(sx, 5.02, 0, 0.88, 0.30, 0.90, uv_scale=0.5)
+    a_stone.add_box(0, 5.38, 0, 11.4, 0.66, 0.82, uv_scale=0.45)
+    a_stone.add_box(0, 5.74, 0, 11.6, 0.10, 0.92, uv_scale=0.5)
+    a_brick.add_box(0, 6.08, 0, 4.6, 0.62, 0.66, uv_scale=0.45)
+    a_stone.add_box(0, 6.08, 0.35, 3.6, 0.44, 0.06, uv_scale=0.55)
+    a_roof.add_box(0, 6.56, 0.24, 5.2, 0.15, 0.74, rx=0.42, uv_scale=0.6)
+    a_roof.add_box(0, 6.56, -0.24, 5.2, 0.15, 0.74, rx=-0.42, uv_scale=0.6)
+    a_stone.add_box(0, 6.72, 0, 5.3, 0.16, 0.20, uv_scale=0.55)
     m_arch = b.add_mesh("Archway_Gate", [(a_stone, m_stone), (a_roof, m_roof), (a_brick, m_gbrick)])
     n_arch = b.add_node("Archway_Gate", mesh=m_arch, is_root=False)
 
     # Distant Bund/Nanjing-Road style Clock Tower Landmark (skyline silhouette depth)
     t_stone, t_brick, t_roof, t_warm = MeshData(), MeshData(), MeshData(), MeshData()
     t_stone.add_box(0, 7.5, 0, 11.0, 15.0, 8.0, uv_scale=0.3)
+    t_stone.add_box(0, 14.9, 0, 11.4, 0.45, 8.4, uv_scale=0.38)
     t_brick.add_box(0, 17.5, 0, 6.2, 6.5, 6.2, uv_scale=0.35)
-    t_stone.add_box(0, 21.0, 0, 6.7, 0.6, 6.7, uv_scale=0.4)
+    t_stone.add_box(0, 20.95, 0, 6.8, 0.56, 6.8, uv_scale=0.4)
     t_roof.add_cylinder(0, 23.6, 0, 3.1, 0.15, 4.8, segs=8, uv_scale=0.4)
-    # Illuminated clock face
-    t_warm.add_cylinder(0, 18.2, 3.16, 1.35, 1.35, 0.12, segs=24, rx=math.pi / 2)
+    # Illuminated clock face with stone bezel
+    t_stone.add_cylinder(0, 18.2, 3.10, 1.52, 1.52, 0.16, segs=24, rx=math.pi / 2, uv_scale=0.5)
+    t_warm.add_cylinder(0, 18.2, 3.18, 1.32, 1.32, 0.10, segs=24, rx=math.pi / 2)
     m_tower = b.add_mesh("Landmark_ClockTower", [(t_stone, m_stone), (t_brick, m_gbrick), (t_roof, m_roof), (t_warm, m_warm_win)])
     n_tower = b.add_node("Landmark_ClockTower", mesh=m_tower, is_root=False)
 
-    b.add_node("StreetKit_Root", children=[n_grey, n_red, n_plaster, n_corner, n_arch, n_tower], is_root=True)
+    # Reusable modular kit pieces for future Building() C# integration (not wired in C# yet):
+    # 1) FacadeBay_WindowModule: 4.0m (X) x 3.2m (Y) x 0.40m (Z), front +Z at z=+0.20, origin bottom-center
+    fm_wall, fm_stone, fm_wood, fm_iron, fm_glass, fm_warm = (
+        MeshData(), MeshData(), MeshData(), MeshData(), MeshData(), MeshData()
+    )
+    add_segmented_wall_z(fm_wall, -2.0, 2.0, 0.0, 3.2, -0.20, 0.20, [(-0.68, 0.68, 0.62, 2.48)], uv_scale=0.38)
+    add_recessed_window_z(0.20, 0.0, 1.55, 1.36, 1.86, fm_stone, fm_wood, fm_iron, fm_glass, fm_warm, is_warm=False, has_shutters=True, has_keystone=True)
+    fm_stone.add_box(0.0, 3.10, 0.04, 4.08, 0.18, 0.50, uv_scale=0.45)
+    m_facade_mod = b.add_mesh(
+        "FacadeBay_WindowModule",
+        [(fm_wall, m_gbrick), (fm_stone, m_stone), (fm_wood, m_wood), (fm_glass, m_glass)],
+    )
+    n_facade_mod = b.add_node("FacadeBay_WindowModule", mesh=m_facade_mod, is_root=False)
+
+    # 2) CornerPilaster_Module: 0.80m (X) x 9.6m (Y) x 0.80m (Z), origin bottom-center
+    cp_stone = MeshData()
+    cp_stone.add_box(0.0, 0.55, 0.0, 0.80, 1.10, 0.80, uv_scale=0.45)
+    cp_stone.add_box(0.0, 5.20, 0.0, 0.66, 8.20, 0.66, uv_scale=0.45)
+    cp_stone.add_box(0.0, 9.45, 0.0, 0.86, 0.30, 0.86, uv_scale=0.48)
+    m_corner_mod = b.add_mesh("CornerPilaster_Module", [(cp_stone, m_stone)])
+    n_corner_mod = b.add_node("CornerPilaster_Module", mesh=m_corner_mod, is_root=False)
+
+    b.add_node(
+        "StreetKit_Root",
+        children=[n_grey, n_red, n_plaster, n_corner, n_arch, n_tower, n_facade_mod, n_corner_mod],
+        is_root=True,
+    )
     return b.save(os.path.join(OUT, "environment", "street-kit.glb"))
 
 

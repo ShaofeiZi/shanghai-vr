@@ -440,11 +440,13 @@ namespace ShanghaiVR
             }
         }
 
+        private Camera _cachedCamera;
+
         private TimedVisual MakeSolid(string name, PrimitiveType type, Material material)
         {
             var t = CombatGeometry.Primitive(_root.transform, name + " effect", type, Vector3.zero, Vector3.one, material);
             t.gameObject.SetActive(false);
-            return new TimedVisual { Transform = t };
+            return new TimedVisual { Transform = t, Renderer = t.GetComponent<MeshRenderer>() };
         }
 
         private TimedVisual MakeCustom(string name, Mesh mesh, Material material)
@@ -469,10 +471,10 @@ namespace ShanghaiVR
             {
                 Quaternion q = Quaternion.Euler(0f, 0f, roll);
                 int k = verts.Count;
-                verts.Add(q * new Vector3(0f, 0f, -0.08f));
-                verts.Add(q * new Vector3(0.55f, 0f, 0.25f));
-                verts.Add(q * new Vector3(0f, 0f, 1.0f));
-                verts.Add(q * new Vector3(-0.55f, 0f, 0.25f));
+                verts.Add(q * new Vector3(0f, 0f, -0.05f));
+                verts.Add(q * new Vector3(0.34f, 0f, 0.22f));
+                verts.Add(q * new Vector3(0f, 0f, 0.85f));
+                verts.Add(q * new Vector3(-0.34f, 0f, 0.22f));
                 tris.AddRange(new[] { k, k + 1, k + 2, k, k + 2, k + 3, k + 2, k + 1, k, k + 3, k + 2, k });
             }
             var mesh = new Mesh { name = "Star muzzle flash" };
@@ -505,7 +507,8 @@ namespace ShanghaiVR
             TickPool(_flashes, dt, true);
             TickPool(_impacts, dt, true);
             TickPool(_craters, dt, false);
-            Camera cam = Camera.main;
+            if (_cachedCamera == null || !_cachedCamera.isActiveAndEnabled) _cachedCamera = Camera.main;
+            Camera cam = _cachedCamera;
             Vector3 camPos = cam != null ? cam.transform.position : Vector3.zero;
             bool hasCam = cam != null;
             TickPuffs(_puffs, dt, camPos, hasCam);
@@ -697,7 +700,10 @@ namespace ShanghaiVR
             sh.Transform.localScale = sh.BaseScale;
             sh.Velocity = right * (1.55f + jitter) + up * (1.25f + Mathf.Abs(jitter) * 0.8f) - forward * (0.28f - jitter * 0.4f);
             sh.AngularVelocity = new Vector3(540f + (_shellCursor % 4) * 110f, 380f, 720f);
-            sh.FloorY = Mathf.Max(0.015f, origin.y - 1.32f);
+            float floorY = Mathf.Max(0.015f, origin.y - 1.32f);
+            if (Physics.Raycast(sh.Transform.position, Vector3.down, out RaycastHit floorHit, 3.0f, ~(1 << 2), QueryTriggerInteraction.Ignore))
+                floorY = floorHit.point.y + 0.012f;
+            sh.FloorY = floorY;
             sh.Left = sh.Duration = 1.65f;
             sh.Transform.gameObject.SetActive(true);
         }
@@ -824,7 +830,7 @@ namespace ShanghaiVR
             {
                 bool head = kind == ImpactKind.Headshot;
                 var item = _impacts[_impactCursor++ % ImpactCapacity];
-                item.Transform.GetComponent<Renderer>().sharedMaterial = head ? _amber : _white;
+                if (item.Renderer != null) item.Renderer.sharedMaterial = head ? _amber : _white;
                 item.Transform.SetPositionAndRotation(point + normal * 0.012f, Quaternion.LookRotation(normal));
                 Show(item, head ? new Vector3(0.14f, 0.14f, 0.09f) : new Vector3(0.095f, 0.095f, 0.06f), head ? 0.12f : 0.08f);
 
@@ -853,7 +859,7 @@ namespace ShanghaiVR
                 else
                 {
                     var mark = _impacts[_impactCursor++ % ImpactCapacity];
-                    mark.Transform.GetComponent<Renderer>().sharedMaterial = _mark;
+                    if (mark.Renderer != null) mark.Renderer.sharedMaterial = _mark;
                     mark.Transform.SetPositionAndRotation(point + normal * 0.003f, Quaternion.LookRotation(normal));
                     Show(mark, new Vector3(0.036f, 0.036f, 0.004f), 3.4f);
                 }
@@ -871,7 +877,7 @@ namespace ShanghaiVR
 
             bool wood = kind == ImpactKind.Wood;
             var hitFlash = _impacts[_impactCursor++ % ImpactCapacity];
-            hitFlash.Transform.GetComponent<Renderer>().sharedMaterial = _white;
+            if (hitFlash.Renderer != null) hitFlash.Renderer.sharedMaterial = _white;
             hitFlash.Transform.SetPositionAndRotation(point + normal * 0.012f, Quaternion.LookRotation(normal));
             Show(hitFlash, new Vector3(0.085f, 0.085f, 0.05f), 0.075f);
 
@@ -900,7 +906,7 @@ namespace ShanghaiVR
             }
 
             var pock = _impacts[_impactCursor++ % ImpactCapacity];
-            pock.Transform.GetComponent<Renderer>().sharedMaterial = _mark;
+            if (pock.Renderer != null) pock.Renderer.sharedMaterial = _mark;
             pock.Transform.SetPositionAndRotation(point + normal * 0.003f, Quaternion.LookRotation(normal));
             Show(pock, new Vector3(0.036f, 0.036f, 0.004f), 3.4f);
         }
@@ -1019,12 +1025,121 @@ namespace ShanghaiVR
                     30f, 0f, 1.8f, true);
         }
 
+        private readonly System.Collections.Generic.List<Vector3> _warningBestChain = new System.Collections.Generic.List<Vector3>(32);
+        private readonly System.Collections.Generic.List<Vector3> _warningCurrentChain = new System.Collections.Generic.List<Vector3>(32);
+
+        private static void AppendWarningPoint(System.Collections.Generic.List<Vector3> chain, Vector3 pt, ref float chainLen)
+        {
+            if (chain.Count == 0)
+            {
+                chain.Add(pt);
+                return;
+            }
+            float segLen = Vector3.Distance(chain[chain.Count - 1], pt);
+            if (segLen > 1e-4f)
+            {
+                chain.Add(pt);
+                chainLen += segLen;
+            }
+        }
+
+        private void CommitWarningChain(ref float bestLen, ref float currentLen)
+        {
+            // Keep a single continuous outer arc: pick the longest valid arc (tie-breaking toward landing side).
+            if (_warningCurrentChain.Count >= 2 && currentLen >= bestLen && currentLen > 1e-4f)
+            {
+                _warningBestChain.Clear();
+                for (int i = 0; i < _warningCurrentChain.Count; i++)
+                    _warningBestChain.Add(_warningCurrentChain[i]);
+                bestLen = currentLen;
+            }
+            _warningCurrentChain.Clear();
+            currentLen = 0f;
+        }
+
         public void Warning(int index, Vector3[] path, int count, Vector3 landing, Vector3 normal, float radius)
         {
+            const float MinEyeDistance = 1.35f;
             var line = _warnings[index];
-            line.gameObject.SetActive(true);
-            line.positionCount = count;
-            for (int i = 0; i < count; i++) line.SetPosition(i, path[i]);
+            if (_cachedCamera == null || !_cachedCamera.isActiveAndEnabled) _cachedCamera = Camera.main;
+            Camera cam = _cachedCamera;
+            _warningBestChain.Clear();
+            _warningCurrentChain.Clear();
+            if (cam == null || count < 2)
+            {
+                for (int i = 0; i < count; i++) _warningBestChain.Add(path[i]);
+            }
+            else
+            {
+                Vector3 camPos = cam.transform.position;
+                float rSq = MinEyeDistance * MinEyeDistance;
+                float bestLen = 0f;
+                float currentLen = 0f;
+
+                for (int i = 0; i < count - 1; i++)
+                {
+                    Vector3 a = path[i];
+                    Vector3 b = path[i + 1];
+                    Vector3 d = b - a;
+                    float qa = Vector3.Dot(d, d);
+                    if (qa <= 1e-10f) continue;
+
+                    Vector3 m = a - camPos;
+                    float qb = 2f * Vector3.Dot(m, d);
+                    float qc = Vector3.Dot(m, m) - rSq;
+                    float disc = qb * qb - 4f * qa * qc;
+
+                    if (disc <= 0f)
+                    {
+                        // Entire segment lies outside (or tangent to) the near-eye safety sphere.
+                        AppendWarningPoint(_warningCurrentChain, a, ref currentLen);
+                        AppendWarningPoint(_warningCurrentChain, b, ref currentLen);
+                        continue;
+                    }
+
+                    float sqrtDisc = Mathf.Sqrt(disc);
+                    float inv2a = 0.5f / qa;
+                    float t0 = (-qb - sqrtDisc) * inv2a;
+                    float t1 = (-qb + sqrtDisc) * inv2a;
+
+                    // Open interval (t0, t1) is strictly inside the sphere; outside sub-intervals are [0, min(1, t0)] and [max(0, t1), 1].
+                    if (t1 <= 0f || t0 >= 1f)
+                    {
+                        // Intersection occurs outside [0, 1]; entire segment [0, 1] is outside the sphere.
+                        AppendWarningPoint(_warningCurrentChain, a, ref currentLen);
+                        AppendWarningPoint(_warningCurrentChain, b, ref currentLen);
+                    }
+                    else
+                    {
+                        if (t0 > 0f)
+                        {
+                            // Segment starts outside and enters the sphere at t0.
+                            AppendWarningPoint(_warningCurrentChain, a, ref currentLen);
+                            AppendWarningPoint(_warningCurrentChain, a + d * t0, ref currentLen);
+                        }
+                        // Never bridge across the interior interval (max(0,t0), min(1,t1)).
+                        CommitWarningChain(ref bestLen, ref currentLen);
+
+                        if (t1 < 1f)
+                        {
+                            // Segment exits the sphere at t1 and ends outside at b; start a new continuous chain.
+                            AppendWarningPoint(_warningCurrentChain, a + d * t1, ref currentLen);
+                            AppendWarningPoint(_warningCurrentChain, b, ref currentLen);
+                        }
+                    }
+                }
+                CommitWarningChain(ref bestLen, ref currentLen);
+            }
+            if (_warningBestChain.Count >= 2)
+            {
+                line.gameObject.SetActive(true);
+                line.positionCount = _warningBestChain.Count;
+                for (int i = 0; i < _warningBestChain.Count; i++) line.SetPosition(i, _warningBestChain[i]);
+            }
+            else
+            {
+                line.gameObject.SetActive(false);
+            }
             var ring = _landingRings[index];
             ring.gameObject.SetActive(true);
             Ring(ring, landing + normal * 0.025f, Quaternion.LookRotation(normal), radius);

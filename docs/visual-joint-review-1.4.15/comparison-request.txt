@@ -1,0 +1,21 @@
+独立阶段完成后，现在开始双方对照阶段。不得修改你已经完成的 gemini-independent.json/.md、gemini-four-images.json/.md 或 records.jsonl；保留独立意见。也不要修改源码、素材、工程文档，不启动 Unity 或构建。
+
+主线程在读取你的任何具体发现之前已冻结：
+/tmp/shanghai-independent-review-1.4.15/main-comparison-inputs.json
+/tmp/shanghai-independent-review-1.4.15/main-before-gemini.md
+/tmp/shanghai-independent-review-1.4.15/main-source-notes.json
+主线程独立打开84张原图，形成14组问题；不声称独立打开全部239张。bundle SHA256=c755339ab7a6bc7b667a85e55ff13d99cca482b2acb648b3a950bf502d24f4e4。
+
+请读取以上文件和你自己的独立结论，对 M01-M14 逐组对照，不能只回复“同意”。针对每组给出：
+main_id、main_original_verdict、gemini_original_verdict（引用你独立报告中的问题id/逐图记录）、comparison（agree/partial/disagree/needs_runtime）、共同可确认的最窄结论、保留的分歧和不确定性、受影响原图名称及id、建议最终优先级、验收方法。主线程的“补证项”不能变成已证实逻辑故障；单帧不能证实持续悬空、时序、追踪、PICO双目或真人好玩。
+
+同时逐项列出你独立发现但主线程14组未覆盖的问题，给出独立问题id、原图id/名称、可见证据、优先级和验收方法，方便主线程重新打开相应全尺寸原图核验。保留你的原意见；如你在对照时修订，明确写出原判定、修订判定和具体原因，不以“对方说了”作为证据。若使用源码佐证，请注明文件/行范围，和只是待定位的原因假设。
+
+输出到：
+/tmp/shanghai-independent-review-1.4.15/gemini-comparison.json
+/tmp/shanghai-independent-review-1.4.15/gemini-comparison.md
+JSON包含 paired_main_issues（必须恰好M01-M14，各一次）、gemini_only_issues、revisions、remaining_uncertainties。输出完成后停止，等主线程核验归档。本轮仅复核对照，不修复、不出包。
+
+另请核清两项报告问题：
+1. 你的独立总报告 user_examples_opened=0、user_examples=[]，但四图专报包含U1-U4四条完整记录与八个已打开图像路径。请解释导出字段不一致，并在新对照报告中提供四图专报与独立总报告的对应关系；不要覆盖修改原始独立报告。
+2. 你的13组问题中8组标为P0。请在对照报告中明确分级依据：P0指核心使用被阻断或已证实的致命故障；P1指明显影响关键操作/重要视觉体验；P2指美术品质或文案改进。截图不足以确证的运行时故障另列待复查。可以保留你的原P0判断，但须说明具体阻断证据；如改级，记录原级别与新级别理由。灰墙/天空取景本身不能证实场景卸载失败，单帧不能确证动画丢失、持续悬浮、Z-fighting或压制逻辑失败；同时，测试取景不免除明确可见的穿模、握持或遮挡缺陷。

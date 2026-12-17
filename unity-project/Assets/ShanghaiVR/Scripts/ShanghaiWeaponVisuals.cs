@@ -47,6 +47,16 @@ namespace ShanghaiVR
         private Transform _pistolHammer;
         private Transform _leftGrenade;
         private Transform _leftIdleHand;
+        private Camera _scopeCamera;
+        private Transform _scopePip;
+        // Head transform that carries the enlarged scope picture while the scope is open.
+        public Transform ScopeHead { get; set; }
+        private RenderTexture _scopeRT;
+        private MeshRenderer _scopeOcularRenderer;
+        private Material _scopeLiveMat;
+        private Material _scopeGlassMat;
+        private Transform _scopeOcular;
+        private Transform _scopeReticle;
         private bool _weaponsVisible;
         private bool _leftGrenadeVisible;
         private Vector3 _mountPosition;
@@ -56,6 +66,7 @@ namespace ShanghaiVR
         public Transform ActiveMuzzle => _weapons.TryGetValue(_equipment, out var w) ? w.Muzzle : null;
         public Transform LeftGrenadeTransform => _leftGrenade;
         public Transform LeftGrenadeRelease { get; private set; }
+        public Vector3 ScopeOcularPosition => _scopeOcular != null ? _scopeOcular.position : Vector3.zero;
 
         public ShanghaiWeaponVisuals(Transform parent, GameObject smg, Transform muzzle,
             GameObject camera, Transform lens, Transform leftParent = null, GameObject weaponsKit = null)
@@ -93,6 +104,7 @@ namespace ShanghaiVR
             var hand = smg ? smg.transform.Find("RightHand_GunPose") : null;
             if (hand)
             {
+                SetLayerRecursive(hand, 2);
                 foreach (var pair in _weapons)
                 {
                     if (pair.Key == EquipmentType.Camera || pair.Key == EquipmentType.Gun) continue;
@@ -100,8 +112,16 @@ namespace ShanghaiVR
                     grip.name = "Hua Chenglong - right hand";
                     grip.localRotation = Quaternion.Euler(0f, 180f, 0f);
                     grip.localPosition = RightHandGripOffset(pair.Key);
+                    SetLayerRecursive(grip, 2);
                 }
             }
+        }
+
+        private static void SetLayerRecursive(Transform root, int layer)
+        {
+            if (root == null) return;
+            foreach (var t in root.GetComponentsInChildren<Transform>(true))
+                t.gameObject.layer = layer;
         }
 
         private static Vector3 RightHandGripOffset(EquipmentType equipment)
@@ -179,6 +199,191 @@ namespace ShanghaiVR
                 collider.enabled = false;
             clone.SetActive(true); // The source kit may be an inactive template.
             return true;
+        }
+
+        private void AttachKar98kScope(Transform root)
+        {
+            var scope = NewRoot("ZF39 4x optical scope", root);
+            const float y = 0.095f;
+            Box(scope, "Scope rear claw mount", new Vector3(0f, 0.068f, 0.062f), new Vector3(0.014f, 0.042f, 0.018f), _bluedSteel);
+            Box(scope, "Scope front claw mount", new Vector3(0f, 0.068f, 0.176f), new Vector3(0.014f, 0.042f, 0.018f), _bluedSteel);
+            Ring(scope, "Scope rear ring", new Vector3(0f, y, 0.062f), 0.0155f, 0.0125f, 0.014f, _bluedSteel, 16);
+            Ring(scope, "Scope front ring", new Vector3(0f, y, 0.176f), 0.0155f, 0.0125f, 0.014f, _bluedSteel, 16);
+
+            Loft(scope, "ZF39 scope tube", new[]
+            {
+                new Vector3(0f, y, -0.024f),
+                new Vector3(0f, y, 0.022f),
+                new Vector3(0f, y, 0.044f),
+                new Vector3(0f, y, 0.195f),
+                new Vector3(0f, y, 0.228f),
+                new Vector3(0f, y, 0.278f)
+            }, new[]
+            {
+                new Vector2(0.0185f, 0.0185f),
+                new Vector2(0.0185f, 0.0185f),
+                new Vector2(0.0130f, 0.0130f),
+                new Vector2(0.0130f, 0.0130f),
+                new Vector2(0.0205f, 0.0205f),
+                new Vector2(0.0205f, 0.0205f)
+            }, _bluedSteel, 18);
+
+            Box(scope, "Elevation turret", new Vector3(0f, y + 0.018f, 0.118f), new Vector3(0.012f, 0.016f, 0.012f), _brass);
+            Box(scope, "Windage turret", new Vector3(0.017f, y, 0.118f), new Vector3(0.014f, 0.011f, 0.011f), _brass);
+
+            _scopeGlassMat = Material("ZF39 ocular lens", new Color(0.10f, 0.16f, 0.20f, 1f), 0.15f, 0.92f);
+            // Eyepiece hood ring frames the lens cleanly while the circular ocular disc & reticle sit strictly inside the 0.030m bezel bore.
+            Ring(scope, "Ocular eyepiece bezel", new Vector3(0f, y, -0.026f), 0.0190f, 0.0150f, 0.006f, _bluedSteel, 18);
+            // Circular disc facing -Z (toward the player's eye) so the live scope feed never spills outside the circular eyepiece bezel.
+            var ocularMesh = CreateCircularDiscMesh("ZF39 ocular lens disc", 0.5f, 28);
+            var ocular = MeshPart(scope, "Ocular lens", ocularMesh, _scopeGlassMat);
+            ocular.localPosition = new Vector3(0f, y, -0.0252f);
+            ocular.localRotation = Quaternion.identity;
+            ocular.localScale = new Vector3(0.0296f, 0.0296f, 1f);
+            _scopeOcular = ocular;
+            _scopeOcularRenderer = ocular.GetComponent<MeshRenderer>();
+            Box(scope, "Objective lens", new Vector3(0f, y, 0.2792f), new Vector3(0.032f, 0.032f, 0.002f), _scopeGlassMat);
+            _scopeReticle = NewRoot("ZF39 Reticle", scope);
+            _scopeReticle.localPosition = new Vector3(0f, y, -0.0260f);
+            Box(_scopeReticle, "Reticle vertical post", new Vector3(0f, -0.0055f, 0f), new Vector3(0.0014f, 0.012f, 0.0008f), _black);
+            Box(_scopeReticle, "Reticle horizontal bar", Vector3.zero, new Vector3(0.022f, 0.0011f, 0.0008f), _black);
+
+            _scopeRT = new RenderTexture(256, 256, 16)
+            {
+                name = "Kar98k_ScopeRT",
+                antiAliasing = 1,
+                useMipMap = false,
+                autoGenerateMips = false,
+            };
+            var unlit = CombatGeometry.ResolveShader(true);
+            _scopeLiveMat = new Material(unlit) { name = "ZF39 live scope feed" };
+            if (_scopeLiveMat.HasProperty("_BaseMap")) _scopeLiveMat.SetTexture("_BaseMap", _scopeRT);
+            if (_scopeLiveMat.HasProperty("_MainTex")) _scopeLiveMat.SetTexture("_MainTex", _scopeRT);
+            if (_scopeLiveMat.HasProperty("_BaseColor")) _scopeLiveMat.SetColor("_BaseColor", Color.white);
+            _materials.Add(_scopeLiveMat);
+
+            var camGo = new GameObject("ZF39 Scope Camera") { layer = 2 };
+            camGo.transform.SetParent(scope, false);
+            camGo.transform.localPosition = new Vector3(0f, y, 0.285f);
+            camGo.transform.localRotation = Quaternion.identity;
+            _scopeCamera = camGo.AddComponent<Camera>();
+            _scopeCamera.fieldOfView = 16f;
+            _scopeCamera.nearClipPlane = 0.05f;
+            _scopeCamera.farClipPlane = 160f;
+            _scopeCamera.cullingMask = ~(1 << 2);
+            _scopeCamera.targetTexture = _scopeRT;
+            _scopeCamera.stereoTargetEye = StereoTargetEyeMask.None;
+            _scopeCamera.depth = -10f;
+            _scopeCamera.allowHDR = false;
+            _scopeCamera.allowMSAA = false;
+            var scopeCameraData = camGo.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
+            scopeCameraData.allowXRRendering = false;
+            scopeCameraData.renderPostProcessing = false;
+            scopeCameraData.requiresDepthTexture = false;
+            scopeCameraData.requiresColorTexture = false;
+            scopeCameraData.antialiasing = UnityEngine.Rendering.Universal.AntialiasingMode.None;
+            _scopeCamera.enabled = false;
+
+            // The 6cm ocular covers only a few degrees at normal holding distance on a headset, which made the open
+            // scope look smaller than the naked eye. While the scope is open the same live feed is also shown on a
+            // disc carried in front of the eyes, where the 6.5-degree picture reads as a real magnified view.
+            _scopePip = new GameObject("ZF39 Scope Picture-in-Picture").transform;
+            var pipFrame = MeshPart(_scopePip, "Picture bezel", CreateCircularDiscMesh("ZF39 PIP bezel", 0.5f, 40), _black);
+            pipFrame.localPosition = new Vector3(0f, 0f, 0.0015f);
+            pipFrame.localScale = new Vector3(0.142f, 0.142f, 1f);
+            var pipPicture = MeshPart(_scopePip, "Picture", CreateCircularDiscMesh("ZF39 PIP picture", 0.5f, 40), _scopeLiveMat);
+            pipPicture.localScale = new Vector3(0.134f, 0.134f, 1f);
+            Box(_scopePip, "PIP reticle vertical", new Vector3(0f, 0f, -0.0015f), new Vector3(0.0012f, 0.134f, 0.0004f), _black);
+            Box(_scopePip, "PIP reticle horizontal", new Vector3(0f, 0f, -0.0015f), new Vector3(0.134f, 0.0012f, 0.0004f), _black);
+            foreach (var pipRenderer in _scopePip.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                pipRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                pipRenderer.receiveShadows = false;
+            }
+            _scopePip.gameObject.SetActive(false);
+        }
+
+        private static Mesh CreateCircularDiscMesh(string name, float radius, int segments)
+        {
+            var vertices = new Vector3[segments + 1];
+            var normals = new Vector3[segments + 1];
+            var uvs = new Vector2[segments + 1];
+            var triangles = new int[segments * 3];
+            vertices[0] = Vector3.zero;
+            normals[0] = Vector3.back;
+            uvs[0] = new Vector2(0.5f, 0.5f);
+            for (int i = 0; i < segments; i++)
+            {
+                float angle = i * Mathf.PI * 2f / segments;
+                float x = Mathf.Cos(angle) * radius;
+                float y = Mathf.Sin(angle) * radius;
+                vertices[i + 1] = new Vector3(x, y, 0f);
+                normals[i + 1] = Vector3.back;
+                uvs[i + 1] = new Vector2(0.5f + x / (2f * radius), 0.5f + y / (2f * radius));
+                int next = i + 1 < segments ? i + 2 : 1;
+                // Unity left-handed winding facing -Z (matches PrimitiveType.Quad):
+                // Cross(v[next] - v[0], v[i+1] - v[0]) = (0, 0, -sin(dTheta)) -> Vector3.back (-Z).
+                triangles[i * 3] = 0;
+                triangles[i * 3 + 1] = next;
+                triangles[i * 3 + 2] = i + 1;
+            }
+            var mesh = new Mesh { name = name };
+            mesh.SetVertices(vertices);
+            mesh.SetNormals(normals);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        public void SetScopeActive(bool active, bool ads = false)
+        {
+            bool enable = active && _weaponsVisible && _equipment == EquipmentType.Rifle && _scopeCamera != null;
+            if (_scopeCamera != null)
+            {
+                if (_scopeCamera.enabled != enable) _scopeCamera.enabled = enable;
+                float targetFov = enable && ads ? 6.5f : 16f;
+                if (!Mathf.Approximately(_scopeCamera.fieldOfView, targetFov))
+                    _scopeCamera.fieldOfView = targetFov;
+            }
+            if (_scopePip != null)
+            {
+                Transform head = ScopeHead;
+                bool showPicture = enable && ads && head != null;
+                if (_scopePip.gameObject.activeSelf != showPicture) _scopePip.gameObject.SetActive(showPicture);
+                if (showPicture)
+                {
+                    _scopePip.SetPositionAndRotation(head.position + head.forward * 0.28f, head.rotation);
+                }
+            }
+            if (_scopeOcular != null)
+            {
+                // Keep ocular display strictly confined within the 0.030m circular eyepiece bezel during ADS.
+                var targetScale = new Vector3(0.0296f, 0.0296f, 1f);
+                if (_scopeOcular.localScale != targetScale) _scopeOcular.localScale = targetScale;
+                var targetPos = new Vector3(0f, 0.095f, -0.0252f);
+                if (_scopeOcular.localPosition != targetPos) _scopeOcular.localPosition = targetPos;
+            }
+            if (_scopeReticle != null)
+            {
+                var reticlePos = new Vector3(0f, 0.095f, -0.0260f);
+                if (_scopeReticle.localPosition != reticlePos) _scopeReticle.localPosition = reticlePos;
+                if (_scopeReticle.localScale != Vector3.one) _scopeReticle.localScale = Vector3.one;
+            }
+            if (_scopeOcularRenderer != null)
+            {
+                var targetMat = enable && _scopeLiveMat != null ? _scopeLiveMat : _scopeGlassMat;
+                if (_scopeOcularRenderer.sharedMaterial != targetMat) _scopeOcularRenderer.sharedMaterial = targetMat;
+            }
+        }
+
+        public void AlignScopeCamera(Vector3 aimPoint)
+        {
+            if (_scopeCamera == null || !_scopeCamera.enabled) return;
+            Vector3 dir = aimPoint - _scopeCamera.transform.position;
+            if (dir.sqrMagnitude <= 0.0001f) return;
+            Vector3 up = _scopeCamera.transform.parent != null ? _scopeCamera.transform.parent.up : Vector3.up;
+            _scopeCamera.transform.rotation = Quaternion.LookRotation(dir.normalized, up);
         }
 
         private void Box(Transform root, string name, Vector3 position, Vector3 size, Material material,
@@ -622,7 +827,11 @@ namespace ShanghaiVR
         private void BuildRifle()
         {
             var p = Begin(EquipmentType.Rifle, "Mauser scoped bolt action rifle - 1.10m", new Vector3(0f, 0.045f, 0.77f));
-            if (TryCloneWeapon(p, "Rifle")) return;
+            if (TryCloneWeapon(p, "Rifle"))
+            {
+                AttachKar98kScope(p);
+                return;
+            }
             // Continuous walnut butt, wrist and fore-end: no intersecting rectangular stock blocks.
             Loft(p, "Sculpted oil-finished walnut stock", new[]
             {
@@ -999,6 +1208,8 @@ namespace ShanghaiVR
                     idleHand.localPosition = new Vector3(.025f, -.095f, .018f);
                 }
             }
+            SetLayerRecursive(_leftGrenade, 2);
+            SetLayerRecursive(_leftIdleHand, 2);
         }
 
         private void BuildRocket()
@@ -1219,6 +1430,7 @@ namespace ShanghaiVR
                 bool showIdle = visible && !_leftGrenadeVisible;
                 if (_leftIdleHand.gameObject.activeSelf != showIdle) _leftIdleHand.gameObject.SetActive(showIdle);
             }
+            if (!visible || equipment != EquipmentType.Rifle) SetScopeActive(false);
         }
 
         public void ApplyPose(Pose aim)
@@ -1273,6 +1485,9 @@ namespace ShanghaiVR
                 if (material != null) Object.Destroy(material);
             foreach (var mesh in _meshes)
                 if (mesh != null) Object.Destroy(mesh);
+            if (_scopeCamera != null) { _scopeCamera.enabled = false; _scopeCamera.targetTexture = null; }
+            if (_scopePip != null) { _scopePip.gameObject.SetActive(false); Object.Destroy(_scopePip.gameObject); _scopePip = null; }
+            if (_scopeRT != null) { _scopeRT.Release(); Object.Destroy(_scopeRT); _scopeRT = null; }
             if (_rounded) Object.Destroy(_rounded);
             _owned.Clear();
             _materials.Clear();
@@ -1282,11 +1497,28 @@ namespace ShanghaiVR
 
     internal static class CombatGeometry
     {
+        public static Shader ResolveShader(bool unlit)
+        {
+            var primary = Resources.Load<Material>(unlit ? "ShanghaiVR/RuntimeUrpUnlit" : "ShanghaiVR/RuntimeUrpLit")?.shader;
+            if (primary != null) return primary;
+            var found = Shader.Find(unlit ? "Universal Render Pipeline/Unlit" : "Universal Render Pipeline/Lit");
+            if (found != null) return found;
+            var alternate = Resources.Load<Material>(unlit ? "ShanghaiVR/RuntimeUrpLit" : "ShanghaiVR/RuntimeUrpUnlit")?.shader;
+            if (alternate != null) return alternate;
+            found = Shader.Find("Universal Render Pipeline/Lit");
+            if (found != null) return found;
+            found = Shader.Find("Standard");
+            if (found != null) return found;
+            var atmosphere = Resources.Load<Shader>("ShanghaiVR/WarAtmosphereUnlit");
+            if (atmosphere != null) return atmosphere;
+            var overlay = Resources.Load<Shader>("ShanghaiVR/StereoOverlayUnlit");
+            if (overlay != null) return overlay;
+            return Shader.Find("Sprites/Default");
+        }
+
         public static Material MakeMaterial(string name, Color color, bool luminous)
         {
-            var shader = Shader.Find(luminous ? "Universal Render Pipeline/Unlit" : "Universal Render Pipeline/Lit");
-            if (shader == null) shader = Shader.Find("Universal Render Pipeline/Lit");
-            if (shader == null) shader = Shader.Find("Standard");
+            var shader = ResolveShader(luminous);
             var material = new Material(shader) { name = name };
             if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", color);
             if (material.HasProperty("_Color")) material.SetColor("_Color", color);

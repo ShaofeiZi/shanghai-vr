@@ -1,0 +1,1450 @@
+{
+  "reviewer": "main assistant",
+  "formed_before_reading_gemini_findings": true,
+  "independent_originals_opened": 84,
+  "four_related_originals": [
+    {
+      "id": "S236",
+      "name": "03_officer_18m.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/officer-cue-evidence/03_officer_18m.png",
+      "sha256": "777f5adfd1c9d5290858ff90774fdb798a4ba8261acd1677da2b05832b172bfd",
+      "size": [
+        1280,
+        720
+      ]
+    },
+    {
+      "id": "S084",
+      "name": "r20-scope-on.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-scope-on.png",
+      "sha256": "fca4aa1963646355de0484a5aef8e00afd031e552a3fb9fc2563173a3991d824",
+      "size": [
+        1280,
+        720
+      ]
+    },
+    {
+      "id": "S065",
+      "name": "r20-blade-slash.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-blade-slash.png",
+      "sha256": "670e68e339552ce15d75cb8d6f1df0d0cbb8c2e7767e9aa024e07921324add05",
+      "size": [
+        1280,
+        720
+      ]
+    },
+    {
+      "id": "S126",
+      "name": "round20-building-shikumen-grey-closeup.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/round20-building-shikumen-grey-closeup.png",
+      "sha256": "112005117bb6e9bf4aeeffe9092d750313206a21778003b6664079da33bfe129",
+      "size": [
+        1280,
+        720
+      ]
+    }
+  ],
+  "source_files": [
+    {
+      "file": "/tmp/shanghai-independent-review-1.4.15/main-before-gemini.md",
+      "sha256": "ac5e8db50157933c55f1a5785d23e252c9573554103367ec0eaf2ec515f289b2"
+    },
+    {
+      "file": "/tmp/shanghai-independent-review-1.4.15/main-extra-images.json",
+      "sha256": "ab1c340232a3309c483f351e0faf3dd3c371e03943d1765c73e561784d86999e"
+    },
+    {
+      "file": "/tmp/shanghai-independent-review-1.4.15/main-second-sample.json",
+      "sha256": "09db5d075b35889329bc6d3c272931c4c6831387877a0237c79eed7a24fb9d1b"
+    },
+    {
+      "file": "/tmp/shanghai-independent-review-1.4.15/main-third-sample.json",
+      "sha256": "c2f4a27c61b02285624872f85737f89e0444990b327680fdbdb56ec562763fb2"
+    },
+    {
+      "file": "/tmp/shanghai-independent-review-1.4.15/main-route-sample.json",
+      "sha256": "99646e45f0569f8d1470bd95c7e0ccb3d4c5824dd34c2dbb0b50b8b3ed06b731"
+    },
+    {
+      "file": "/tmp/shanghai-independent-review-1.4.15/main-source-notes.json",
+      "sha256": "f688b3e4ed50406faa418475db911d390d86d78ad4c0cf6cc666aaf3f4fc8785"
+    },
+    {
+      "file": "/tmp/shanghai-independent-review-1.4.15/main-issues-before-comparison.json",
+      "sha256": "f1e60adaa36a7d507901b4f726456bfa3af949b20ab53abf69e05439761822b4"
+    }
+  ],
+  "additional_original_observations": [
+    {
+      "id": "S081",
+      "name": "r20-scope-aim-target.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-scope-aim-target.png",
+      "sha256": "e51f6c75c394c5c109be1b924ff8ae746713e569a45461f8605fe1447dcb2c3a",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-extra-images.json",
+      "observations": "The rectangular magnified view extends into the scene beside/in front of the scope tube. The scope housing does not contain the whole image surface.",
+      "finding": "SCOPE_SURFACE_OUTSIDE_LENS",
+      "full_pdf_page": 125
+    },
+    {
+      "id": "S082",
+      "name": "r20-scope-camera-zoom.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-scope-camera-zoom.png",
+      "sha256": "f39ea14754ccb31091a51bcb74656464a8fb1e936747efaf9495533843fdddbe",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-extra-images.json",
+      "observations": "Standalone scope-camera output contains a target and crosshair. This view cannot establish how the feed sits inside the ocular surface. The soldier has one raised foot in this frame; persistent floating cannot be inferred.",
+      "finding": "LIMITED_CAPTURE_SCOPE",
+      "full_pdf_page": 126
+    },
+    {
+      "id": "S064",
+      "name": "r20-blade-approach.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-blade-approach.png",
+      "sha256": "26c7298aa2b654ebbf20047fe317b99b3c1c5d79b0707c4447f772236f56ba72",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-extra-images.json",
+      "observations": "Sword handle is next to the right hand, but the hand is open and fingers do not wrap around it. Left palm is also open.",
+      "finding": "SWORD_GRIP",
+      "full_pdf_page": 159
+    },
+    {
+      "id": "S066",
+      "name": "r20-blade-windup.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-blade-windup.png",
+      "sha256": "69aca652ab5474a5eafb8dc1bc7ed3ce3cc397addaa9ad0a241e6019ee21a9ee",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-extra-images.json",
+      "observations": "Right hand remains open during the raised-sword pose, with handle laid across/behind the hand rather than a credible wrapped grip. Left-hand gesture is open; this alone is not necessarily wrong.",
+      "finding": "SWORD_GRIP",
+      "full_pdf_page": 160
+    },
+    {
+      "id": "S072",
+      "name": "r20-crouch-ground-standing.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-crouch-ground-standing.png",
+      "sha256": "8f3f8341525cc008e7b2225b664aa896e16b37f6dfc1c5443c887e718956b487",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-extra-images.json",
+      "observations": "A pale triangular patch is visible at the crotch/inner trouser region. Rifle hands are open around the weapon. Standing image alone does not prove ongoing foot-to-ground separation.",
+      "finding": "CHARACTER_MESH_OR_MATERIAL_PATCH",
+      "full_pdf_page": 166
+    },
+    {
+      "id": "S070",
+      "name": "r20-crouch-ground-crouching.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-crouch-ground-crouching.png",
+      "sha256": "bfb292323b303050553783ca208b03f7c2f8cc0089406ffe119578ed493155d5",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-extra-images.json",
+      "observations": "Crouched knees spread very far outward, trouser areas have large pale/gray triangular surfaces, and calf/boot posture is distorted. This is a visible pose defect; whether caused by skinning, material or procedural bones requires source/runtime work.",
+      "finding": "CROUCH_DEFORMATION",
+      "full_pdf_page": 164
+    },
+    {
+      "id": "S071",
+      "name": "r20-crouch-ground-restored.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-crouch-ground-restored.png",
+      "sha256": "b5e6e3536914d7e1eb75d8a5a599c1266a1278fe54a48494dfae9d6e5c9bfbfd",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-extra-images.json",
+      "observations": "Recovered stance retains a pale seam on the inner knee/trouser region. One leg is raised in the moving pose, which does not establish continuous floating.",
+      "finding": "CHARACTER_MESH_OR_MATERIAL_PATCH",
+      "full_pdf_page": 165
+    },
+    {
+      "id": "S069",
+      "name": "r20-crouch-deck-standing.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-crouch-deck-standing.png",
+      "sha256": "6e7b64381f93918ab5c615cad7ddc2c042d309947091815c7752b9910875c769",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-extra-images.json",
+      "observations": "Pale inner-trouser triangle is visible on the standing character on the platform. Static boot contacts do not establish dynamic grounding quality.",
+      "finding": "CHARACTER_MESH_OR_MATERIAL_PATCH",
+      "full_pdf_page": 163
+    },
+    {
+      "id": "S067",
+      "name": "r20-crouch-deck-crouching.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-crouch-deck-crouching.png",
+      "sha256": "1f6f0c59c8478942e1efd89fdbab322d90a3cbe38e522172705b65bbf1e5ac03",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-extra-images.json",
+      "observations": "Platform crouch repeats the excessive outward knee spread and pale polygonal trouser regions. This is not confined to the ground fixture.",
+      "finding": "CROUCH_DEFORMATION",
+      "full_pdf_page": 161
+    },
+    {
+      "id": "S068",
+      "name": "r20-crouch-deck-restored.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-crouch-deck-restored.png",
+      "sha256": "38036d244d8d13cd8bf2815c4ec2a55b6394f6addd4af10472dc600929e1ee06",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-extra-images.json",
+      "observations": "Recovered platform stance again shows the pale crotch triangle; the defect is visible outside the crouched frame.",
+      "finding": "CHARACTER_MESH_OR_MATERIAL_PATCH",
+      "full_pdf_page": 162
+    },
+    {
+      "id": "S225",
+      "name": "weapon-Pistol.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/weapon-Pistol.png",
+      "sha256": "6ff79e5eb9c7720e21e5a37ae88a153915fd02c287f07590e85f5307ee16a9db",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-extra-images.json",
+      "observations": "Right-hand pistol contact is visible, ammo card is separate and legible in this frame. The metal is highly reflective. The left open hand is independent of the held pistol and is not itself a grip defect.",
+      "finding": "NO_ADDITIONAL_CONFIRMED_DEFECT_IN_VISIBLE_GRIP",
+      "full_pdf_page": 153
+    },
+    {
+      "id": "S226",
+      "name": "weapon-Rifle.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/weapon-Rifle.png",
+      "sha256": "0e49f5c19f07a46c9c6f7158b2b43543e01b18b7523fb8e66ef574cbeb608032",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-extra-images.json",
+      "observations": "Inactive ocular is round and contained in the scope tube, unlike the active-ADS rectangular surface. Right-hand grip and separated ammo card are visible.",
+      "finding": "SUPPORTS_SCOPE_OFF_ON_DIFFERENCE",
+      "full_pdf_page": 154
+    },
+    {
+      "id": "S222",
+      "name": "weapon-Gun.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/weapon-Gun.png",
+      "sha256": "c1a773995696f1111c479489b5c01048e267e497990a9dbb853c81a6d280b4ae",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-extra-images.json",
+      "observations": "Thompson receiver has very flat, block-like faces and simplified surface detail. Right-hand contact is visible; no sword-style detached grip is established by this frame.",
+      "finding": "SIMPLIFIED_WEAPON_ART",
+      "full_pdf_page": 151
+    },
+    {
+      "id": "S224",
+      "name": "weapon-MachineGun.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/weapon-MachineGun.png",
+      "sha256": "a5e2031eda6ef6ad6bfcea2ab3da28b3c9ef659af88fb6be0e46cb1c4312b9a0",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-extra-images.json",
+      "observations": "Top magazine and receiver show simplified geometry; right-hand grip and ammo plate are visible. This is an art-quality observation, not proof the weapon mechanics fail.",
+      "finding": "SIMPLIFIED_WEAPON_ART",
+      "full_pdf_page": 152
+    },
+    {
+      "id": "S227",
+      "name": "weapon-Rocket.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/weapon-Rocket.png",
+      "sha256": "e89041d0030243da49e9c9c4eefa502e7709667524966b692acbde6780659314",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-extra-images.json",
+      "observations": "Long tube and lower wooden handle are held near the camera, with visible right-hand contact and separated ammo card. No additional definite geometry failure established.",
+      "finding": "NO_ADDITIONAL_CONFIRMED_DEFECT_IN_VISIBLE_GRIP",
+      "full_pdf_page": 155
+    },
+    {
+      "id": "S220",
+      "name": "weapon-Camera.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/weapon-Camera.png",
+      "sha256": "4ee688b22cd6905f105fa8ba0499f5735c0f7f70053b5cb65d8766dec671da80",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-extra-images.json",
+      "observations": "Camera rear consists of a dark rectangular panel and simplified body. That panel alone does not prove a broken live feed; camera operation is not established by a static equipped-state screenshot.",
+      "finding": "CAMERA_ART_AND_CAPTURE_LIMIT",
+      "full_pdf_page": 149
+    },
+    {
+      "id": "S221",
+      "name": "weapon-Grenade.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/weapon-Grenade.png",
+      "sha256": "b07c9ddc2a776f7ed8976f487fbaa161a351e548013ff01c2850ef3d7956b485",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-extra-images.json",
+      "observations": "Stick grenade, right-hand contact and trajectory arc are visible. Left open hand is not holding this grenade. Actual throwing/tracking behavior requires runtime verification.",
+      "finding": "NO_ADDITIONAL_CONFIRMED_DEFECT_IN_VISIBLE_GRIP",
+      "full_pdf_page": 150
+    },
+    {
+      "id": "S223",
+      "name": "weapon-HeavyGun.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/weapon-HeavyGun.png",
+      "sha256": "0f958f6e268f74aac0834df467d5a26cf39faedea5ae11577516ed6346e20fc9",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-extra-images.json",
+      "observations": "Mounted gun has two handles; right hand is on one, left hand is free and open. Need control-design context before calling the free left hand a defect. Ammo card and hand card are separated in this image.",
+      "finding": "CONTROL_DESIGN_CONTEXT_REQUIRED",
+      "full_pdf_page": 17
+    },
+    {
+      "id": "S093",
+      "name": "r20-vehicle-car-before.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-vehicle-car-before.png",
+      "sha256": "9bba793de94e6b5f3561fcd65b1d4c7862b0c2b91490b1c44c91a1c45523a986",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-extra-images.json",
+      "observations": "Car has very simplified solid-looking windows, smooth feature-poor body and flat wheel faces. It does not meet a realistic near-view art target.",
+      "finding": "CAR_ART_QUALITY",
+      "full_pdf_page": 178
+    },
+    {
+      "id": "S092",
+      "name": "r20-vehicle-car-after.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-vehicle-car-after.png",
+      "sha256": "5adae9fc5f98627421e9f5e719c540b3f170dd0887ed2d231f9c846f042c2485",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-extra-images.json",
+      "observations": "Foreground car is absent compared with the before image; this static pair supports disappearance in this capture, not an independently verified explosion sequence. Nearby enemies retain awkward open-hand poses.",
+      "finding": "CAPTURE_LIMIT_AND_CHARACTER_POSE",
+      "full_pdf_page": 177
+    },
+    {
+      "id": "S097",
+      "name": "r20-vehicle-truck-before.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-vehicle-truck-before.png",
+      "sha256": "6389fa1b172f2f11cc027dcdc254a1c632b5870f8539e6bb45ea64535891b36c",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-extra-images.json",
+      "observations": "Truck has richer tyre, canopy and body material detail than the car. A bright sky-like strip is visible behind building/ground boundaries at the back of this elevated test view; normal player-view visibility needs checking.",
+      "finding": "SCENE_BOUNDARY_NEEDS_NORMAL_POV_CHECK",
+      "full_pdf_page": 182
+    },
+    {
+      "id": "S096",
+      "name": "r20-vehicle-truck-after.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-vehicle-truck-after.png",
+      "sha256": "1ac66ab539e90e3dcc9c29a3681c8e44e2b532cbf7a6143f1fab6e319ab4b20a",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-extra-images.json",
+      "observations": "Truck is absent and the bright boundary strip remains visible in the back of the scene. Need normal player POV and geometry evidence before classifying a runtime scene leak.",
+      "finding": "SCENE_BOUNDARY_NEEDS_NORMAL_POV_CHECK",
+      "full_pdf_page": 181
+    },
+    {
+      "id": "S132",
+      "name": "round20-hud-merged-normal.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/round20-hud-merged-normal.png",
+      "sha256": "d2e41079aeaeab5c21d06b4ba54bc277f8a75b49677c40a1143eea0e08238ffc",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-extra-images.json",
+      "observations": "Health/ammo card is legible. The gun overlaps part of the left story-card text in this raised/angled view, so story readability should be checked separately from ammo-card bounds.",
+      "finding": "STORY_CARD_WEAPON_OVERLAP",
+      "full_pdf_page": 214
+    },
+    {
+      "id": "S134",
+      "name": "round20-hud-merged-rifle.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/round20-hud-merged-rifle.png",
+      "sha256": "1873d39f8fac025366f67a1d351a18c60b7ed5d987fe4cb06b0f034a0ecefb2c",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-extra-images.json",
+      "observations": "Rifle inactive scope and combined card are visible with no story panel in this frame. This does not cover the story-panel overlap observed in pistol frames.",
+      "finding": "LIMITED_CAPTURE_SCOPE",
+      "full_pdf_page": 216
+    },
+    {
+      "id": "S131",
+      "name": "round20-hud-merged-low-health.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/round20-hud-merged-low-health.png",
+      "sha256": "d5fa92ee92fac672397b9a214c2cc460e34d0c063045dd65222cc5fd500da953",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-extra-images.json",
+      "observations": "Low-health card turns red and remains legible. Gun again overlaps part of story text. Red edge bars are a damage cue, not automatically a rendering defect.",
+      "finding": "STORY_CARD_WEAPON_OVERLAP",
+      "full_pdf_page": 213
+    },
+    {
+      "id": "S130",
+      "name": "round20-hud-merged-empty-ammo.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/round20-hud-merged-empty-ammo.png",
+      "sha256": "f0d9c7bda1ce42ca0ae5b9237c4dc791042f594b47a80826bf563b5a03ba0801",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-extra-images.json",
+      "observations": "Zero-ammo warning and reload instruction are visible, and the story panel is absent in this capture. No new confirmed card-layout defect.",
+      "finding": "NO_ADDITIONAL_CONFIRMED_DEFECT_IN_VISIBLE_CARD",
+      "full_pdf_page": 212
+    },
+    {
+      "id": "S075",
+      "name": "r20-hostage-before.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-hostage-before.png",
+      "sha256": "58adfb457af24ccb686ba51547850c5bac31c8fac1c18b247d27065bb1e4de0f",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-extra-images.json",
+      "observations": "Raised-hand hostage figure is small at this distance; captor/hostage spatial relation needs a close view. Player gun overlaps part of the left story panel.",
+      "finding": "STORY_CARD_WEAPON_OVERLAP_AND_CAPTURE_LIMIT",
+      "full_pdf_page": 169
+    },
+    {
+      "id": "S076",
+      "name": "r20-hostage-shot-lost.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-hostage-shot-lost.png",
+      "sha256": "c42e6bf76bd19506c4a0b09138702f37c1783a8ba2c71c590b0366f59a2f932a",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-extra-images.json",
+      "observations": "Failure panel states hostage death and shows retry/return instructions. Visible text is readable; this still image cannot independently prove the full shot-to-failure trigger.",
+      "finding": "NO_ADDITIONAL_CONFIRMED_DEFECT_IN_VISIBLE_PANEL",
+      "full_pdf_page": 170
+    },
+    {
+      "id": "S077",
+      "name": "r20-moto-seq-1-riding.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-moto-seq-1-riding.png",
+      "sha256": "99ca844c871b1f28629906dce4c0a413876e94da935273e3aadce66432614588",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-second-sample.json",
+      "observations": "Motorbike and rider are partly hidden by a foreground crate. Rifle/rider pose is stiff and vehicle has very simplified flat surfaces. Occlusion alone does not prove overlap here.",
+      "finding": "MOTORBIKE_ART_AND_POSE",
+      "full_pdf_page": 171
+    },
+    {
+      "id": "S078",
+      "name": "r20-moto-seq-2-rider-dead.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-moto-seq-2-rider-dead.png",
+      "sha256": "428e33055f8f02ef07aaa616a59d35b675dcb3bbd616c42a2b497f665deb0e7a",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-second-sample.json",
+      "observations": "The crate occupies the central motorbike/sidecar volume, visibly overlapping the vehicle geometry. A rider is still visible behind the crate; a filename is not proof of completed death animation.",
+      "finding": "MOTORBIKE_CRATE_INTERSECTION",
+      "full_pdf_page": 172
+    },
+    {
+      "id": "S079",
+      "name": "r20-moto-seq-3-others.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-moto-seq-3-others.png",
+      "sha256": "cf82f7d662fe6233b7ca67f465220a69efadb893bcbf2a43608d8bca5225dd02",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-second-sample.json",
+      "observations": "Bike remains around the crate; crate and sidecar/body overlap visibly. Right-side swordsman's hand remains open under the held sword. Three stills do not independently establish deceleration and final stopping time.",
+      "finding": "MOTORBIKE_CRATE_INTERSECTION_AND_SWORD_GRIP",
+      "full_pdf_page": 173
+    },
+    {
+      "id": "S095",
+      "name": "r20-vehicle-motorbike-before.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-vehicle-motorbike-before.png",
+      "sha256": "1c690051bb3d06f0ea76a839e0c4fa6c15b059a1f8e43c9e758efc4186f076e3",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-second-sample.json",
+      "observations": "Bike has flat simplified sidecar, lamp and wheel surfaces. No rider in this fixture. Vehicle placement and eventual destruction dynamics cannot be established from this still.",
+      "finding": "MOTORBIKE_ART_QUALITY",
+      "full_pdf_page": 180
+    },
+    {
+      "id": "S094",
+      "name": "r20-vehicle-motorbike-after.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-vehicle-motorbike-after.png",
+      "sha256": "6c94932e4a9404ff8615afc322b659c2e1f59896062968f208b43ddf999fc0c4",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-second-sample.json",
+      "observations": "Bike is absent relative to before frame; no explosion/death sequence is visible. Do not infer successful or broken destruction mechanics from this pair alone.",
+      "finding": "DESTRUCTION_CAPTURE_LIMIT",
+      "full_pdf_page": 179
+    },
+    {
+      "id": "S063",
+      "name": "r20-armored-car-death.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-armored-car-death.png",
+      "sha256": "0558d602636334125fa6743bcbdf3ef431066b023a934432d9f93d248da294a7",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-second-sample.json",
+      "observations": "Armored vehicle is visible with intact silhouette and substantially more modeled tyre/body detail than the car. Death-state appearance needs stage/time context before classifying absence of damage as a defect.",
+      "finding": "DEATH_STATE_RUNTIME_CONTEXT_REQUIRED",
+      "full_pdf_page": 158
+    },
+    {
+      "id": "S085",
+      "name": "r20-tank-death.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-tank-death.png",
+      "sha256": "7506faaba4c882bf99c90abef35f12a300168ce1b85e6654d2bcc90f91ce1a92",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-second-sample.json",
+      "observations": "Tank is visible with intact silhouette; tracks and turret are modeled. A single death-named frame does not establish a broken death effect.",
+      "finding": "DEATH_STATE_RUNTIME_CONTEXT_REQUIRED",
+      "full_pdf_page": 174
+    },
+    {
+      "id": "S089",
+      "name": "r20-v09-grenade-warning-near-eye.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-v09-grenade-warning-near-eye.png",
+      "sha256": "496cedea29f29dcd1e36cb88c6d4de818bf73b16c5c0fe7f3a8219ee79128ce1",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-second-sample.json",
+      "observations": "An almost full-height bright red wedge/strip is visible near the center-left of the player view. It interferes with sight picture in this captured near-eye case. Duration and normal headset behavior require runtime verification.",
+      "finding": "NEAR_EYE_WARNING_STRIP",
+      "full_pdf_page": 128
+    },
+    {
+      "id": "S041",
+      "name": "left-grenade-held-right-pistol.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/left-grenade-held-right-pistol.png",
+      "sha256": "a13cca2d5c947374584d8fd20db866c0e86508f3a8b13a258cbbf312e9bb8929",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-second-sample.json",
+      "observations": "Left grenade and right pistol are both visible, with a bright orange trajectory. Hands/weapons are close together and overlap in the projection; this does not alone prove a wrong grip anchor or tracking collision.",
+      "finding": "DUAL_HAND_RUNTIME_CONTEXT_REQUIRED",
+      "full_pdf_page": 124
+    },
+    {
+      "id": "S040",
+      "name": "left-grenade-arc.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/left-grenade-arc.png",
+      "sha256": "1ad8a6276efaaf1e9a63f6aad9112b5c05b42026bd861749c96400c278924c8d",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-second-sample.json",
+      "observations": "Grenade arc and separate held weapons visible. Left grenade handle has hand contact. This still does not establish throwing/tracking or arc collision correctness.",
+      "finding": "THROW_CAPTURE_LIMIT",
+      "full_pdf_page": 123
+    },
+    {
+      "id": "S073",
+      "name": "r20-deck-position-a.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-deck-position-a.png",
+      "sha256": "d88f1a60ab923b9f87a828509ab153e3d11db26996c03a5fb9272a63aa3f1943",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-second-sample.json",
+      "observations": "One soldier stands on the platform. Pale crotch/inner-trouser patch remains visible; boot-to-platform contact appears plausible in this still.",
+      "finding": "CHARACTER_MESH_OR_MATERIAL_PATCH",
+      "full_pdf_page": 167
+    },
+    {
+      "id": "S074",
+      "name": "r20-deck-position-b.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-deck-position-b.png",
+      "sha256": "3db7d16956daf72ee1c4314a9c10fc1f1aefd3986ef67efe29b762242f22f651",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-second-sample.json",
+      "observations": "Two soldiers overlap strongly on the small platform, with rear soldier's torso/weapon emerging through the front soldier's silhouette. This establishes visible character intersection, not its duration or collision cause.",
+      "finding": "CHARACTER_CHARACTER_INTERSECTION",
+      "full_pdf_page": 168
+    },
+    {
+      "id": "S080",
+      "name": "r20-rear-wall-blocked.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r20-rear-wall-blocked.png",
+      "sha256": "c8b58b72b3ad062f18674f5e6cdec831d1ebafa4228e4c747b5c43eb6cc74791",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-second-sample.json",
+      "observations": "Large red warning strip again runs vertically through the scene. Grenade is close to upper edge. Screenshot does not independently establish rear-wall collision behavior.",
+      "finding": "NEAR_EYE_WARNING_STRIP_AND_CAPTURE_LIMIT",
+      "full_pdf_page": 26
+    },
+    {
+      "id": "S186",
+      "name": "route-11-1.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-11-1.png",
+      "sha256": "874d77bbb804f056bdb7c35706da2083834f7257f741fcd475131e087504f915",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-second-sample.json",
+      "observations": "Player-view scene and story card visible; card is legible, distant enemies are small. This capture does not inspect ronin foot/collider contact closely enough.",
+      "finding": "ROUTE_CAPTURE_LIMIT",
+      "full_pdf_page": 66
+    },
+    {
+      "id": "S209",
+      "name": "route-16-4.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-16-4.png",
+      "sha256": "0108ab58da96e2945b463151e9fd485857594a53021dd509f2c6c9f816cd568c",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-second-sample.json",
+      "observations": "Narrow vertical red strip near center-left again visible. Story card readable, distant enemies small. Static frame does not establish warning duration or full level play quality.",
+      "finding": "NEAR_EYE_WARNING_STRIP_AND_CAPTURE_LIMIT",
+      "full_pdf_page": 89
+    },
+    {
+      "id": "S023",
+      "name": "final-duel-room.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/final-duel-room.png",
+      "sha256": "8fcb49a3727580f2fbf3b4b9a98505c2d8fe234c3be3926602b17b9f896a075d",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-second-sample.json",
+      "observations": "Room consists of repeated flat wall/window/floor surfaces, two simple tables and one distant officer. Sparse staging is below a detailed realistic final encounter target; encounter dynamics cannot be judged from this frame.",
+      "finding": "SPARSE_INTERIOR_ART",
+      "full_pdf_page": 106
+    },
+    {
+      "id": "S024",
+      "name": "huangpu-enemy-closeup.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/huangpu-enemy-closeup.png",
+      "sha256": "86f3f8edbcc48c179264b82baa9ee7560c7d65392ee27a9cad26752c1e91a487",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-second-sample.json",
+      "observations": "Close rifle soldier has stiff/open-looking supporting fingers and visible trouser surface patch. One boot is raised in a moving stance; continuous floating cannot be inferred.",
+      "finding": "CHARACTER_POSE_AND_PATCH",
+      "full_pdf_page": 157
+    },
+    {
+      "id": "S025",
+      "name": "huangpu-explosion.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/huangpu-explosion.png",
+      "sha256": "7ed849f595a01809e980b24c14608921c65b5b862b9c2fba9cf426b32503910a",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-second-sample.json",
+      "observations": "Explosion is a bright orange ball with simple rectangular fragments. A richer realistic blast/smoke look would need improvement, but timing and full effect are not established by this single frame.",
+      "finding": "SIMPLIFIED_EXPLOSION_ART",
+      "full_pdf_page": 107
+    },
+    {
+      "id": "S218",
+      "name": "vehicle-armored-car.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/vehicle-armored-car.png",
+      "sha256": "88fb7a25f96440626e674578bcfdc4dc9fca43512f55f0d52ad9832922762cca",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-second-sample.json",
+      "observations": "Armored car has recognizable detailed wheel/turret/body geometry. No new definite intersecting geometry established here; fidelity still needs closer player-distance review.",
+      "finding": "NO_NEW_CONFIRMED_GEOMETRY_DEFECT",
+      "full_pdf_page": 183
+    },
+    {
+      "id": "S219",
+      "name": "vehicle-type97-chi-ha.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/vehicle-type97-chi-ha.png",
+      "sha256": "e4b6fe8ff86cef7fc6fb0b1aad9b8a25c3f5288d4a0747616f8413d836c4b2c0",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-second-sample.json",
+      "observations": "Tank has recognizable modeled tracks and turret. Material is dark/low contrast in this view; no new definite geometry fault established.",
+      "finding": "MATERIAL_AND_CAPTURE_LIMIT",
+      "full_pdf_page": 184
+    },
+    {
+      "id": "S142",
+      "name": "round20-v05-tram-stage12-closeup.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/round20-v05-tram-stage12-closeup.png",
+      "sha256": "698e01428023c8ad162f851f893e3c5f298e166744e90383108bdec04ff37ab3",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-second-sample.json",
+      "observations": "Tram is a long flat box with opaque windows and no readable wheel/interior detail in this view. It does not meet a detailed realistic vehicle target.",
+      "finding": "TRAM_ART_QUALITY",
+      "full_pdf_page": 117
+    },
+    {
+      "id": "S143",
+      "name": "round20-v06-bank-arch-seam-closeup.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/round20-v06-bank-arch-seam-closeup.png",
+      "sha256": "c44024d8d0cce94087a577e29885f3715e1058aeb6b631411a68d2e55745bc73",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-second-sample.json",
+      "observations": "Bank arches/windows have uniformly opaque blue-gray surfaces; modeled arch contour is present. Lack of glass/interior detail is an art-quality issue, not proof of a missing functional doorway.",
+      "finding": "OPAQUE_WINDOW_ART",
+      "full_pdf_page": 118
+    },
+    {
+      "id": "S125",
+      "name": "round20-building-generic-recessed-3q.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/round20-building-generic-recessed-3q.png",
+      "sha256": "059c09595eb503d6a97f1a395ee7b1bae4a8a8c360b2d0fcab04c208d7512474",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-second-sample.json",
+      "observations": "Recessed windows and brick relief are visible, but repeated opaque window surfaces and flat faceted lantern remain obvious. No runtime wall opening or z-fighting can be established from this still.",
+      "finding": "OPAQUE_WINDOW_AND_LANTERN_ART",
+      "full_pdf_page": 108
+    },
+    {
+      "id": "S007",
+      "name": "bank-sample-close-cover.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/bank-sample-close-cover.png",
+      "sha256": "cdd2701b832dfdb322520ab7f6f507f0d7eb2decd9975315b16e98e0ed4cbcf8",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-second-sample.json",
+      "observations": "Raised left arm visibly hides some story-card text; raised right gun/card clipped at top edge in this deliberately close/raised capture. Normal POV and intended card recentering need verification before generalizing obstruction.",
+      "finding": "STORY_CARD_ARM_OVERLAP",
+      "full_pdf_page": 90
+    },
+    {
+      "id": "S106",
+      "name": "r21-hud-s0b1-supply-progress.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r21-hud-s0b1-supply-progress.png",
+      "sha256": "d69e9e4f39ee4642772a29783981984e75823143a4d38277242c408bd1e76248",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-third-sample.json",
+      "observations": "HUD/notice appears in a small card at right of an empty street scene. The capture does not expose supply interaction or gun-mounted card at readable normal player distance.",
+      "finding": "HUD_EVIDENCE_INSUFFICIENT",
+      "full_pdf_page": 11
+    },
+    {
+      "id": "S107",
+      "name": "r21-hud-squad-arrival.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r21-hud-squad-arrival.png",
+      "sha256": "9981b8a13104baeff5dace32221d77f20f61a704104da67790f2da63f0c06e44",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-third-sample.json",
+      "observations": "Small right-side card shows an arrival notice; no incoming squad is visible in this frame. This does not prove reinforcement timing or recognition during battle.",
+      "finding": "HUD_EVIDENCE_INSUFFICIENT",
+      "full_pdf_page": 12
+    },
+    {
+      "id": "S108",
+      "name": "r21-hud-tactical-interrupt.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r21-hud-tactical-interrupt.png",
+      "sha256": "f859fa34e6a70b276a7dd1477721b17ade4256e9c197feb07687138f3e0a30a5",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-third-sample.json",
+      "observations": "Small right-side card includes reward text; no target interruption action visible. Functional reward tests do not establish readable feedback at player POV.",
+      "finding": "HUD_EVIDENCE_INSUFFICIENT",
+      "full_pdf_page": 13
+    },
+    {
+      "id": "S112",
+      "name": "r22-settlement-badges.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r22-settlement-badges.png",
+      "sha256": "52ff6dd71cef08f6fff153daff3a32ac67e8783d57883bab9d285a98246511ee",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-third-sample.json",
+      "observations": "Large centered settlement panel has legible headings and several dense small statistics. Next mission and next station are both displayed, which may require interaction context for comprehension. No confirmed overlapping text in this frame; timer/read-pause behavior unverified.",
+      "finding": "SETTLEMENT_READABILITY_AND_CAPTURE_LIMIT",
+      "full_pdf_page": 15
+    },
+    {
+      "id": "S110",
+      "name": "r22-hud-officer-cue.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r22-hud-officer-cue.png",
+      "sha256": "55b3befa0ff274813f2d6a4e493cf771f512890e15f06b60a8adf06c163d4e5f",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-third-sample.json",
+      "observations": "Small right-side card over sky/gray wall; no officer visible. Main ammo plate is partly clipped at lower left. This cannot establish recognition of the cue in a real firefight.",
+      "finding": "HUD_EVIDENCE_INSUFFICIENT",
+      "full_pdf_page": 9
+    },
+    {
+      "id": "S109",
+      "name": "r22-hud-officer-broken.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r22-hud-officer-broken.png",
+      "sha256": "7697930dd78132c23bbafa283a95703adc42b36743971d4912e033cda457ac8c",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-third-sample.json",
+      "observations": "Small right card again; faint story card behind raised weapon. No officer state transition visible. Distinguish faded transition opacity from persistent unreadability.",
+      "finding": "HUD_EVIDENCE_INSUFFICIENT",
+      "full_pdf_page": 10
+    },
+    {
+      "id": "S111",
+      "name": "r22-menu-controls-tactical.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/r22-menu-controls-tactical.png",
+      "sha256": "62db62c4bfb490001fb67511c89c44e0f6b875c5e336d96a15f57ac93a59e8e4",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-third-sample.json",
+      "observations": "Large controls panel legible; bottom tactical instructions are smaller and need headset readability check. No definite text collision established.",
+      "finding": "HEADSET_TEXT_READABILITY_UNVERIFIED",
+      "full_pdf_page": 14
+    },
+    {
+      "id": "S051",
+      "name": "menu-a-settings.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/menu-a-settings.png",
+      "sha256": "a6b21dc14df65d8f156e70ebedf8fdb831339f4d29d051c0ec549020c63fdb81",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-third-sample.json",
+      "observations": "Centered settings rows and selected gold row legible in this desktop capture. Menu background remains visible. No new confirmed geometry or text overlap defect.",
+      "finding": "NO_NEW_CONFIRMED_MENU_LAYOUT_DEFECT",
+      "full_pdf_page": 207
+    },
+    {
+      "id": "S039",
+      "name": "hud-r19-notice-start.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/hud-r19-notice-start.png",
+      "sha256": "60d61caf93033fac5b7198e382520ace40124c11e9c67cc0d0dd603907acb50c",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-third-sample.json",
+      "observations": "Story card readable at left, small right card notice. Static frame alone does not establish timing of the notice fade.",
+      "finding": "NOTICE_TIMING_CAPTURE_LIMIT",
+      "full_pdf_page": 197
+    },
+    {
+      "id": "S038",
+      "name": "hud-r19-notice-fade.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/hud-r19-notice-fade.png",
+      "sha256": "08e1500e95d20cfad4856ca94535af01ead3717b14b2eb61428a5e94aaf52d51",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-third-sample.json",
+      "observations": "Story card readable and small right card remains; cannot reliably assess notice alpha/timing from this lone frame.",
+      "finding": "NOTICE_TIMING_CAPTURE_LIMIT",
+      "full_pdf_page": 196
+    },
+    {
+      "id": "S037",
+      "name": "hud-r19-notice-end.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/hud-r19-notice-end.png",
+      "sha256": "d764670fd24a003bb8174709ef2f0c3cf34bf1cf408f7ecd91fbe8bfcc92420a",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-third-sample.json",
+      "observations": "Story card and normal ammo plate readable. Notice end requires comparing actual timed state and card details; image filename is not confirmation.",
+      "finding": "NOTICE_TIMING_CAPTURE_LIMIT",
+      "full_pdf_page": 195
+    },
+    {
+      "id": "S044",
+      "name": "menu-a-controls.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/menu-a-controls.png",
+      "sha256": "18f5d36e75971b5d0c06c71fee1f705f6c1ea968e4367521b9bf2eb684dd982f",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-third-sample.json",
+      "observations": "Centered control instructions legible in desktop image, smaller footer text needs headset test. No new confirmed overlapping text.",
+      "finding": "HEADSET_TEXT_READABILITY_UNVERIFIED",
+      "full_pdf_page": 200
+    },
+    {
+      "id": "S146",
+      "name": "route-01-1.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-01-1.png",
+      "sha256": "d6a0d06c4fbf3829a05902072278298143ffab4020ebcc99bfea8041e3978849",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-route-sample.json",
+      "observations": "Street with three distant soldiers, wood cover, opaque repeated windows and broad empty road. Story/ammo text readable in desktop frame; close character pose and mechanics not covered.",
+      "finding": "REPEATED_SCENE_ART_AND_CAPTURE_LIMIT",
+      "full_pdf_page": 21
+    },
+    {
+      "id": "S150",
+      "name": "route-02-1.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-02-1.png",
+      "sha256": "adc7167132bc3e86595b4902cf46ab4156089721cb7543fbf4536bc6834eb797",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-route-sample.json",
+      "observations": "Similar street funnel, sandbag cover and opaque repeated windows. Right swordsman has open-looking hand; distant rifle soldiers too small for detailed pose judgment.",
+      "finding": "REPEATED_SCENE_ART_AND_SWORD_POSE",
+      "full_pdf_page": 30
+    },
+    {
+      "id": "S154",
+      "name": "route-03-1.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-03-1.png",
+      "sha256": "570ae39fc2288618e3844a0f952009dd612ce902fa1eac6a35f8f6f1314f3875",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-route-sample.json",
+      "observations": "Bank interior with repeated green walls, columns and floor panels; right swordsman again open-looking grip. Story/card legible, full wave dynamics not covered.",
+      "finding": "REPEATED_INTERIOR_ART_AND_SWORD_POSE",
+      "full_pdf_page": 34
+    },
+    {
+      "id": "S158",
+      "name": "route-04-1.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-04-1.png",
+      "sha256": "d754e306a35d6c7856a72111b28493f9344313e3b9057dd0ddd409eb9bdee8e7",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-route-sample.json",
+      "observations": "Waterfront scene has darker broad flat ground and motorbike/truck in distance. Static frame does not establish vehicle/rider interactions or stop behavior.",
+      "finding": "ENVIRONMENT_ART_AND_CAPTURE_LIMIT",
+      "full_pdf_page": 38
+    },
+    {
+      "id": "S162",
+      "name": "route-05-1.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-05-1.png",
+      "sha256": "b4038eb09747baeb220610b74d05983bc569da6b529a8c4f247c983d902d51b2",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-route-sample.json",
+      "observations": "Street funnel repeats with sandbags and distant armored car; bank/signs distinguish location. Story/ammo text readable, distant pose details unverified.",
+      "finding": "REPEATED_SCENE_ART_AND_CAPTURE_LIMIT",
+      "full_pdf_page": 42
+    },
+    {
+      "id": "S166",
+      "name": "route-06-1.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-06-1.png",
+      "sha256": "ad48c7f504deccf6430660cfce0f537d378e8a9cdd78b6d0e30ba07cd6125fd5",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-route-sample.json",
+      "observations": "Grandstand/courtyard with repeated buildings, platforms and water tower. One distant elevated soldier. No new definite clipping established at this distance.",
+      "finding": "ENVIRONMENT_ART_AND_CAPTURE_LIMIT",
+      "full_pdf_page": 46
+    },
+    {
+      "id": "S170",
+      "name": "route-07-1.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-07-1.png",
+      "sha256": "cd9eaf105a5faaecdabac46e210274eed939cbe78820b162b6cd02ea7a3d5dae",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-route-sample.json",
+      "observations": "Street rails and very block-like tram with opaque window rectangles; flat windows on surrounding buildings. Weapons/HUD legible in frame.",
+      "finding": "TRAM_AND_REPEATED_SCENE_ART",
+      "full_pdf_page": 50
+    },
+    {
+      "id": "S174",
+      "name": "route-08-1.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-08-1.png",
+      "sha256": "44047b906139a401d9d3cf0da5180bb9570734a643e3712943af997aaaf69f59",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-route-sample.json",
+      "observations": "Street funnel with distant church facade, repeated shopfronts and barrels. No new definite geometry defect established, detailed character poses unverified.",
+      "finding": "REPEATED_SCENE_ART_AND_CAPTURE_LIMIT",
+      "full_pdf_page": 54
+    },
+    {
+      "id": "S178",
+      "name": "route-09-1.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-09-1.png",
+      "sha256": "54b15dcdddf1f79187efebe72cbb10d2ae9d66637e21fc7d2eaade8a7dd26fc5",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-route-sample.json",
+      "observations": "Waterfront/warehouse scene retains broad sparse play lane with sandbags, barrels and flat building surfaces. Static frame does not establish objective variety.",
+      "finding": "ENVIRONMENT_ART_AND_CAPTURE_LIMIT",
+      "full_pdf_page": 58
+    },
+    {
+      "id": "S182",
+      "name": "route-10-1.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-10-1.png",
+      "sha256": "28e85826d1bdb3ee5026dd12d4f8dcd1cc889608d7991d325bf8781f97f754db",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-route-sample.json",
+      "observations": "Street variant with fence, truck and repeated windows/shopfronts; distant enemies. No new definite geometry failure, full mission loop not covered.",
+      "finding": "REPEATED_SCENE_ART_AND_CAPTURE_LIMIT",
+      "full_pdf_page": 62
+    },
+    {
+      "id": "S189",
+      "name": "route-11-4.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-11-4.png",
+      "sha256": "a6a40263c64e3a0764eae8ff5a7a1f2b90552b4e372d7a4861a1762883ea5a23",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-route-sample.json",
+      "observations": "Training courtyard has sparse flat walls/ground and several distant armed soldiers. This does not closely cover ronin boot/collider contact or sword grip.",
+      "finding": "ENVIRONMENT_ART_AND_RONIN_CAPTURE_LIMIT",
+      "full_pdf_page": 69
+    },
+    {
+      "id": "S190",
+      "name": "route-12-1.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-12-1.png",
+      "sha256": "2b3aca78328a0f8a0f9665182fa4a218481addf2969f1ff1d7056831512a4f42",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-route-sample.json",
+      "observations": "Foreground-left car wheels appear separated from the sidewalk in this still; exact mounting/moving state requires runtime/source confirmation. Right swordsman has open-looking hand. Car/windows simplified.",
+      "finding": "CAR_CONTACT_SUSPECT_AND_ART_QUALITY",
+      "full_pdf_page": 70
+    },
+    {
+      "id": "S194",
+      "name": "route-13-1.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-13-1.png",
+      "sha256": "22ae07a93f5a9e13b98febfd811f2ed18785985029923dfe9657075ffb525e12",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-route-sample.json",
+      "observations": "Street/rail variant with distant block-like tram and repeated window rectangles. Distant fighters cannot be judged for fine pose or persistent floating.",
+      "finding": "TRAM_AND_REPEATED_SCENE_ART",
+      "full_pdf_page": 74
+    },
+    {
+      "id": "S198",
+      "name": "route-14-1.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-14-1.png",
+      "sha256": "be682774ca6967dc5b8dabffe931ece5014d2872b5faadd018b711c30c26b292",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-route-sample.json",
+      "observations": "Street variant with distant motorcycle and right swordsman, repeated buildings/cover. Grip looks open on sword hand; moving rider behavior not established.",
+      "finding": "SWORD_POSE_AND_REPEATED_SCENE_ART",
+      "full_pdf_page": 78
+    },
+    {
+      "id": "S202",
+      "name": "route-15-1.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-15-1.png",
+      "sha256": "23b80e62b40e51a63842b223d6f65c7a4c6a1fd3a29d4c89ae2e464a404cf3e4",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-route-sample.json",
+      "observations": "Headquarters street variant with simple tall columns and repeated window surfaces; distant armored car. Story/card text readable, full encounter quality unverified.",
+      "finding": "REPEATED_SCENE_ART_AND_CAPTURE_LIMIT",
+      "full_pdf_page": 82
+    },
+    {
+      "id": "S206",
+      "name": "route-16-1.png",
+      "path": "/Users/bytedance/hub/shanghai-vr/build-apk/review-1.4.15/evidence/route-16-1.png",
+      "sha256": "1b62f8f56bbe58346f31db062f317bfc8b8a1d0c9a695a9f035b68b8dd470cd8",
+      "size": [
+        1280,
+        720
+      ],
+      "opened_original": true,
+      "observation_file": "main-route-sample.json",
+      "observations": "Courtyard/compound variant with oversized simple lantern shapes and repeated walls. Guns/card legible, distant soldiers. Final encounter staging/variety not established by still.",
+      "finding": "SIMPLIFIED_PROPS_AND_CAPTURE_LIMIT",
+      "full_pdf_page": 86
+    }
+  ],
+  "issues": [
+    {
+      "id": "M01",
+      "priority": "P1",
+      "title": "开镜画面超出镜片",
+      "status": "截图确认，源码佐证",
+      "images": [
+        "r20-scope-on.png",
+        "r20-scope-aim-target.png"
+      ],
+      "acceptance": "正常 ADS 及左右偏视下，显示面片限制在目镜边界内；保留正常放大和准心。"
+    },
+    {
+      "id": "M02",
+      "priority": "P1",
+      "title": "刀柄握持不成立",
+      "status": "截图确认",
+      "images": [
+        "r20-blade-approach.png",
+        "r20-blade-windup.png",
+        "r20-blade-slash.png"
+      ],
+      "acceptance": "手指包住刀柄，刀柄与掌部贴合；覆盖接近、蓄势、挥刀与恢复，核验骨骼和挂载。"
+    },
+    {
+      "id": "M03",
+      "priority": "P1",
+      "title": "下蹲姿态与裤部表面异常",
+      "status": "截图确认，原因待定位",
+      "images": [
+        "r20-crouch-ground-crouching.png",
+        "r20-crouch-deck-crouching.png",
+        "r20-crouch-ground-standing.png",
+        "r20-crouch-deck-standing.png",
+        "r20-crouch-deck-restored.png"
+      ],
+      "acceptance": "站蹲恢复六姿态无过度外张/扭曲或突兀浅色三角面；动态确认靴底与碰撞体。"
+    },
+    {
+      "id": "M04",
+      "priority": "P2",
+      "title": "角色持械姿态僵硬",
+      "status": "截图确认；持续悬空未证实",
+      "images": [
+        "03_officer_18m.png",
+        "huangpu-enemy-closeup.png"
+      ],
+      "acceptance": "近距人物手臂、掌部和枪械支撑关系自然；用连续帧确认地面接触，不把行走抬脚当作持续悬空。"
+    },
+    {
+      "id": "M05",
+      "priority": "P2",
+      "title": "轿车模型与材质不足",
+      "status": "截图确认",
+      "images": [
+        "round20-building-shikumen-grey-closeup.png",
+        "r20-vehicle-car-before.png",
+        "route-12-1.png"
+      ],
+      "acceptance": "改善车体曲面、轮组、玻璃和材质；近景与实际交战距离均复查。"
+    },
+    {
+      "id": "M06",
+      "priority": "P2",
+      "title": "剧情卡被手或枪遮挡",
+      "status": "截图中重叠确认，常态影响需动态验证",
+      "images": [
+        "round20-hud-merged-normal.png",
+        "round20-hud-merged-low-health.png",
+        "r20-hostage-before.png",
+        "bank-sample-close-cover.png"
+      ],
+      "acceptance": "正常持枪、抬手和瞄准中，重要剧情文字可阅读；核验卡片完整边界与手/枪体积，而非仅一条瞄准射线。"
+    },
+    {
+      "id": "M07",
+      "priority": "P2",
+      "title": "摩托车与木箱相交",
+      "status": "截图确认，源码佐证",
+      "images": [
+        "r20-moto-seq-2-rider-dead.png",
+        "r20-moto-seq-3-others.png"
+      ],
+      "acceptance": "骑行与滑停中不穿入掩体；骑手倒下后减速停住，用连续帧与位置速度记录复查。"
+    },
+    {
+      "id": "M08",
+      "priority": "P2",
+      "title": "高台两名士兵相互穿插",
+      "status": "截图确认，取景代码支持自然重定位",
+      "images": [
+        "r20-deck-position-b.png"
+      ],
+      "acceptance": "自然重定位后角色保持可接受间距，不出现躯干和武器穿入另一角色；站蹲与连续帧复查。"
+    },
+    {
+      "id": "M09",
+      "priority": "P1",
+      "title": "近眼弹道警示出现高亮竖条",
+      "status": "截图确认，源码佐证；持续时间与真机效果未测",
+      "images": [
+        "r20-v09-grenade-warning-near-eye.png",
+        "r20-rear-wall-blocked.png",
+        "route-16-4.png"
+      ],
+      "acceptance": "敌方弹道靠近眼部时不出现占满画面高度的红条，落点与方向提示仍有效；覆盖正常视点与 PICO 双目。"
+    },
+    {
+      "id": "M10",
+      "priority": "P2",
+      "title": "电车、窗户与部分道具过于简化",
+      "status": "截图确认的美术差距",
+      "images": [
+        "round20-v05-tram-stage12-closeup.png",
+        "round20-v06-bank-arch-seam-closeup.png",
+        "round20-building-generic-recessed-3q.png",
+        "route-07-1.png",
+        "route-16-1.png",
+        "final-duel-room.png"
+      ],
+      "acceptance": "增加电车轮组和窗内层次、玻璃/建筑细节、灯具轮廓与室内布景；保持移动端性能预算。"
+    },
+    {
+      "id": "M11",
+      "priority": "P2",
+      "title": "战术提示证据不足",
+      "status": "补证项，不等同于已确认游戏逻辑故障",
+      "images": [
+        "r21-hud-s0b1-supply-progress.png",
+        "r21-hud-squad-arrival.png",
+        "r21-hud-tactical-interrupt.png",
+        "r22-hud-officer-cue.png",
+        "r22-hud-officer-broken.png"
+      ],
+      "acceptance": "用正常玩家机位同时展示事件、敌人和可读提示，连续拍摄触发到消退；真机确认文字。"
+    },
+    {
+      "id": "M12",
+      "priority": "待复查",
+      "title": "场景远端亮色边界",
+      "status": "截图可见，正常视点影响未证实",
+      "images": [
+        "r20-vehicle-truck-before.png",
+        "r20-vehicle-truck-after.png"
+      ],
+      "acceptance": "正常玩家高度与可到达视点检查几何边界；若不可见则只记录取景限制，不泛化为游戏漏景。"
+    },
+    {
+      "id": "M13",
+      "priority": "待复查",
+      "title": "轿车轮胎与地面间隙",
+      "status": "单帧疑点",
+      "images": [
+        "route-12-1.png"
+      ],
+      "acceptance": "核对模型原点、车辆放置和路面高度；连续帧确认是否持续离地。"
+    },
+    {
+      "id": "M14",
+      "priority": "P2",
+      "title": "部分武器与爆炸效果仍显简化",
+      "status": "截图可见的美术差距，完整效果待动态审查",
+      "images": [
+        "weapon-Gun.png",
+        "weapon-MachineGun.png",
+        "huangpu-explosion.png"
+      ],
+      "acceptance": "复查枪体轮廓与近距材质、爆炸火焰烟尘和碎片形状；完整播放再判断效果与节奏。"
+    }
+  ],
+  "status": "REOPENED"
+}

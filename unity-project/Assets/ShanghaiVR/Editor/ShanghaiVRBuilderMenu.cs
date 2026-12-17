@@ -90,8 +90,8 @@ namespace ShanghaiVR.EditorTools
             EditorUserBuildSettings.androidBuildSubtarget = MobileTextureSubtarget.ASTC;
             PlayerSettings.companyName = "ShanghaiVR";
             PlayerSettings.productName = "血战上海滩VR";
-            PlayerSettings.bundleVersion = "1.4.3";
-            PlayerSettings.Android.bundleVersionCode = 9;
+            PlayerSettings.bundleVersion = "1.4.17";
+            PlayerSettings.Android.bundleVersionCode = 23;
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.shanghaivr.pico");
             PlayerSettings.colorSpace = ColorSpace.Linear;
             PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
@@ -203,6 +203,33 @@ namespace ShanghaiVR.EditorTools
             GraphicsSettings.renderPipelineAsset = pipeline;
             QualitySettings.renderPipeline = pipeline;
             EditorUtility.SetDirty(pipeline);
+            EnsureRuntimeShaderRetentionMaterials();
+        }
+
+        private static void EnsureRuntimeShaderRetentionMaterials()
+        {
+            const string folder = "Assets/ShanghaiVR/Resources/ShanghaiVR";
+            Directory.CreateDirectory(folder);
+            EnsureRuntimeShaderMaterial(folder + "/RuntimeUrpLit.mat", "Universal Render Pipeline/Lit");
+            EnsureRuntimeShaderMaterial(folder + "/RuntimeUrpUnlit.mat", "Universal Render Pipeline/Unlit");
+        }
+
+        private static void EnsureRuntimeShaderMaterial(string assetPath, string shaderName)
+        {
+            var shader = Shader.Find(shaderName);
+            if (shader == null)
+                throw new InvalidOperationException("Missing required URP shader for Android retention: " + shaderName);
+            var existing = AssetDatabase.LoadAssetAtPath<Material>(assetPath);
+            if (existing == null)
+            {
+                existing = new Material(shader);
+                AssetDatabase.CreateAsset(existing, assetPath);
+            }
+            else if (existing.shader != shader)
+            {
+                existing.shader = shader;
+                EditorUtility.SetDirty(existing);
+            }
         }
 
         // GameCI forwards these environment variables from its documented Android signing inputs.

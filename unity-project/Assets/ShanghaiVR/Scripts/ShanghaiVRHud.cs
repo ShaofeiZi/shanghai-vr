@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.UI;
 
 namespace ShanghaiVR
@@ -9,13 +10,24 @@ namespace ShanghaiVR
     {
         private const float TextRefreshSeconds = 0.1f;
         private const float WeaponUIScale = 0.00048f;
-        private const float StatusUIScale = 0.00044f;
+        private const float StatusUIScale = 0.00066f;
         private const float HealthBarWidth = 176f;
-        private const float ReloadBarWidth = 204f;
+        private const float ReloadBarWidth = 224f;
+        private static readonly Color PlaqueSolidInk = new Color(0.052f, 0.058f, 0.066f, 0.96f);
         private const float DamageFlashSeconds = 0.45f;
         private const float DamageFlashPeak = 0.55f;
         private const float DirectionalHitSeconds = 0.72f;
         private const float DirectionalHitPeak = 0.85f;
+        private const float MenuFadeInSeconds = 0.22f;
+        private const float MenuFadeOutSeconds = 0.18f;
+        private const float ActiveAlphaFloor = 0.04f;
+        private const float SelectPulseSeconds = 0.18f;
+        private const float SelectPeakScale = 1.035f;
+        private const float StoryDelaySeconds = 0.08f;
+        private const float StoryFadeInSeconds = 0.24f;
+        private const float StoryFadeOutSeconds = 0.22f;
+        private const float NoticeFadeOutSeconds = 0.22f;
+        private const float SettlementDuration = 0.78f;
         private static readonly string[] ChapterStories =
         {
             "1937年，上海。市民华成龙投身抗敌，从保住一封求救电报开始，赶往银行与码头。",
@@ -47,6 +59,7 @@ namespace ShanghaiVR
         private static readonly Color AgedBrass = new Color(0.72f, 0.56f, 0.30f, 0.86f);
         private static readonly Color Paper = new Color(0.89f, 0.86f, 0.78f);
         private static readonly Color Gold = new Color(0.85f, 0.65f, 0.33f);
+        private static readonly Color GoldHighlight = new Color(0.95f, 0.78f, 0.44f, 1f);
         private static readonly Color Muted = new Color(0.62f, 0.67f, 0.68f);
         private static readonly Color Danger = new Color(0.95f, 0.36f, 0.22f);
         private static readonly Color Track = new Color(0.16f, 0.19f, 0.21f, 0.85f);
@@ -55,6 +68,8 @@ namespace ShanghaiVR
         private VRPlayerController _player;
         // Keep the legacy field for scene checks; it now denotes the compact sight-side ammo display.
         private Canvas _menu, _wrist, _statusHud, _feedback, _story;
+        private CanvasGroup _menuGroup, _storyGroup, _feedbackGroup;
+        private Material _menuMaterial;
         private Canvas _grenadeWrist;
         private Canvas _damageVignette;
         private Image[] _damageEdges;
@@ -72,7 +87,16 @@ namespace ShanghaiVR
         private Transform _missionChoices;
         private Text[] _missionNumbers;
         private Image[] _missionPlates;
-        private Image _health, _reload;
+        private Transform _cheatRoot;
+        private Text _cheatHeader;
+        private Text[] _cheatLabels;
+        private readonly string[] _cheatItems = new string[6];
+        private Image[] _cheatPlates;
+        private Image _actionPlate;
+        private Image _health, _reload, _weaponFrame;
+        private GameObject _menuQuitHoldRoot, _statusQuitHoldRoot;
+        private Image _menuQuitHoldBar, _statusQuitHoldBar;
+        private MenuPage _lastMenuPage = MenuPage.Home;
         private AudioSource _audio;
         private AudioClip[] _sounds;
         private bool[] _ownedSounds;
@@ -87,15 +111,27 @@ namespace ShanghaiVR
         private float _refreshAt, _toastUntil, _warningAt, _reloadLeft, _stageTime, _elapsed;
         private float _damagePulseStartedAt = -DamageFlashSeconds;
         private int _shots, _photos, _hits, _kills, _captures, _healthValue, _ammo, _stage;
-        private int _grenadeThrows;
+        private int _grenadeThrows, _squadIndex, _interrupts, _multiKillBlasts, _precisionRefunds, _carBlastEvents, _carBlastPendingCount;
         private int _noticePriority;
         private string _notice = "";
         private string _consequence = "", _storyCopy = "";
         private int _route;
         private float _storyLeft, _escort;
-        private bool _supplyCollected, _routeFinished, _appFocused = true, _appPaused;
+        private bool _supplyCollected, _routeFinished, _officerRallyNoticed, _officerRallying, _officerRallyBrokenNoticed, _twoHandNoticed, _carBlastPendingToast, _stage7EscortBrokenNoticed, _stage7EscortPendingToast, _appFocused = true, _appPaused;
         private EquipmentType _equipment;
         private GamePhase _phase = GamePhase.Ready;
+        private GamePhase _menuAnimPhase = (GamePhase)(-1);
+        private bool _menuTargetVisible;
+        private float _menuAlpha;
+        private int _menuTransitionCount;
+        private int _lastSelectedMission = -1, _lastCheatCursor = -1;
+        private float _missionPulseLeft, _cheatPulseLeft;
+        private float _storyAge, _storyFadeOutLeft, _storyFadeOutStartAlpha;
+        private bool _storyDismissing;
+        private float _settlementElapsed;
+        private bool _settlementActive;
+        private int _settleTargetScore, _settleTargetKills, _settleTargetCaptures, _settleTargetAccuracy, _settleTargetRefunds, _settleTargetInterrupts, _settleTargetMultiKills;
+        private string _settleStatsPrefix = "";
 
         private enum Sound
         {
@@ -109,6 +145,13 @@ namespace ShanghaiVR
         public Font UIFont { get; private set; }
         public string VisibleStory => _storyCopy;
         public bool StoryVisible => _story != null && _story.gameObject.activeSelf;
+        public float MenuAlpha => _menu != null && _menu.gameObject.activeSelf && _menuGroup != null ? _menuGroup.alpha : 0f;
+        public bool MenuCanvasActive => _menu != null && _menu.gameObject.activeSelf;
+        public int MenuTransitionCount => _menuTransitionCount;
+        public float StoryAlpha => _story != null && _story.gameObject.activeSelf && _storyGroup != null ? _storyGroup.alpha : 0f;
+        public float SettlementProgress => !_settlementActive ? 1f : Mathf.Clamp01(_settlementElapsed / SettlementDuration);
+        public string VisibleStatsText => _stats != null ? _stats.text : "";
+        public float SelectedPlateScale { get; private set; } = 1f;
 
         private void Start() => InitializeUI();
 
@@ -120,6 +163,8 @@ namespace ShanghaiVR
             _player?.CancelPendingThrowForLifecycle();
             if (_audio != null) _audio.Stop();
             _storyAudio?.SetPaused(true);
+            _storyReel?.HideImmediate();
+            ResetPresentationState(true);
             if (_menu != null) SetActive(_menu.gameObject, false);
             if (_wrist != null) SetActive(_wrist.gameObject, false);
             if (_statusHud != null) SetActive(_statusHud.gameObject, false);
@@ -148,9 +193,11 @@ namespace ShanghaiVR
         {
             if (_audio != null) _audio.Stop();
             _storyAudio?.SetPaused(true);
+            _storyReel?.HideImmediate();
             if (_damageVignette != null) SetActive(_damageVignette.gameObject, false);
             _hitDirLeft = 0f;
             SetDirectionalHitAlpha(0f);
+            ResetPresentationState(false);
             if (_story != null) SetActive(_story.gameObject, false);
         }
 
@@ -199,6 +246,10 @@ namespace ShanghaiVR
         {
             _menu = CanvasAt("VR Campaign Menu", _player.HeadCamera, new Vector3(0, -0.035f, 1.75f),
                 new Vector2(920, 880), 0.00145f);
+            _menuGroup = _menu.gameObject.AddComponent<CanvasGroup>();
+            _menuGroup.interactable = false;
+            _menuGroup.blocksRaycasts = false;
+            _menuGroup.alpha = ActiveAlphaFloor;
             Panel(_menu.transform, "Background", new Vector2(920, 880), Vector2.zero, Ink);
             Panel(_menu.transform, "Top Rule", new Vector2(856, 3), new Vector2(0, 424), Gold);
             _eyebrow = Label(_menu.transform, "Chapter", new Vector2(856, 32), new Vector2(0, 397), 21, Gold);
@@ -219,18 +270,58 @@ namespace ShanghaiVR
             }
             _body = Label(_menu.transform, "Briefing", new Vector2(856, 178), new Vector2(0, 97), 24, Paper);
             _journal = Label(_menu.transform, "Route Journal", new Vector2(856, 94), new Vector2(0, -54), 21, Gold);
-            _stats = Label(_menu.transform, "Results and Checkpoint", new Vector2(856, 58), new Vector2(0, -140), 19, Muted);
-            _safety = Label(_menu.transform, "Safety", new Vector2(856, 60), new Vector2(0, -205), 20, Danger);
-            Panel(_menu.transform, "Action Plate", new Vector2(856, 76), new Vector2(0, -280),
+            _cheatRoot = new GameObject("Menu Options Panel", typeof(RectTransform)).transform;
+            _cheatRoot.SetParent(_menu.transform, false);
+            _cheatHeader = Label(_cheatRoot, "Menu Options Header", new Vector2(856, 28), new Vector2(0, 244), 20, Gold);
+            _cheatPlates = new Image[6];
+            _cheatLabels = new Text[6];
+            for (int i = 0; i < 6; i++)
+            {
+                Vector2 pos = new Vector2(0, 186 - i * 68);
+                _cheatPlates[i] = Panel(_cheatRoot, "Menu Option Plate " + i, new Vector2(780, 54), pos, Track);
+                _cheatLabels[i] = Label(_cheatRoot, "Menu Option Label " + i, new Vector2(752, 50), pos, 24, Paper);
+            }
+            SetActive(_cheatRoot.gameObject, false);
+            _stats = Label(_menu.transform, "Results and Checkpoint", new Vector2(856, 64), new Vector2(0, -210), 20, Muted);
+            _safety = Label(_menu.transform, "Safety", new Vector2(856, 44), new Vector2(0, -234), 20, Danger);
+            _actionPlate = Panel(_menu.transform, "Action Plate", new Vector2(856, 76), new Vector2(0, -280),
                 new Color(0.21f, 0.17f, 0.10f));
             _action = Label(_menu.transform, "Controller Shortcut", new Vector2(840, 74), new Vector2(0, -280), 24, Gold);
-            _footer = Label(_menu.transform, "Controls", new Vector2(856, 90), new Vector2(0, -378), 18, Muted);
+            _footer = Label(_menu.transform, "Controls", new Vector2(856, 90), new Vector2(0, -366), 19, Muted);
+            _menuQuitHoldRoot = new GameObject("Menu Quit Hold Progress", typeof(RectTransform));
+            _menuQuitHoldRoot.transform.SetParent(_menu.transform, false);
+            var menuHoldRect = (RectTransform)_menuQuitHoldRoot.transform;
+            menuHoldRect.sizeDelta = new Vector2(856f, 8f);
+            menuHoldRect.anchoredPosition = new Vector2(0f, -431f);
+            Panel(_menuQuitHoldRoot.transform, "Menu Quit Hold Track", new Vector2(856f, 8f), Vector2.zero, Track);
+            _menuQuitHoldBar = Bar(_menuQuitHoldRoot.transform, "Menu Quit Hold Bar", 856f, 8f, new Vector2(-428f, 0f), Gold);
+            SetBar(_menuQuitHoldBar, 0f);
+            SetActive(_menuQuitHoldRoot, false);
+            if (_menuMaterial == null && Graphic.defaultGraphicMaterial != null)
+            {
+                _menuMaterial = new Material(Graphic.defaultGraphicMaterial)
+                {
+                    name = "ShanghaiVR Menu Overlay Material",
+                    renderQueue = 3900
+                };
+                _menuMaterial.SetInt("unity_GUIZTestMode", (int)CompareFunction.Always);
+            }
+            if (_menuMaterial != null)
+            {
+                var menuGraphics = _menu.GetComponentsInChildren<Graphic>(true);
+                for (int i = 0; i < menuGraphics.Length; i++)
+                    menuGraphics[i].material = _menuMaterial;
+            }
         }
 
         private void BuildStoryDisplay()
         {
             // World-locked at arrival: the player can turn to read without chasing a head-locked card.
             _story = CanvasAt("Route Story", null, Vector3.zero, new Vector2(640, 320), 0.0011f);
+            _storyGroup = _story.gameObject.AddComponent<CanvasGroup>();
+            _storyGroup.interactable = false;
+            _storyGroup.blocksRaycasts = false;
+            _storyGroup.alpha = 0f;
             Panel(_story.transform, "Story Background", new Vector2(640, 320), Vector2.zero, Ink);
             Panel(_story.transform, "Story Rule", new Vector2(592, 2), new Vector2(0, 146), Gold);
             _storyHeading = Label(_story.transform, "Story Heading", new Vector2(592, 40), new Vector2(0, 116), 22, Gold);
@@ -243,45 +334,63 @@ namespace ShanghaiVR
 
         private void BuildWeaponDisplay()
         {
-            // 1. Compact sight-side ammo plaque mounted cleanly next to the weapon rear sight (0.11m x 0.074m).
-            const float w = 228f, h = 154f;
+            // 1. Unified single compact weapon status plaque (ammo + health) with closed brass outer frame
+            // and near-opaque dark slate interior for crisp contrast (no brass bleed-through).
+            const float w = 248f, h = 170f;
             _wrist = CanvasAt("Weapon HUD", transform, Vector3.zero, new Vector2(w, h), WeaponUIScale);
-            Panel(_wrist.transform, "Weapon Background", new Vector2(w, h), Vector2.zero, PlaqueInk);
-            Panel(_wrist.transform, "Weapon Rule", new Vector2(w - 10f, 2f), new Vector2(0, h * 0.5f - 2f), AgedBrass);
-            Panel(_wrist.transform, "Weapon Bottom Rule", new Vector2(w - 10f, 1.5f), new Vector2(0, -h * 0.5f + 2f), AgedBrass);
-            Panel(_wrist.transform, "Weapon Left Rule", new Vector2(1.5f, h - 8f), new Vector2(-w * 0.5f + 2f, 0), AgedBrass);
-            Panel(_wrist.transform, "Weapon Right Rule", new Vector2(1.5f, h - 8f), new Vector2(w * 0.5f - 2f, 0), AgedBrass);
-            _weaponTitle = Label(_wrist.transform, "Equipment", new Vector2(212, 24), new Vector2(0, 56), 17, Gold);
-            _ammoText = Label(_wrist.transform, "Ammo", new Vector2(108, 66), new Vector2(-50, 12), 50, Paper);
-            _reserveText = Label(_wrist.transform, "Reserve", new Vector2(102, 26), new Vector2(54, 24), 17, Paper);
-            _capacityText = Label(_wrist.transform, "Capacity", new Vector2(102, 22), new Vector2(54, -2), 15, Muted);
-            _reloadText = Label(_wrist.transform, "Reload State", new Vector2(210, 22), new Vector2(0, -39), 14, Paper);
-            Panel(_wrist.transform, "Reload Track", new Vector2(ReloadBarWidth, 5), new Vector2(0, -58), Track);
-            _reload = Bar(_wrist.transform, "Reload Progress", ReloadBarWidth, 5, new Vector2(-ReloadBarWidth * 0.5f, -58), AgedBrass);
+            _weaponFrame = Panel(_wrist.transform, "Weapon Frame", new Vector2(w, h), Vector2.zero, AgedBrass);
+            Panel(_wrist.transform, "Weapon Background", new Vector2(w - 5f, h - 5f), Vector2.zero, PlaqueSolidInk);
+            _weaponTitle = Label(_wrist.transform, "Equipment", new Vector2(234f, 24f), new Vector2(0f, 64f), 15, Gold);
+            _ammoText = Label(_wrist.transform, "Ammo", new Vector2(108f, 56f), new Vector2(-60f, 23f), 42, Paper);
+            _reserveText = Label(_wrist.transform, "Reserve", new Vector2(114f, 24f), new Vector2(58f, 36f), 16, Paper);
+            _capacityText = Label(_wrist.transform, "Capacity", new Vector2(114f, 22f), new Vector2(58f, 11f), 14, Muted);
+            Panel(_wrist.transform, "Reload Track", new Vector2(ReloadBarWidth, 5f), new Vector2(0f, -10f), Track);
+            _reload = Bar(_wrist.transform, "Reload Progress", ReloadBarWidth, 5f, new Vector2(-ReloadBarWidth * 0.5f, -10f), AgedBrass);
+            const float gunHealthWidth = 112f;
+            _healthText = Label(_wrist.transform, "Health Value", new Vector2(106f, 26f), new Vector2(-61f, -32f), 18, Paper);
+            Panel(_wrist.transform, "Health Track", new Vector2(gunHealthWidth, 12f), new Vector2(56f, -32f), Track);
+            _health = Bar(_wrist.transform, "Health", gunHealthWidth, 12f, new Vector2(56f - gunHealthWidth * 0.5f, -32f), Gold);
+            _reloadText = Label(_wrist.transform, "Reload State", new Vector2(234f, 24f), new Vector2(0f, -64f), 14, Paper);
 
-            // 2. Fixed bottom-right viewport status HUD (head-locked in lower-right peripheral view,
-            // placed at z=0.72m in front of waist-high cover barriers so it never clips into cover!).
-            const float sw = 304f, sh = 114f;
+            // 2. Compact viewport status HUD (upper-right above weapon silhouette).
+            const float sw = 304f, sh = 78f;
+            // Brought closer and enlarged so its text is readable on a headset (about 1 degree per glyph).
             _statusHud = CanvasAt("Viewport Status HUD", _player.HeadCamera,
-                new Vector3(0.48f, -0.24f, 0.72f), new Vector2(sw, sh), StatusUIScale);
-            _statusHud.transform.localRotation = Quaternion.Euler(14f, 24f, 0f);
+                new Vector3(0.22f, 0.16f, 0.58f), new Vector2(sw, sh), StatusUIScale);
+            _statusHud.transform.localRotation = Quaternion.Euler(-10f, 18f, 0f);
             Panel(_statusHud.transform, "Status Background", new Vector2(sw, sh), Vector2.zero, PlaqueInk);
             Panel(_statusHud.transform, "Status Top Rule", new Vector2(sw - 12f, 2f), new Vector2(0, sh * 0.5f - 2f), AgedBrass);
             Panel(_statusHud.transform, "Status Bottom Rule", new Vector2(sw - 12f, 1.5f), new Vector2(0, -sh * 0.5f + 2f), AgedBrass);
             Panel(_statusHud.transform, "Status Left Rule", new Vector2(1.5f, sh - 8f), new Vector2(-sw * 0.5f + 2f, 0), AgedBrass);
             Panel(_statusHud.transform, "Status Right Rule", new Vector2(1.5f, sh - 8f), new Vector2(sw * 0.5f - 2f, 0), AgedBrass);
-            _healthText = Label(_statusHud.transform, "Health Value", new Vector2(88, 26), new Vector2(-96, 31), 18, Paper);
-            Panel(_statusHud.transform, "Health Track", new Vector2(HealthBarWidth, 8), new Vector2(46, 31), Track);
-            _health = Bar(_statusHud.transform, "Health", HealthBarWidth, 8, new Vector2(46 - HealthBarWidth * 0.5f, 31), Gold);
-            _missionText = Label(_statusHud.transform, "Remaining Threats", new Vector2(284, 24), new Vector2(0, -2), 17, Paper);
-            _objectiveText = Label(_statusHud.transform, "Objective Progress", new Vector2(284, 24), new Vector2(0, -32), 16, Muted);
+            _missionText = Label(_statusHud.transform, "Remaining Threats", new Vector2(284, 24), new Vector2(0, 14), 17, Paper);
+            _objectiveText = Label(_statusHud.transform, "Objective Progress", new Vector2(284, 24), new Vector2(0, -16), 16, Muted);
+            _statusQuitHoldRoot = new GameObject("Status Quit Hold Progress", typeof(RectTransform));
+            _statusQuitHoldRoot.transform.SetParent(_wrist.transform, false);
+            _statusQuitHoldRoot.transform.localPosition = new Vector3(0f, -116f, 0f);
+            _statusQuitHoldRoot.transform.localScale = new Vector3(1.25f, 1.25f, 1f);
+            ((RectTransform)_statusQuitHoldRoot.transform).sizeDelta = new Vector2(sw, 34f);
+            Panel(_statusQuitHoldRoot.transform, "Status Quit Hold Background", new Vector2(sw, 34f), Vector2.zero, PlaqueInk);
+            Panel(_statusQuitHoldRoot.transform, "Status Quit Hold Top Rule", new Vector2(sw - 12f, 1.5f), new Vector2(0f, 15.5f), AgedBrass);
+            Panel(_statusQuitHoldRoot.transform, "Status Quit Hold Bottom Rule", new Vector2(sw - 12f, 1.5f), new Vector2(0f, -15.5f), AgedBrass);
+            Text statusHoldLabel = Label(_statusQuitHoldRoot.transform, "Status Quit Hold Label", new Vector2(284f, 20f), new Vector2(0f, 4f), 16, Paper);
+            SetText(statusHoldLabel, "长按 B/Y 返回主菜单");
+            Panel(_statusQuitHoldRoot.transform, "Status Quit Hold Track", new Vector2(276f, 6f), new Vector2(0f, -8f), Track);
+            _statusQuitHoldBar = Bar(_statusQuitHoldRoot.transform, "Status Quit Hold Bar", 276f, 6f, new Vector2(-138f, -8f), Gold);
+            SetBar(_statusQuitHoldBar, 0f);
+            SetActive(_statusQuitHoldRoot, false);
 
-            // Notices stack cleanly right above the fixed bottom-right status panel (never dangling off the weapon).
-            _feedback = CanvasAt("Weapon Feedback", _statusHud.transform, new Vector3(0, 86, 0),
+            // Notices stack cleanly right below the upper-right status panel.
+            _feedback = CanvasAt("Weapon Feedback", _statusHud.transform, new Vector3(0, -68, 0),
                 new Vector2(sw, 44), 1f);
             Panel(_feedback.transform, "Notice Background", new Vector2(sw, 44), Vector2.zero, PlaqueInk);
             Panel(_feedback.transform, "Notice Rule", new Vector2(sw - 12f, 1.5f), new Vector2(0, 20f), AgedBrass);
             _toast = Label(_feedback.transform, "Notice", new Vector2(288, 40), Vector2.zero, 17, Gold);
+            _feedbackGroup = _feedback.gameObject.AddComponent<CanvasGroup>();
+            _feedbackGroup.interactable = false;
+            _feedbackGroup.blocksRaycasts = false;
+            _feedbackGroup.alpha = 0f;
+            SetActive(_feedback.gameObject, false);
 
             _grenadeWrist = CanvasAt("Left Grenade HUD", _player.LeftController, Vector3.zero,
                 new Vector2(168, 62), .00048f);
@@ -423,13 +532,16 @@ namespace ShanghaiVR
         private void LateUpdate()
         {
             if (!IsInitialized || _player.Sim == null) return;
+            float unscaled = Mathf.Clamp(Time.unscaledDeltaTime, 0f, 0.05f);
             UpdateDamageVignette();
-            UpdateDirectionalHit(Time.unscaledDeltaTime);
+            UpdateDirectionalHit(unscaled);
             ObserveFeedback();
             TickStory();
-            _storyReel.Tick(_player,UIFont,Time.unscaledDeltaTime);
+            if (_appFocused && !_appPaused) _storyReel?.Tick(_player, UIFont, unscaled);
+            else _storyReel?.HideImmediate();
             UpdateWeaponPose(true);
             UpdateVisibility();
+            UpdatePresentation(unscaled);
             if (Time.unscaledTime >= _refreshAt) RefreshNow();
         }
 
@@ -488,7 +600,32 @@ namespace ShanghaiVR
         {
             if (_grenadeWrist == null || _player.LeftController == null) return;
             Transform left = _player.LeftController, head = _player.HeadCamera;
-            Vector3 position = left.position + left.up * 0.165f - left.right * 0.055f - left.forward * 0.03f;
+            Vector3 position = left.position + left.up * 0.115f - left.right * 0.095f - left.forward * 0.02f;
+            if (head != null && _wrist != null && _wrist.gameObject.activeInHierarchy)
+            {
+                Vector3 wLocal = head.InverseTransformPoint(_wrist.transform.position);
+                Vector3 gLocal = head.InverseTransformPoint(position);
+                if (wLocal.z > 0.10f && gLocal.z > 0.10f)
+                {
+                    float wx = wLocal.x / wLocal.z, wy = wLocal.y / wLocal.z;
+                    float gx = gLocal.x / gLocal.z, gy = gLocal.y / gLocal.z;
+                    float minDx = 0.066f / wLocal.z + 0.044f / gLocal.z + 0.018f;
+                    float minDy = 0.046f / wLocal.z + 0.018f / gLocal.z + 0.018f;
+                    if (Mathf.Abs(gx - wx) < minDx && Mathf.Abs(gy - wy) < minDy)
+                    {
+                        if (gy >= wy)
+                        {
+                            float targetGy = wy + minDy;
+                            position += head.up * ((targetGy - gy) * gLocal.z);
+                        }
+                        else
+                        {
+                            float targetGx = wx - minDx;
+                            position += head.right * ((targetGx - gx) * gLocal.z);
+                        }
+                    }
+                }
+            }
             Vector3 away = position - head.position;
             if (away.sqrMagnitude < .0001f) return;
             _grenadeWrist.transform.SetPositionAndRotation(position, Quaternion.LookRotation(away, head.up));
@@ -504,37 +641,62 @@ namespace ShanghaiVR
             if (!Finite(direction) || direction.sqrMagnitude < 0.0001f) direction = head.forward;
             direction.Normalize();
             if (Vector3.Dot(direction, head.forward) <= 0) direction = head.forward;
-            Vector3 delta = position - head.position;
-            float gazeDepth = Vector3.Dot(delta, head.forward), aimDepth = Vector3.Dot(delta, direction);
-            // A sphere contains the panel, notice, both eye offsets and any smoothed rotation.
-            float margin = 0.21f + Mathf.Max(0, Mathf.Max(gazeDepth, aimDepth)) * 0.04f;
-            bool gazeClear = gazeDepth <= 0 || (delta - head.forward * gazeDepth).sqrMagnitude >= margin * margin;
-            bool aimClear = aimDepth <= 0 || (delta - direction * aimDepth).sqrMagnitude >= margin * margin;
-            if (gazeClear && aimClear) return position;
-            // Move perpendicular to BOTH rays, so clearing one can never re-enter the other.
-            Vector3 escape = Vector3.Cross(head.forward, direction);
-            if (escape.sqrMagnitude < 0.00000001f) escape = -head.up;
-            else escape.Normalize();
-            float vertical = Vector3.Dot(escape, head.up);
-            if (vertical > 0.001f || (Mathf.Abs(vertical) <= 0.001f && Vector3.Dot(escape, head.right) > 0))
-                escape = -escape;
-            return position + escape * Mathf.Max(0, margin + 0.002f - Vector3.Dot(delta, escape));
+            Vector3 downLeft = (-head.right * 0.55f - head.up * 0.84f).normalized;
+            // Nudge radially outward/downward only by the minimum needed to clear gaze & aim rays,
+            // keeping the weapon plaque tightly attached to the gun instead of jumping across the view.
+            for (int iter = 0; iter < 4; iter++)
+            {
+                Vector3 delta = position - head.position;
+                float gazeDepth = Vector3.Dot(delta, head.forward), aimDepth = Vector3.Dot(delta, direction);
+                float margin = 0.205f + Mathf.Max(0f, Mathf.Max(gazeDepth, aimDepth)) * 0.03f;
+                Vector3 gazePerp = delta - head.forward * gazeDepth;
+                Vector3 aimPerp = delta - direction * aimDepth;
+                float gDist = gazePerp.magnitude, aDist = aimPerp.magnitude;
+                bool gazeClear = gazeDepth <= 0f || gDist >= margin;
+                bool aimClear = aimDepth <= 0f || aDist >= margin;
+                if (gazeClear && aimClear) break;
+                if (!gazeClear)
+                {
+                    Vector3 escG = gDist > 0.02f ? gazePerp / gDist : downLeft;
+                    position += escG * (margin + 0.006f - gDist);
+                    delta = position - head.position;
+                    aimDepth = Vector3.Dot(delta, direction);
+                    aimPerp = delta - direction * aimDepth;
+                    aDist = aimPerp.magnitude;
+                    margin = 0.205f + Mathf.Max(0f, Mathf.Max(Vector3.Dot(delta, head.forward), aimDepth)) * 0.03f;
+                    aimClear = aimDepth <= 0f || aDist >= margin;
+                }
+                if (!aimClear)
+                {
+                    Vector3 escA = aDist > 0.02f ? aimPerp / aDist : Vector3.ProjectOnPlane(downLeft, direction);
+                    if (escA.sqrMagnitude < 0.0001f) escA = Vector3.ProjectOnPlane(-head.up, direction);
+                    position += escA.normalized * (margin + 0.006f - aDist);
+                }
+                Vector3 delta2 = position - head.position;
+                float gd2 = Vector3.Dot(delta2, head.forward), ad2 = Vector3.Dot(delta2, direction);
+                float m2 = 0.205f + Mathf.Max(0f, Mathf.Max(gd2, ad2)) * 0.03f;
+                bool gc2 = gd2 <= 0f || (delta2 - head.forward * gd2).sqrMagnitude >= m2 * m2;
+                bool ac2 = ad2 <= 0f || (delta2 - direction * ad2).sqrMagnitude >= m2 * m2;
+                if (!gc2 || !ac2)
+                    position += (Vector3.Dot(delta2, head.up) <= 0.02f ? -head.up : head.up) * 0.08f;
+            }
+            return position;
         }
 
         private static Vector3 WeaponOffset(EquipmentType equipment)
         {
-            // Mount the compact ammo badge directly beside the outer (right) side of the rear iron sight
-            // so it stays locked next to the sights without ever entering the center gaze/aim cone.
+            // Positioned at the clear lower-left of the weapon so ammo & health stay weapon-mounted
+            // while avoiding right-hand sleeve/receiver occlusion even after ClearSightlines adjustment.
             switch (equipment)
             {
-                case EquipmentType.Rifle: return new Vector3(0.115f, 0.068f, 0.10f);
-                case EquipmentType.MachineGun: return new Vector3(0.125f, 0.072f, 0.08f);
-                case EquipmentType.Rocket: return new Vector3(0.155f, 0.068f, 0.08f);
-                case EquipmentType.HeavyGun: return new Vector3(0.32f, 0.11f, -0.02f);
-                case EquipmentType.Camera: return new Vector3(0.125f, 0.055f, 0.03f);
+                case EquipmentType.Rifle: return new Vector3(-0.178f, -0.035f, 0.075f);
+                case EquipmentType.MachineGun: return new Vector3(-0.185f, -0.085f, 0.08f);
+                case EquipmentType.Rocket: return new Vector3(-0.195f, -0.080f, 0.08f);
+                case EquipmentType.HeavyGun: return new Vector3(-0.305f, 0.115f, 0.02f);
+                case EquipmentType.Camera: return new Vector3(-0.175f, -0.055f, 0.065f);
                 case EquipmentType.Pistol:
-                case EquipmentType.Grenade: return new Vector3(0.105f, 0.062f, 0.055f);
-                default: return new Vector3(0.115f, 0.066f, 0.07f);
+                case EquipmentType.Grenade: return new Vector3(-0.175f, -0.085f, 0.06f);
+                default: return new Vector3(-0.180f, -0.085f, 0.07f);
             }
         }
 
@@ -546,15 +708,46 @@ namespace ShanghaiVR
                 _visiblePhase = sim.Phase;
                 VisiblePhase = sim.Phase.ToString();
             }
+            SyncMenuTransition(sim);
             bool playing = sim.Phase == GamePhase.Playing;
-            SetActive(_menu.gameObject, !playing);
+            bool menuActive = _menuTargetVisible || _menuAlpha > ActiveAlphaFloor;
+            SetActive(_menu.gameObject, menuActive);
+            if (!menuActive && _menuGroup != null) _menuGroup.alpha = 0f;
             SetActive(_wrist.gameObject, playing && _weaponParent != null && _weaponParent.gameObject.activeInHierarchy);
             SetActive(_statusHud.gameObject, playing);
-            SetActive(_feedback.gameObject, playing && Time.unscaledTime < _toastUntil);
+            bool allowFeedback = playing && !_player.SafetyPaused && _appFocused && !_appPaused;
+            if (!allowFeedback)
+            {
+                _toastUntil = 0f;
+                _notice = "";
+                _noticePriority = 0;
+                if (_feedbackGroup != null) _feedbackGroup.alpha = 0f;
+                SetActive(_feedback.gameObject, false);
+            }
+            else
+            {
+                float remaining = _toastUntil - Time.unscaledTime;
+                if (remaining > 0f)
+                {
+                    SetActive(_feedback.gameObject, true);
+                    if (_feedbackGroup != null)
+                    {
+                        _feedbackGroup.alpha = remaining < NoticeFadeOutSeconds
+                            ? Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(remaining / NoticeFadeOutSeconds))
+                            : 1f;
+                    }
+                }
+                else
+                {
+                    if (_feedbackGroup != null) _feedbackGroup.alpha = 0f;
+                    SetActive(_feedback.gameObject, false);
+                }
+            }
             SetActive(_grenadeWrist.gameObject, playing && _player.LeftController != null &&
-                !_player.LeftGrenadeHeld && sim.Equipment != EquipmentType.Grenade &&
+                sim.Equipment != EquipmentType.Grenade &&
                 sim.IsWeaponAvailable(EquipmentType.Grenade));
-            bool storySafe = playing && !_player.SafetyPaused && _appFocused && !_appPaused && _storyLeft > 0;
+            bool storySafe = playing && !_player.SafetyPaused && _appFocused && !_appPaused &&
+                (_storyLeft > 0f || (_storyDismissing && _storyFadeOutLeft > 0f));
             if (storySafe)
             {
                 Vector3 fromHead = _story.transform.position - _player.HeadCamera.position;
@@ -563,9 +756,315 @@ namespace ShanghaiVR
                 storySafe = aim.sqrMagnitude < 0.0001f || Vector3.Dot(fromHead, aim) <= 0 ||
                     Vector3.Cross(fromHead, aim.normalized).sqrMagnitude > 0.19f;
             }
-            SetActive(_story.gameObject, storySafe);
+            bool showStory = storySafe && (_storyDismissing || _storyAge >= StoryDelaySeconds);
+            SetActive(_story.gameObject, showStory);
+            if (!showStory && _storyGroup != null) _storyGroup.alpha = 0f;
             UpdateDamageVignette();
             UpdateDirectionalHit(0f);
+            UpdateSecondaryQuitProgress();
+        }
+
+        private void UpdateSecondaryQuitProgress()
+        {
+            bool allowHud = isActiveAndEnabled && _appFocused && !_appPaused &&
+                _player != null && _player.Sim != null && !_player.SafetyPaused;
+            float progress = allowHud ? _player.SecondaryQuitProgress : 0f;
+            GamePhase phase = _player != null && _player.Sim != null ? _player.Sim.Phase : GamePhase.Ready;
+            bool showPlaying = allowHud && progress > 0f && phase == GamePhase.Playing;
+            bool showMenu = allowHud && progress > 0f && phase != GamePhase.Playing && phase != GamePhase.Ready &&
+                _menu != null && _menu.gameObject.activeSelf;
+            if (_statusQuitHoldRoot != null) SetActive(_statusQuitHoldRoot, showPlaying);
+            if (_statusQuitHoldBar != null) SetBar(_statusQuitHoldBar, showPlaying ? progress : 0f);
+            if (_menuQuitHoldRoot != null) SetActive(_menuQuitHoldRoot, showMenu);
+            if (_menuQuitHoldBar != null) SetBar(_menuQuitHoldBar, showMenu ? progress : 0f);
+        }
+
+        private void ResetSecondaryQuitProgress()
+        {
+            if (_statusQuitHoldBar != null) SetBar(_statusQuitHoldBar, 0f);
+            if (_statusQuitHoldRoot != null) SetActive(_statusQuitHoldRoot, false);
+            if (_menuQuitHoldBar != null) SetBar(_menuQuitHoldBar, 0f);
+            if (_menuQuitHoldRoot != null) SetActive(_menuQuitHoldRoot, false);
+        }
+
+        private void ResetPresentationState(bool hideMenu)
+        {
+            _settlementActive = false;
+            _settlementElapsed = SettlementDuration;
+            _missionPulseLeft = 0f;
+            _cheatPulseLeft = 0f;
+            SelectedPlateScale = 1f;
+            ResetPlateScales();
+            RestoreMenuTextAlphas();
+            _storyDismissing = false;
+            _storyFadeOutLeft = 0f;
+            _storyFadeOutStartAlpha = 0f;
+            if (_storyGroup != null) _storyGroup.alpha = 0f;
+            ResetSecondaryQuitProgress();
+            _toastUntil = 0f;
+            _notice = "";
+            _noticePriority = 0;
+            if (_feedbackGroup != null) _feedbackGroup.alpha = 0f;
+            if (_feedback != null) SetActive(_feedback.gameObject, false);
+            if (hideMenu || (_player != null && _player.Sim != null && _player.Sim.Phase == GamePhase.Playing))
+            {
+                _menuTargetVisible = false;
+                _menuAlpha = 0f;
+                if (_menuGroup != null) _menuGroup.alpha = 0f;
+                if (_menu != null) SetActive(_menu.gameObject, false);
+                if (hideMenu) _menuAnimPhase = (GamePhase)(-1);
+            }
+        }
+
+        private void SyncMenuTransition(GameSimulation sim)
+        {
+            if (_menuAnimPhase == sim.Phase) return;
+            _menuAnimPhase = sim.Phase;
+            bool showMenu = sim.Phase != GamePhase.Playing;
+            _menuTargetVisible = showMenu;
+            if (showMenu)
+            {
+                _menuTransitionCount++;
+                _menuAlpha = ActiveAlphaFloor;
+                if (_menuGroup != null) _menuGroup.alpha = _menuAlpha;
+                _lastMenuPage = _player.CurrentMenuPage;
+                _lastSelectedMission = Mathf.Clamp(_player.SelectedMission, 0, GameSimulation.Stages.Length - 1);
+                _lastCheatCursor = Mathf.Clamp(_player.MenuCursor, 0, 5);
+                _missionPulseLeft = 0f;
+                _cheatPulseLeft = 0f;
+                SelectedPlateScale = 1f;
+                ResetPlateScales();
+                bool isSettlement = sim.Phase == GamePhase.Won || sim.Phase == GamePhase.Lost || sim.Phase == GamePhase.Transition;
+                _settlementActive = isSettlement;
+                _settlementElapsed = isSettlement ? 0f : SettlementDuration;
+                if (isSettlement)
+                {
+                    _settleTargetScore = sim.Score;
+                    _settleTargetKills = sim.Kills;
+                    _settleTargetCaptures = sim.Captures;
+                    _settleTargetAccuracy = sim.Shots == 0 ? 0 : Mathf.RoundToInt(100f * sim.Hits / sim.Shots);
+                    _settleTargetRefunds = sim.PrecisionRefunds;
+                    _settleTargetInterrupts = sim.TacticalInterrupts;
+                    _settleTargetMultiKills = sim.MultiKillBlasts;
+                    _settleStatsPrefix = CampaignProgress(sim);
+                }
+                else RestoreMenuTextAlphas();
+            }
+            else
+            {
+                _settlementActive = false;
+                _settlementElapsed = SettlementDuration;
+                _missionPulseLeft = 0f;
+                _cheatPulseLeft = 0f;
+                SelectedPlateScale = 1f;
+                ResetPlateScales();
+                RestoreMenuTextAlphas();
+                if (_menu == null || !_menu.gameObject.activeSelf) _menuAlpha = 0f;
+            }
+        }
+
+        private void UpdatePresentation(float delta)
+        {
+            var sim = _player.Sim;
+            if (_menuGroup != null)
+            {
+                if (_menuTargetVisible)
+                {
+                    _menuAlpha = Mathf.Min(1f, _menuAlpha + delta / MenuFadeInSeconds);
+                    _menuGroup.alpha = Mathf.SmoothStep(ActiveAlphaFloor, 1f, Mathf.Clamp01((_menuAlpha - ActiveAlphaFloor) / (1f - ActiveAlphaFloor)));
+                }
+                else if (_menuAlpha > 0f)
+                {
+                    _menuAlpha = Mathf.Max(0f, _menuAlpha - delta / MenuFadeOutSeconds);
+                    if (_menuAlpha <= ActiveAlphaFloor)
+                    {
+                        _menuAlpha = 0f;
+                        _menuGroup.alpha = 0f;
+                        SetActive(_menu.gameObject, false);
+                    }
+                    else
+                    {
+                        _menuGroup.alpha = Mathf.SmoothStep(ActiveAlphaFloor, 1f, Mathf.Clamp01((_menuAlpha - ActiveAlphaFloor) / (1f - ActiveAlphaFloor)));
+                    }
+                }
+            }
+            ApplySelectionFeedback(sim, delta);
+            if (_settlementActive)
+            {
+                _settlementElapsed = Mathf.Min(SettlementDuration, _settlementElapsed + delta);
+                ApplySettlementVisuals(sim);
+            }
+            UpdateStoryPresentation(sim, delta);
+        }
+
+        private void ApplySelectionFeedback(GameSimulation sim, float delta)
+        {
+            bool browsing = sim.Phase == GamePhase.Ready || sim.Phase == GamePhase.Paused;
+            if (!browsing)
+            {
+                SelectedPlateScale = 1f;
+                return;
+            }
+            if (_lastMenuPage != _player.CurrentMenuPage)
+            {
+                _lastMenuPage = _player.CurrentMenuPage;
+                _lastCheatCursor = Mathf.Clamp(_player.MenuCursor, 0, _cheatPlates.Length - 1);
+                _cheatPulseLeft = 0f;
+                if (_menuTargetVisible && _menuAlpha > 0.45f) _menuAlpha = 0.45f;
+            }
+            int selectedMission = Mathf.Clamp(_player.SelectedMission, 0, GameSimulation.Stages.Length - 1);
+            if (_lastSelectedMission != selectedMission)
+            {
+                _lastSelectedMission = selectedMission;
+                _missionPulseLeft = SelectPulseSeconds;
+            }
+            _missionPulseLeft = Mathf.Max(0f, _missionPulseLeft - delta);
+            float missionPulse = _missionPulseLeft > 0f ? Mathf.Sin((1f - _missionPulseLeft / SelectPulseSeconds) * Mathf.PI) : 0f;
+            float missionScale = 1f + (SelectPeakScale - 1f) * missionPulse;
+            for (int i = 0; i < _missionPlates.Length; i++)
+            {
+                bool sel = i == selectedMission;
+                Vector3 targetScale = sel ? new Vector3(missionScale, missionScale, 1f) : Vector3.one;
+                if (_missionPlates[i].rectTransform.localScale != targetScale)
+                    _missionPlates[i].rectTransform.localScale = targetScale;
+                if (_missionNumbers[i].rectTransform.localScale != targetScale)
+                    _missionNumbers[i].rectTransform.localScale = targetScale;
+                if (sel) SetColor(_missionPlates[i], Color.Lerp(Gold, GoldHighlight, missionPulse));
+            }
+            int cursor = Mathf.Clamp(_player.MenuCursor, 0, _cheatPlates.Length - 1);
+            if (_lastCheatCursor != cursor)
+            {
+                _lastCheatCursor = cursor;
+                _cheatPulseLeft = SelectPulseSeconds;
+            }
+            _cheatPulseLeft = Mathf.Max(0f, _cheatPulseLeft - delta);
+            float cheatPulse = _cheatPulseLeft > 0f ? Mathf.Sin((1f - _cheatPulseLeft / SelectPulseSeconds) * Mathf.PI) : 0f;
+            float cheatScale = 1f + (SelectPeakScale - 1f) * cheatPulse;
+            for (int i = 0; i < _cheatPlates.Length; i++)
+            {
+                bool sel = i == cursor && _cheatPlates[i].gameObject.activeSelf;
+                Vector3 targetScale = sel ? new Vector3(cheatScale, cheatScale, 1f) : Vector3.one;
+                if (_cheatPlates[i].rectTransform.localScale != targetScale)
+                    _cheatPlates[i].rectTransform.localScale = targetScale;
+                if (_cheatLabels[i].rectTransform.localScale != targetScale)
+                    _cheatLabels[i].rectTransform.localScale = targetScale;
+                if (sel) SetColor(_cheatPlates[i], Color.Lerp(Gold, GoldHighlight, cheatPulse));
+            }
+            SelectedPlateScale = Mathf.Max(missionScale, cheatScale);
+        }
+
+        private void ResetPlateScales()
+        {
+            if (_missionPlates != null)
+            {
+                for (int i = 0; i < _missionPlates.Length; i++)
+                {
+                    if (_missionPlates[i] != null) _missionPlates[i].rectTransform.localScale = Vector3.one;
+                    if (_missionNumbers != null && i < _missionNumbers.Length && _missionNumbers[i] != null)
+                        _missionNumbers[i].rectTransform.localScale = Vector3.one;
+                }
+            }
+            if (_cheatPlates != null)
+            {
+                for (int i = 0; i < _cheatPlates.Length; i++)
+                {
+                    if (_cheatPlates[i] != null) _cheatPlates[i].rectTransform.localScale = Vector3.one;
+                    if (_cheatLabels != null && i < _cheatLabels.Length && _cheatLabels[i] != null)
+                        _cheatLabels[i].rectTransform.localScale = Vector3.one;
+                }
+            }
+        }
+
+        private void RestoreMenuTextAlphas()
+        {
+            ApplyTextAlpha(_body, Paper, 1f);
+            ApplyTextAlpha(_journal, Gold, 1f);
+            ApplyTextAlpha(_stats, Muted, 1f);
+            ApplyTextAlpha(_action, Gold, 1f);
+            ApplyTextAlpha(_footer, Muted, 1f);
+        }
+
+        private void ApplySettlementVisuals(GameSimulation sim)
+        {
+            float t = _settlementElapsed;
+            float bodyAlpha = Mathf.SmoothStep(ActiveAlphaFloor, 1f, Mathf.Clamp01((t - 0.12f) / 0.26f));
+            float statsAlpha = Mathf.SmoothStep(ActiveAlphaFloor, 1f, Mathf.Clamp01((t - 0.26f) / 0.28f));
+            float actionAlpha = Mathf.SmoothStep(ActiveAlphaFloor, 1f, Mathf.Clamp01((t - 0.48f) / 0.30f));
+            ApplyTextAlpha(_body, Paper, bodyAlpha);
+            ApplyTextAlpha(_journal, Gold, bodyAlpha);
+            ApplyTextAlpha(_stats, Muted, statsAlpha);
+            ApplyTextAlpha(_action, Gold, actionAlpha);
+            ApplyTextAlpha(_footer, Muted, actionAlpha);
+            float rollU = Mathf.Clamp01((t - 0.26f) / 0.38f);
+            float eased = 1f - (1f - rollU) * (1f - rollU);
+            int shownScore = Mathf.RoundToInt(_settleTargetScore * eased);
+            int shownKills = Mathf.RoundToInt(_settleTargetKills * eased);
+            int shownCaptures = Mathf.RoundToInt(_settleTargetCaptures * eased);
+            int shownAccuracy = Mathf.RoundToInt(_settleTargetAccuracy * eased);
+            int shownRefunds = Mathf.RoundToInt(_settleTargetRefunds * eased);
+            int shownInterrupts = Mathf.RoundToInt(_settleTargetInterrupts * eased);
+            int shownMulti = Mathf.RoundToInt(_settleTargetMultiKills * eased);
+            string photos = _settleTargetCaptures > 0 ? $" · 拍摄 {shownCaptures}" : "";
+            string badges = sim.ReplayBadges();
+            string badgeSuffix = string.IsNullOrEmpty(badges) ? "" : $" · [{badges}]";
+            string goalHint = sim.ReplayBadgeGoalHint();
+            string goalSuffix = string.IsNullOrEmpty(goalHint) ? "" : $" · {goalHint}";
+            string line = $"分数 {shownScore} · 击倒 {shownKills}{photos} · 命中率 {shownAccuracy}%\n回弹 {shownRefunds} · 打断 {shownInterrupts} · 多杀 {shownMulti}{badgeSuffix}{goalSuffix}";
+            SetText(_stats, $"{_settleStatsPrefix}\n{line}");
+        }
+
+        private static void ApplyTextAlpha(Text text, Color baseColor, float alpha)
+        {
+            if (text == null) return;
+            baseColor.a = alpha;
+            SetColor(text, baseColor);
+        }
+
+        private void UpdateStoryPresentation(GameSimulation sim, float delta)
+        {
+            if (_story == null || _storyGroup == null) return;
+            if (sim.Phase != GamePhase.Playing || _player.SafetyPaused || !_appFocused || _appPaused)
+            {
+                _storyDismissing = false;
+                _storyFadeOutLeft = 0f;
+                _storyFadeOutStartAlpha = 0f;
+                _storyGroup.alpha = 0f;
+                SetActive(_story.gameObject, false);
+                return;
+            }
+            if (_storyDismissing)
+            {
+                _storyFadeOutLeft = Mathf.Max(0f, _storyFadeOutLeft - delta);
+                if (_storyFadeOutLeft <= 0f || _storyFadeOutStartAlpha <= ActiveAlphaFloor + 0.001f)
+                {
+                    _storyDismissing = false;
+                    _storyFadeOutLeft = 0f;
+                    _storyFadeOutStartAlpha = 0f;
+                    _storyGroup.alpha = 0f;
+                    SetActive(_story.gameObject, false);
+                    return;
+                }
+                if (_story.gameObject.activeSelf)
+                    _storyGroup.alpha = Mathf.SmoothStep(ActiveAlphaFloor, _storyFadeOutStartAlpha, Mathf.Clamp01(_storyFadeOutLeft / StoryFadeOutSeconds));
+                return;
+            }
+            if (_storyLeft <= 0f)
+            {
+                _storyGroup.alpha = 0f;
+                SetActive(_story.gameObject, false);
+                return;
+            }
+            _storyAge += delta;
+            if (!_story.gameObject.activeSelf)
+            {
+                _storyGroup.alpha = 0f;
+                return;
+            }
+            float inAlpha = Mathf.SmoothStep(ActiveAlphaFloor, 1f, Mathf.Clamp01((_storyAge - StoryDelaySeconds) / StoryFadeInSeconds));
+            float outAlpha = _storyLeft < StoryFadeOutSeconds
+                ? Mathf.SmoothStep(ActiveAlphaFloor, 1f, Mathf.Clamp01(_storyLeft / StoryFadeOutSeconds))
+                : 1f;
+            _storyGroup.alpha = Mathf.Min(inAlpha, outAlpha);
         }
 
         private void UpdateDamageVignette()
@@ -632,17 +1131,21 @@ namespace ShanghaiVR
             var available = sim.AvailableWeapons;
             int slot = Array.IndexOf(available, sim.Equipment);
             bool camera = sim.Equipment == EquipmentType.Camera;
-            SetText(_weaponTitle, $"{(camera ? "相机（额外玩法）" : weapon.Name)}  {slot + 1}/{available.Length}");
+            string stabTag = _player.IsTwoHandStabilized ? " 【稳瞄】" : "";
+            SetText(_weaponTitle, $"{(camera ? "相机（额外玩法）" : weapon.Name)} {slot + 1}/{available.Length}{stabTag}");
             bool grenade = sim.Equipment == EquipmentType.Grenade;
-            int ammoSize = camera ? 38 : 54;
+            int ammoSize = camera ? 30 : 42;
             if (_ammoText.fontSize != ammoSize) _ammoText.fontSize = ammoSize;
             SetText(_ammoText, camera ? (sim.PhotoLeft > 0 ? "过片" : "就绪") : sim.Ammo.ToString("00"));
             SetColor(_ammoText, !camera && sim.Ammo == 0 ? Danger : Paper);
-            SetText(_reserveText, camera ? $"拍摄 {sim.Captures}" : sim.Reserve < 0 ? "备用 无限" : $"备用 {sim.Reserve}");
+            SetText(_reserveText, camera ? $"拍摄 {sim.Captures}" : sim.CheatNoReload ? "免换弹" : sim.Reserve < 0 ? "备用 无限" : $"备用 {sim.Reserve}");
             SetText(_capacityText, camera ? "无需弹药" : grenade ? "投掷物" : $"容量 {weapon.Capacity}");
-            SetText(_healthText, $"生命 {sim.Health}");
+            bool lowHealth = !sim.CheatGodMode && sim.Health <= 30;
+            SetText(_healthText, sim.CheatGodMode ? $"锁血 {sim.Health}" : $"生命 {sim.Health}");
+            SetColor(_healthText, lowHealth ? Danger : Paper);
             SetBar(_health, sim.Health / 100f);
-            SetColor(_health, sim.Health <= 30 ? Danger : Gold);
+            SetColor(_health, sim.CheatGodMode ? Paper : lowHealth ? Danger : Gold);
+            if (_weaponFrame != null) SetColor(_weaponFrame, lowHealth ? Danger : AgedBrass);
             float progress = 0;
             string state;
             if (camera)
@@ -662,18 +1165,21 @@ namespace ShanghaiVR
             else state = _player.AimBlocked ? "枪口受阻 · 移出掩体" : "左扳机装填 · A/X 切换";
             if (_player.AimBlocked && sim.ReloadLeft <= 0 && (!camera || sim.PhotoLeft <= 0))
                 state = camera ? "镜头受阻 · 移出掩体" : grenade ? "投掷受阻 · 移出掩体" : "枪口受阻 · 移出掩体";
-            else if (!_player.ReticleVisible && sim.ReloadLeft <= 0)
+            else if (!_player.ReticleVisible && (camera ? sim.PhotoLeft <= 0 : sim.ReloadLeft <= 0 && sim.Ammo > 0))
                 state = "准心隐藏 · 右摇杆按下显示";
             SetText(_reloadText, state);
             SetColor(_reloadText, _player.AimBlocked || (!camera && sim.Ammo == 0) ? Danger : Paper);
             SetBar(_reload, progress);
-            int remaining = RemainingThreats(sim);
-            SetText(_missionText, $"关 {sim.StageIndex + 1:00} · 段 {sim.RouteIndex + 1}/{CampaignRoute.Count} · 余敌 {remaining}");
+            SetColor(_reload, sim.ReloadLeft > 0 || (camera && sim.PhotoLeft > 0) ? Gold : AgedBrass);
+            int remaining = RemainingRouteThreats(sim);
+            SetText(_missionText, $"关 {sim.StageIndex + 1:00} · 段 {sim.RouteIndex + 1}/{CampaignRoute.Count} · 本段余敌 {remaining}");
             SetText(_objectiveText, LiveObjective(sim));
-            SetText(_grenadeText, _player.LeftGrenadeHeld
-                ? $"手雷 {sim.GrenadeCount:00}\n" + (_player.LeftGrenadeBlocked ? "释放受阻 · 调整左手" : "松手投掷 · 右手可射击")
-                : $"手雷 {sim.GrenadeCount:00}\n左握把取雷");
-            SetColor(_grenadeText, _player.LeftGrenadeBlocked || sim.GrenadeCount == 0 ? Danger : Paper);
+            string grenadeHeader = sim.CheatNoReload ? "手雷 无限" : $"手雷 {sim.GrenadeCount:00}";
+            string grenadeHint = _player.LeftGrenadeHeld
+                ? (_player.LeftGrenadeBlocked ? "释放受阻 · 调整左手" : "松手投掷 · 右手可射击")
+                : (sim.CheatNoReload || sim.GrenadeCount > 0 ? "握把取雷 · 举手弹雷" : "已用尽 · 举手弹雷");
+            SetText(_grenadeText, grenadeHeader + "\n" + grenadeHint);
+            SetColor(_grenadeText, _player.LeftGrenadeBlocked || (!sim.CheatNoReload && sim.GrenadeCount == 0) ? Danger : Paper);
         }
 
         private void RefreshMenu(GameSimulation sim)
@@ -682,92 +1188,308 @@ namespace ShanghaiVR
             int selected = Mathf.Clamp(browsing ? _player.SelectedMission : sim.StageIndex, 0, GameSimulation.Stages.Length - 1);
             int unlocked = Mathf.Clamp(sim.UnlockedStage, 0, GameSimulation.Stages.Length - 1);
             StageSpec stage = GameSimulation.Stages[selected];
-            SetActive(_missionChoices.gameObject, browsing);
-            SetText(_eyebrow, $"第 {stage.Chapter + 1} 章 · {stage.Label}    已解锁 {unlocked + 1}/{GameSimulation.Stages.Length} 关");
-            SetText(_missionHeader, $"任务 {selected + 1:00}/{GameSimulation.Stages.Length} · {stage.Name}");
+            StageSpec activeStage = GameSimulation.Stages[Mathf.Clamp(sim.StageIndex, 0, GameSimulation.Stages.Length - 1)];
+            MenuPage page = browsing ? _player.CurrentMenuPage : MenuPage.Home;
             string safety = _player.SafetyMessage, action = "";
             string footer = "长按 B/Y 1.2秒返回主菜单 · 保留进度";
             Color safetyColor = Danger;
-            Vector2 bodySize = new Vector2(856, browsing ? 178 : 264);
-            Vector2 bodyPosition = new Vector2(0, browsing ? 97 : 140);
-            if (_body.rectTransform.sizeDelta != bodySize) _body.rectTransform.sizeDelta = bodySize;
-            if (_body.rectTransform.anchoredPosition != bodyPosition) _body.rectTransform.anchoredPosition = bodyPosition;
+            var currentBeat = CampaignRoute.Get(sim.StageIndex, sim.RouteIndex);
+            string journal = CurrentJournal(sim);
+
             if (browsing)
             {
-                for (int i = 0; i < _missionNumbers.Length; i++)
+                SetText(_eyebrow, $"第 {activeStage.Chapter + 1} 章 · {activeStage.Label}    已解锁 {unlocked + 1}/{GameSimulation.Stages.Length} 关");
+                bool showMissions = page == MenuPage.Missions;
+                bool showBody = page == MenuPage.Missions || page == MenuPage.Controls || page == MenuPage.ConfirmNewCampaign || page == MenuPage.ConfirmSwitchMission;
+                SetActive(_missionChoices.gameObject, showMissions);
+                SetActive(_cheatRoot.gameObject, true);
+                SetActive(_body.gameObject, showBody);
+                SetActive(_journal.gameObject, false);
+                bool hasSafety = !string.IsNullOrEmpty(_player.SafetyMessage) || _player.SafetyPaused;
+                SetActive(_actionPlate.gameObject, hasSafety);
+                SetActive(_action.gameObject, hasSafety);
+                _stats.fontSize = 20;
+                SetRect(_stats.rectTransform, new Vector2(856, 64), new Vector2(0, hasSafety ? -176 : -210));
+                SetRect(_safety.rectTransform, new Vector2(856, 44), new Vector2(0, -234));
+                SetRect(_actionPlate.rectTransform, new Vector2(856, 68), new Vector2(0, -296));
+                SetRect(_action.rectTransform, new Vector2(840, 66), new Vector2(0, -296));
+                SetRect(_footer.rectTransform, new Vector2(856, hasSafety ? 84 : 90), new Vector2(0, hasSafety ? -380 : -366));
+
+                string diffLabel = _player.Difficulty == GameDifficulty.Casual ? "休闲" : _player.Difficulty == GameDifficulty.Veteran ? "老兵" : "标准";
+                string volLabel = _player.MasterVolume <= 0.01f ? "静音" : Mathf.RoundToInt(_player.MasterVolume * 100f) + "%";
+                string reticleSizeLabel = Mathf.RoundToInt(_player.ReticleScale * 100f) + "%";
+                int optionCount = 0;
+                bool heroFirst = false;
+                float startY = 186f, rowStep = 68f, rowHeight = 54f;
+                int rowFont = 24;
+                SetActive(_cheatHeader.gameObject, false);
+
+                switch (page)
                 {
-                    bool locked = i > unlocked;
-                    SetText(_missionNumbers[i], locked ? $"{i + 1:00} 锁" : $"{i + 1:00}");
-                    SetColor(_missionNumbers[i], i == selected ? Ink : locked ? Muted : Paper);
-                    SetColor(_missionPlates[i], i == selected ? Gold : Ink);
-                }
-                SetText(_body, $"{ChapterStories[stage.Chapter]}\n{MissionPreludes[selected]}\n目标：{stage.Objective}");
-            }
-            var currentBeat = CampaignRoute.Get(sim.StageIndex, sim.RouteIndex);
-            string journal = sim.Phase == GamePhase.Ready
-                ? $"起点：{CampaignRoute.Get(selected, 0).Place}\n{CampaignRoute.Get(selected, 0).Action}\n{ObjectiveHint(stage.ObjectiveKind)} · 本关 {CampaignRoute.Count} 段"
-                : CurrentJournal(sim);
-            switch (sim.Phase)
-            {
-                case GamePhase.Ready:
-                    SetText(_title, "血战上海滩 · 华成龙");
-                    string saveStatus = !_player.HasCheckpoint ? "选择已解锁任务开始 · 进入关卡时保存检查点"
-                        : sim.CompletedCampaign ? "通关记录已保存 · 可重玩已解锁任务"
-                        : "存档已就绪 · 恢复到最近保存的任务起点，不是战斗现场";
-                    SetText(_stats, $"{saveStatus}\n{CampaignProgress(sim)}");
-                    action = _player.HasCheckpoint
-                        ? sim.CompletedCampaign
-                            ? "未选关时 A/X：查看战役结算\n左摇杆左右选关后 A/X：重玩所选任务"
-                            : "未选关时 A/X：恢复存档\n左摇杆左右选关后 A/X：从所选关起点开始"
-                        : "左摇杆左右：选择已解锁任务\nA/X：开始所选任务";
-                    footer = "右扳机射击 · 左扳机装填 · 左握把取雷/松手投掷\nA/X 或右摇杆上下切装备 · 右摇杆左右调准心\n战斗中按右摇杆：准心开关 · 左摇杆左右转身 · B/Y 暂停/长按菜单";
-                    break;
-                case GamePhase.Paused:
-                    SetText(_title, "暂停 · 行动记录");
-                    SetText(_stats, $"当前：第 {sim.StageIndex + 1:00} 关 · {LiveObjective(sim)} · 剩余威胁 {RemainingThreats(sim)}\n{ResultLine(sim)}");
-                    action = "B/Y 短按：继续当前战斗\n左摇杆选关 · A/X：从所选任务起点开始";
-                    footer = "行程与环境声已暂停 · B/Y 继续\n检查点保存任务起点 · 长按 B/Y 1.2秒回主菜单，保留进度\n按下右摇杆：额外相机 " + (_player.LegacyCameraEnabled ? "开" : "关") + "（非原作）";
-                    if (string.IsNullOrEmpty(safety))
+                    case MenuPage.Home:
+                        heroFirst = true;
+                        optionCount = 5;
+                        if (sim.Phase == GamePhase.Ready)
+                        {
+                            SetText(_title, "血战上海滩 · 华成龙");
+                            string primaryLabel = !_player.HasCheckpoint ? "开始行动"
+                                : _player.HasCompletedCampaignCheckpoint ? "查看战役结算" : "继续战役";
+                            SetText(_missionHeader, _player.HasCheckpoint
+                                ? $"当前档案：第 {sim.StageIndex + 1:00} 关 · {activeStage.Name}"
+                                : "1937 上海 · 十六关抗敌行动");
+                            _cheatItems[0] = primaryLabel;
+                            _cheatItems[1] = "任务选择";
+                            _cheatItems[2] = "设置";
+                            _cheatItems[3] = "新战役";
+                            _cheatItems[4] = "操作指南";
+                            string saveStatus = !_player.HasCheckpoint ? "首次行动将从第 01 关开始并自动保存检查点"
+                                : _player.HasCompletedCampaignCheckpoint ? "战役已通关 · 可查看结算或重玩任意关卡"
+                                : "继续战役将恢复至最近保存的任务起点";
+                            SetText(_stats, $"{saveStatus}\n{CampaignProgress(sim)}");
+                            footer = "右摇杆上下选择 · A/X 或右扳机确认\n左摇杆左右快捷选关 · 按右摇杆切换额外相机（" + (_player.LegacyCameraEnabled ? "开" : "关") + "）";
+                        }
+                        else
+                        {
+                            SetText(_title, "暂停 · 行动中断");
+                            SetText(_missionHeader, $"第 {sim.StageIndex + 1:00} 关 第 {sim.RouteIndex + 1}/{CampaignRoute.Count} 段 · {activeStage.Name}");
+                            _cheatItems[0] = "继续行动";
+                            _cheatItems[1] = "任务选择";
+                            _cheatItems[2] = "设置";
+                            _cheatItems[3] = "辅助玩法";
+                            _cheatItems[4] = "操作指南";
+                            SetText(_stats, $"{LiveObjective(sim)} · 余敌 {RemainingThreats(sim)}\n{ResultLine(sim)}");
+                            footer = "B/Y 短按立即继续 · 右摇杆上下选择 · A/X 或右扳机确认\n长按 B/Y 1.2秒返回主菜单 · 返回后从已保存任务起点续玩";
+                        }
+                        break;
+                    case MenuPage.Missions:
+                        SetText(_title, "任务选择");
+                        SetText(_missionHeader, $"任务 {selected + 1:00}/{GameSimulation.Stages.Length} · {stage.Name}（第 {stage.Chapter + 1} 章）");
+                        for (int i = 0; i < _missionNumbers.Length; i++)
+                        {
+                            bool locked = i > unlocked;
+                            SetText(_missionNumbers[i], locked ? $"{i + 1:00} 锁" : $"{i + 1:00}");
+                            SetColor(_missionNumbers[i], i == selected ? Ink : locked ? Muted : Paper);
+                            SetColor(_missionPlates[i], i == selected ? Gold : Ink);
+                        }
+                        SetBodyLayout(new Vector2(856, 134), new Vector2(0, 96), 22);
+                        SetText(_body, $"{MissionPreludes[selected]}\n目标：{stage.Objective} · 本关 {CampaignRoute.Count} 段");
+                        optionCount = 2;
+                        startY = -36f; rowStep = 72f; rowHeight = 56f; rowFont = 24;
+                        _cheatItems[0] = $"开始第 {selected + 1:00} 关 · {stage.Name}";
+                        _cheatItems[1] = "返回";
+                        SetText(_stats, $"起点：{CampaignRoute.Get(selected, 0).Place} · {ObjectiveHint(stage.ObjectiveKind)}\n{CampaignProgress(sim)}");
+                        footer = sim.Phase == GamePhase.Ready
+                            ? "左摇杆左右选关 · 右摇杆上下选按钮 · A/X 或右扳机确认 · B/Y 返回首页"
+                            : "左摇杆左右选关 · A/X 或右扳机确认 · B/Y 短按立即继续战斗";
+                        break;
+                    case MenuPage.Settings:
+                        SetText(_title, "设置");
+                        SetText(_missionHeader, "实时保存，不影响战役存档与成绩");
+                        optionCount = 5;
+                        startY = 186f; rowStep = 70f; rowHeight = 54f; rowFont = 23;
+                        _cheatItems[0] = "游戏难度：" + diffLabel;
+                        _cheatItems[1] = "主音量：" + volLabel;
+                        _cheatItems[2] = "白色准心：" + (_player.ReticleVisible ? "已开启" : "关闭");
+                        _cheatItems[3] = "准心大小：" + reticleSizeLabel + "（右摇杆左右也可调）";
+                        _cheatItems[4] = "返回";
+                        SetText(_stats, "当前额外相机：" + (_player.LegacyCameraEnabled ? "开" : "关") + "（按右摇杆切换）");
+                        footer = sim.Phase == GamePhase.Ready
+                            ? "右摇杆上下选择 · A/X 或右扳机切换 · B/Y 返回首页"
+                            : "右摇杆上下选择 · A/X 或右扳机切换 · B/Y 短按立即继续战斗";
+                        break;
+                    case MenuPage.Assist:
+                        SetText(_title, "辅助玩法");
+                        SetText(_missionHeader, "仅影响当前游玩，可随时开关");
+                        optionCount = 6;
+                        startY = 194f; rowStep = 60f; rowHeight = 48f; rowFont = 21;
+                        _cheatItems[0] = "锁血无敌：" + (sim.CheatGodMode ? "【已开启】" : "关");
+                        _cheatItems[1] = "无限子弹 / 免换弹（含左手无限手雷）：" + (sim.CheatNoReload ? "【已开启】" : "关");
+                        _cheatItems[2] = "解锁全武器并补满弹药生命";
+                        _cheatItems[3] = $"跳到下一小关（当前 第 {sim.RouteIndex + 1}/{CampaignRoute.Count} 段）";
+                        _cheatItems[4] = $"跳到下一大关（当前 第 {sim.StageIndex + 1}/{GameSimulation.Stages.Length} 关）";
+                        _cheatItems[5] = "返回";
+                        SetText(_stats, $"当前：第 {sim.StageIndex + 1:00} 关 第 {sim.RouteIndex + 1}/{CampaignRoute.Count} 段 · 余敌 {RemainingThreats(sim)}");
+                        footer = "右摇杆上下选择 · A/X 或右扳机开关/执行 · B/Y 短按立即继续战斗";
+                        break;
+                    case MenuPage.Controls:
+                        SetText(_title, "操作指南");
+                        SetText(_missionHeader, "PICO 4 Ultra 双手柄核心操作");
+                        SetBodyLayout(new Vector2(840, 316), new Vector2(0, 86), 24);
+                        _body.alignment = TextAnchor.MiddleLeft;
+                        _body.lineSpacing = 1.22f;
+                        SetText(_body, "射击装填：右扳机射击 · 左扳机装填弹药\n" +
+                            "战斗换枪：A/X 或右摇杆上下切换 · 右握把 98K 开镜\n" +
+                            "左手手雷：左握把取雷松手投 · 举左手盾反\n" +
+                            "视角转身：左摇杆左右战斗转身 · 右摇杆左右调准心\n" +
+                            "菜单操作：右摇杆上下选择 · A/X 或右扳机确认 · 左摇杆选关\n" +
+                            "暂停返回：B/Y 短按暂停/继续/返回 · 长按 1.2 秒回主菜单");
+                        optionCount = 1;
+                        startY = -118f; rowStep = 64f; rowHeight = 56f; rowFont = 24;
+                        _cheatItems[0] = "返回";
+                        SetText(_stats, "菜单按住摇杆可切旧版相机 · 战斗按下右摇杆开关准心\n战术：左手靠护木稳枪 · 爆头回弹+1 · 打断警告+50分 · 压制军官");
+                        footer = sim.Phase == GamePhase.Ready
+                            ? "A/X 或右扳机返回 · B/Y 返回首页"
+                            : "A/X 或右扳机返回 · B/Y 短按立即继续战斗";
+                        break;
+                    case MenuPage.ConfirmNewCampaign:
+                        SetText(_title, "确认开始新战役");
+                        SetText(_missionHeader, "此操作会重新计算战役进度与成绩");
+                        SetBodyLayout(new Vector2(820, 166), new Vector2(0, 128), 25);
+                        SetText(_body, "将从第 01 关重新开始行动，并重新计算本次战役的进度与成绩。\n选择「取消」可保留当前存档与通关记录。");
+                        optionCount = 2;
+                        startY = -12f; rowStep = 78f; rowHeight = 60f; rowFont = 25;
+                        _cheatItems[0] = "取消 · 保留当前进度";
+                        _cheatItems[1] = "确认开始新战役";
+                        SetText(_stats, CampaignProgress(sim));
+                        footer = "右摇杆上下选择 · A/X 或右扳机确认 · B/Y 取消并返回首页";
+                        break;
+                    case MenuPage.ConfirmSwitchMission:
                     {
-                        safety = "切换任务会放弃本关战斗现场，已解锁任务保留。";
-                        safetyColor = Muted;
+                        bool sameStage = selected == sim.StageIndex;
+                        SetText(_title, sameStage ? "确认重开本关" : "确认切换任务");
+                        SetText(_missionHeader, sameStage
+                            ? $"重新开始第 {selected + 1:00} 关 · {stage.Name}（第 1/{CampaignRoute.Count} 段）"
+                            : $"切至第 {selected + 1:00} 关 · {stage.Name}（当前 第 {sim.StageIndex + 1:00} 关 第 {sim.RouteIndex + 1}/{CampaignRoute.Count} 段）");
+                        SetBodyLayout(new Vector2(820, 166), new Vector2(0, 128), 24);
+                        SetText(_body, "将放弃本关未结算成绩与段内进度，从目标关第 1 段重新开始。\n已完成关卡与解锁记录保留；选择「取消」可" +
+                            (sameStage ? "继续当前进度。" : "返回任务选择。"));
+                        optionCount = 2;
+                        startY = -12f; rowStep = 78f; rowHeight = 60f; rowFont = 25;
+                        _cheatItems[0] = "取消 · 返回任务选择";
+                        _cheatItems[1] = sameStage ? $"确认重开第 {selected + 1:00} 关" : $"确认切换至第 {selected + 1:00} 关";
+                        SetText(_stats, $"{LiveObjective(sim)} · 余敌 {RemainingThreats(sim)}\n{CampaignProgress(sim)}");
+                        footer = "右摇杆上下选择 · A/X 或右扳机确认 · B/Y 短按立即继续当前战斗";
+                        break;
                     }
-                    break;
-                case GamePhase.Transition:
-                    int next = Mathf.Min(sim.StageIndex + 1, GameSimulation.Stages.Length - 1);
-                    var nextStage = GameSimulation.Stages[next];
-                    SetText(_title, sim.CurrentStage.Chapter != nextStage.Chapter ? "本章告一段落" : "此路已通");
-                    SetText(_body, $"{currentBeat.After}\n\n下一任务：{next + 1:00} · {nextStage.Name}\n{MissionPreludes[next]}");
-                    journal = $"下一站：{CampaignRoute.Get(next, 0).Place}\n{CampaignRoute.Get(next, 0).Action}\n进入下一关时保存新的任务起点。";
-                    SetText(_stats, $"{CampaignProgress(sim)}\n{ResultLine(sim)}");
-                    action = $"前往下一任务 {sim.TransitionLeft:0.0}秒\nB/Y 暂停阅读 · 后续站点保留这段行程";
-                    break;
-                case GamePhase.Won:
-                    SetText(_title, "终章 · 枪声落定");
-                    SetText(_body, "司令部扑空，追击并未结束。华成龙转赴私人官邸，突破服部千军的最后护卫。\n\n" +
-                        "长谷川清假意求饶，随后突然拔枪。最后的决斗结束，这场上海行动至此落幕。");
-                    journal = (sim.CompletedCampaign ? $"四章 · {GameSimulation.Stages.Length} 关行动已完成。\n" : "最终任务已完成；其余任务可在主菜单补完。\n") +
-                        "这是一段虚构冒险，不是历史事件的实录。\n文案与音景为本作重新创作，未使用原版台词或录音。";
-                    SetText(_stats, $"{CampaignProgress(sim)}\n{ResultLine(sim)}");
-                    action = "A/X：开始新战役\n长按 B/Y：返回主菜单，保留进度";
-                    footer = "新战役会重新计算进度与成绩；返回主菜单可保留本次记录。\n从求救电报到银行、捐款与营救，再到桥头、俱乐部与最后的追击。";
-                    break;
-                case GamePhase.Lost:
-                    SetText(_title, "任务失败");
-                    SetText(_body, $"{(string.IsNullOrEmpty(sim.FailureReason) ? "本次行动未能完成。" : sim.FailureReason)}\n\n{MissionPreludes[sim.StageIndex]}\n从本关起点重试；已解锁任务保留。");
-                    SetText(_stats, $"{CampaignProgress(sim)}\n{ResultLine(sim)}");
-                    action = "A/X：重试本关\n长按 B/Y：返回主菜单，保留进度";
-                    break;
+                }
+
+                int cursor = Mathf.Clamp(_player.MenuCursor, 0, Mathf.Max(0, optionCount - 1));
+                for (int i = 0; i < _cheatPlates.Length; i++)
+                {
+                    bool active = i < optionCount;
+                    SetActive(_cheatPlates[i].gameObject, active);
+                    SetActive(_cheatLabels[i].gameObject, active);
+                    if (!active) continue;
+                    bool isHero = heroFirst && i == 0;
+                    float h = isHero ? 74f : rowHeight;
+                    float y = heroFirst ? (i == 0 ? 186f : 92f - (i - 1) * 68f) : startY - i * rowStep;
+                    Vector2 plateSize = new Vector2(780f, h);
+                    Vector2 labelSize = new Vector2(752f, h - 4f);
+                    Vector2 pos = new Vector2(0f, y);
+                    if (_cheatPlates[i].rectTransform.sizeDelta != plateSize) _cheatPlates[i].rectTransform.sizeDelta = plateSize;
+                    if (_cheatPlates[i].rectTransform.anchoredPosition != pos) _cheatPlates[i].rectTransform.anchoredPosition = pos;
+                    if (_cheatLabels[i].rectTransform.sizeDelta != labelSize) _cheatLabels[i].rectTransform.sizeDelta = labelSize;
+                    if (_cheatLabels[i].rectTransform.anchoredPosition != pos) _cheatLabels[i].rectTransform.anchoredPosition = pos;
+                    int fontSize = isHero ? 30 : rowFont;
+                    if (_cheatLabels[i].fontSize != fontSize) _cheatLabels[i].fontSize = fontSize;
+                    bool sel = i == cursor;
+                    SetText(_cheatLabels[i], (sel ? "▶ " : "  ") + _cheatItems[i]);
+                    SetColor(_cheatLabels[i], sel ? Ink : Paper);
+                    SetColor(_cheatPlates[i], sel ? Gold : isHero ? new Color(0.24f, 0.20f, 0.13f, 0.94f) : Track);
+                }
             }
-            if (!string.IsNullOrEmpty(_player.SafetyMessage) || _player.SafetyPaused)
-                action = sim.Phase == GamePhase.Paused
-                    ? "恢复头显与双手柄追踪，先松开所有按键\n就绪后按 B/Y 继续，或 A/X 开始所选任务"
-                    : "恢复头显与双手柄追踪，先松开所有按键\n就绪后再按 A/X";
+            else
+            {
+                SetActive(_missionChoices.gameObject, false);
+                SetActive(_cheatRoot.gameObject, false);
+                SetActive(_body.gameObject, true);
+                SetActive(_journal.gameObject, true);
+                SetActive(_actionPlate.gameObject, true);
+                SetActive(_action.gameObject, true);
+                SetText(_eyebrow, $"第 {stage.Chapter + 1} 章 · {stage.Label}    已解锁 {unlocked + 1}/{GameSimulation.Stages.Length} 关");
+                SetText(_missionHeader, $"任务 {selected + 1:00}/{GameSimulation.Stages.Length} · {stage.Name}");
+                SetBodyLayout(new Vector2(856, 264), new Vector2(0, 140), 24);
+                _stats.fontSize = 18;
+                SetRect(_stats.rectTransform, new Vector2(880, 78), new Vector2(0, -140));
+                SetRect(_safety.rectTransform, new Vector2(856, 58), new Vector2(0, -205));
+                SetRect(_actionPlate.rectTransform, new Vector2(856, 76), new Vector2(0, -280));
+                SetRect(_action.rectTransform, new Vector2(840, 74), new Vector2(0, -280));
+                SetRect(_footer.rectTransform, new Vector2(856, 90), new Vector2(0, -378));
+                switch (sim.Phase)
+                {
+                    case GamePhase.Transition:
+                        int next = Mathf.Min(sim.StageIndex + 1, GameSimulation.Stages.Length - 1);
+                        var nextStage = GameSimulation.Stages[next];
+                        SetText(_title, sim.CurrentStage.Chapter != nextStage.Chapter ? "本章告一段落" : "此路已通");
+                        SetText(_body, $"{currentBeat.After}\n\n下一任务：{next + 1:00} · {nextStage.Name}\n{MissionPreludes[next]}");
+                        journal = $"下一站：{CampaignRoute.Get(next, 0).Place}\n{CampaignRoute.Get(next, 0).Action}\n进入下一关时保存新的任务起点。";
+                        SetText(_stats, $"{CampaignProgress(sim)}\n{ResultLine(sim)}");
+                        action = $"前往下一任务 {sim.TransitionLeft:0.0}秒\nB/Y 暂停阅读 · 后续站点保留这段行程";
+                        break;
+                    case GamePhase.Won:
+                        SetText(_title, "终章 · 枪声落定");
+                        SetText(_body, "司令部扑空，追击并未结束。华成龙转赴私人官邸，突破服部千军的最后护卫。\n\n" +
+                            "长谷川清假意求饶，随后突然拔枪。最后的决斗结束，这场上海行动至此落幕。");
+                        journal = (sim.CompletedCampaign ? $"四章 · {GameSimulation.Stages.Length} 关行动已完成。\n" : "最终任务已完成；其余任务可在主菜单补完。\n") +
+                            "这是一段虚构冒险，不是历史事件的实录。\n文案与音景为本作重新创作，未使用原版台词或录音。";
+                        SetText(_stats, $"{CampaignProgress(sim)}\n{ResultLine(sim)}");
+                        action = "A/X：开始新战役（进入确认）\n长按 B/Y：返回主菜单，保留进度";
+                        footer = "新战役会重新计算进度与成绩；返回主菜单可保留本次记录。\n从求救电报到银行、捐款与营救，再到桥头、俱乐部与最后的追击。";
+                        break;
+                    case GamePhase.Lost:
+                        SetText(_title, "任务失败");
+                        SetText(_body, $"{(string.IsNullOrEmpty(sim.FailureReason) ? "本次行动未能完成。" : sim.FailureReason)}\n\n{MissionPreludes[sim.StageIndex]}\n立即重试将从当前第 {sim.RouteIndex + 1}/{CampaignRoute.Count} 段重新开始；武器与本关进度保留。");
+                        journal = $"失败位置：第 {sim.StageIndex + 1:00} 关 第 {sim.RouteIndex + 1}/{CampaignRoute.Count} 段 · {currentBeat.Place}\n存档起点：第 {sim.StageIndex + 1:00} 关第 1 段（已完成关与解锁进度已保存）";
+                        SetText(_stats, $"{CampaignProgress(sim)}\n{ResultLine(sim)}");
+                        action = $"A/X：立即重试当前第 {sim.RouteIndex + 1}/{CampaignRoute.Count} 段\n长按 B/Y 1.2秒：返回主菜单（下次继续从第 1 段开始）";
+                        footer = "本关未保存段中检查点：立即按 A/X 可续试当前段；返回主菜单则保留本关起点与已完成记录。";
+                        break;
+                }
+            }
+            if (!string.IsNullOrEmpty(safety) || _player.SafetyPaused)
+            {
+                bool recoveredWaitingRelease = _player.SafetyPaused &&
+                    (string.IsNullOrEmpty(safety) || safety.StartsWith("追踪已恢复"));
+                if (recoveredWaitingRelease)
+                {
+                    safetyColor = Gold;
+                    action = sim.Phase == GamePhase.Paused
+                        ? "追踪已恢复，请先松开所有按键\n就绪后按 B/Y 继续，或确认选项"
+                        : "追踪已恢复，请先松开所有按键\n就绪后再按 A/X 或右扳机";
+                }
+                else
+                {
+                    action = sim.Phase == GamePhase.Paused
+                        ? "恢复头显与双手柄追踪，先松开所有按键\n就绪后按 B/Y 继续，或确认选项"
+                        : "恢复头显与双手柄追踪，先松开所有按键\n就绪后再按 A/X 或右扳机";
+                }
+            }
             SetText(_action, action);
             SetText(_safety, safety);
             SetColor(_safety, safetyColor);
             SetText(_footer, footer);
             SetText(_journal, journal);
+            if (_settlementActive)
+            {
+                _settleTargetScore = sim.Score;
+                _settleTargetKills = sim.Kills;
+                _settleTargetCaptures = sim.Captures;
+                _settleTargetAccuracy = sim.Shots == 0 ? 0 : Mathf.RoundToInt(100f * sim.Hits / sim.Shots);
+                _settleTargetRefunds = sim.PrecisionRefunds;
+                _settleTargetInterrupts = sim.TacticalInterrupts;
+                _settleTargetMultiKills = sim.MultiKillBlasts;
+                _settleStatsPrefix = CampaignProgress(sim);
+                ApplySettlementVisuals(sim);
+            }
+            else
+            {
+                RestoreMenuTextAlphas();
+                ApplySelectionFeedback(sim, 0f);
+            }
+        }
+
+        private void SetBodyLayout(Vector2 size, Vector2 position, int fontSize)
+        {
+            SetRect(_body.rectTransform, size, position);
+            if (_body.fontSize != fontSize) _body.fontSize = fontSize;
+            _body.alignment = TextAnchor.MiddleCenter;
+            _body.lineSpacing = 1f;
+        }
+
+        private static void SetRect(RectTransform rect, Vector2 size, Vector2 position)
+        {
+            if (rect.sizeDelta != size) rect.sizeDelta = size;
+            if (rect.anchoredPosition != position) rect.anchoredPosition = position;
         }
 
         private string CurrentJournal(GameSimulation sim)
@@ -783,9 +1505,8 @@ namespace ShanghaiVR
         {
             switch (kind)
             {
-                case ObjectiveKind.Defend: return "守住阵地并清除敌人";
-                case ObjectiveKind.Rescue: return "保护平民，不要误伤";
-                case ObjectiveKind.Demolish: return "摧毁目标并清除敌人";
+                case ObjectiveKind.Defend: return "清除来犯敌军并守住阵地";
+                case ObjectiveKind.Rescue: return "保护平民与人质，不要误伤";
                 default: return "清除本关全部敌人";
             }
         }
@@ -795,18 +1516,31 @@ namespace ShanghaiVR
             if (CampaignRoute.Has(sim.StageIndex, sim.RouteIndex, RouteFeature.Hostage | RouteFeature.Civilian) &&
                 sim.EscortProgress < 1)
                 return $"护送 {Mathf.RoundToInt(sim.EscortProgress * 100)}% · 平民生命 {sim.ObjectiveHealth}";
-            if (CampaignRoute.Has(sim.StageIndex, sim.RouteIndex, RouteFeature.Supply | RouteFeature.Mount) && !sim.SupplyCollected)
-                return CampaignRoute.Has(sim.StageIndex, sim.RouteIndex, RouteFeature.Mount) ? "夺下阵地 · 开箱领取机枪" : "补给：开箱后再射击领取";
             if (sim.ObjectiveComplete)
                 return RemainingThreats(sim) > 0 ? "目标完成 · 清除剩余威胁" : "目标完成 · 等待转场";
-            int progress = Mathf.RoundToInt(Mathf.Clamp01(sim.ObjectiveProgress) * 100);
+            int total = GameSimulation.GetStationCount(sim.StageIndex, sim.RouteIndex);
+            int cleared = total - RemainingRouteThreats(sim);
+            if (CampaignRoute.Has(sim.StageIndex, sim.RouteIndex, RouteFeature.Supply | RouteFeature.Mount) && !sim.SupplyCollected)
+            {
+                return CampaignRoute.Has(sim.StageIndex, sim.RouteIndex, RouteFeature.Mount)
+                    ? $"夺下阵地 {cleared}/{total} · 增援 {sim.SquadIndex + 1}/{sim.SquadCount}"
+                    : $"本段 {cleared}/{total} · 增援 {sim.SquadIndex + 1}/{sim.SquadCount} · 可取补给";
+            }
             switch (sim.CurrentStage.ObjectiveKind)
             {
-                case ObjectiveKind.Defend: return $"守卫 {progress}%";
-                case ObjectiveKind.Rescue: return $"护送 {progress}% · 平民生命 {sim.ObjectiveHealth}";
-                case ObjectiveKind.Demolish: return $"摧毁 {progress}% · 目标耐久 {sim.ObjectiveHealth}";
-                default: return $"清场 {progress}%";
+                case ObjectiveKind.Defend: return $"守住本段 {cleared}/{total} · 增援 {sim.SquadIndex + 1}/{sim.SquadCount}";
+                case ObjectiveKind.Rescue: return $"压制守军 {cleared}/{total} · 平民生命 {sim.ObjectiveHealth}";
+                case ObjectiveKind.Demolish: return $"摧毁目标 · 耐久 {sim.ObjectiveHealth}";
+                default: return $"本段清场 {cleared}/{total} · 增援 {sim.SquadIndex + 1}/{sim.SquadCount}";
             }
+        }
+
+        private static int RemainingRouteThreats(GameSimulation sim)
+        {
+            int remaining = 0;
+            foreach (var enemy in sim.Enemies)
+                if (enemy.Wave == sim.RouteIndex && !enemy.Removed) remaining++;
+            return remaining;
         }
 
         private static int RemainingThreats(GameSimulation sim)
@@ -826,7 +1560,11 @@ namespace ShanghaiVR
         {
             int accuracy = sim.Shots == 0 ? 0 : Mathf.RoundToInt(100f * sim.Hits / sim.Shots);
             string photos = sim.Captures > 0 ? $" · 拍摄 {sim.Captures}" : "";
-            return $"分数 {sim.Score} · 击倒 {sim.Kills}{photos} · 命中率 {accuracy}%";
+            string badges = sim.ReplayBadges();
+            string badgeSuffix = string.IsNullOrEmpty(badges) ? "" : $" · [{badges}]";
+            string goalHint = sim.ReplayBadgeGoalHint();
+            string goalSuffix = string.IsNullOrEmpty(goalHint) ? "" : $" · {goalHint}";
+            return $"分数 {sim.Score} · 击倒 {sim.Kills}{photos} · 命中率 {accuracy}%\n回弹 {sim.PrecisionRefunds} · 打断 {sim.TacticalInterrupts} · 多杀 {sim.MultiKillBlasts}{badgeSuffix}{goalSuffix}";
         }
 
         private void ObserveFeedback()
@@ -847,16 +1585,46 @@ namespace ShanghaiVR
                 {
                     _toastUntil = _warningAt = 0;
                     _noticedBoss = null;
+                    _officerRallyNoticed = false;
+                    _officerRallying = false;
+                    _officerRallyBrokenNoticed = false;
+                    _twoHandNoticed = false;
+                    _carBlastPendingToast = false;
+                    _stage7EscortBrokenNoticed = false;
+                    _stage7EscortPendingToast = false;
                     _audio.Stop();
                     if (sim.Phase == GamePhase.Playing) Notice(sim.CurrentStage.Name + " · 任务开始", 2);
                 }
                 else
                 {
+                    if (sim.RouteIndex != _route) { _officerRallyNoticed = false; _officerRallying = false; _officerRallyBrokenNoticed = false; _carBlastPendingToast = false; _stage7EscortBrokenNoticed = false; _stage7EscortPendingToast = false; }
                     int independentThrows = Mathf.Max(0, sim.GrenadeThrows - _grenadeThrows);
                     if (independentThrows > 0) Play(Sound.Throw);
                     if (sim.Shots - _shots > independentThrows) Play(ShotSound(sim.Equipment));
                     if (sim.Photos > _photos) Play(Sound.Shutter);
-                    if (sim.Kills > _kills) Notice("目标已击倒", 1);
+                    if (sim.MultiKillBlasts > _multiKillBlasts)
+                    {
+                        string heal = sim.LastBlastHeal > 0 ? $"+{sim.LastBlastHeal} HP · " : "";
+                        Notice($"爆炸多杀 ×{sim.LastBlastKills}！{heal}震慑敌军", 2, Sound.Confirm);
+                    }
+                    else if (sim.CarBlastEvents > _carBlastEvents)
+                    {
+                        _carBlastPendingToast = true;
+                        _carBlastPendingCount = sim.LastCarBlastSuppressed;
+                    }
+                    else if (sim.TacticalInterrupts > _interrupts)
+                    {
+                        bool withRefund = sim.PrecisionRefunds > _precisionRefunds;
+                        Notice(withRefund ? "精准打断 +50分 · 回弹 +1" : "精准打断 +50分！压制周围敌军", 2, Sound.Headshot);
+                    }
+                    else if (sim.Kills > _kills)
+                    {
+                        if (sim.PrecisionRefunds > _precisionRefunds)
+                            Notice(sim.Combo >= 2 ? $"爆头回弹 +1 · 连续击倒 {sim.Combo}" : $"爆头回弹 +1 · 本段还剩 {RemainingRouteThreats(sim)}", 2);
+                        else
+                            Notice(sim.Combo >= 2 ? $"连续击倒 {sim.Combo} · 本段还剩 {RemainingRouteThreats(sim)}"
+                                : $"目标已击倒 · 本段还剩 {RemainingRouteThreats(sim)}", 1);
+                    }
                     else if (sim.Hits > _hits) Notice("命中", 0);
                     if (sim.Captures > _captures) Notice("拍摄完成", 1, Sound.Confirm);
                     if (sim.Equipment != _equipment) Notice(sim.CurrentWeapon.Name + " · 已装备", 1, Sound.Confirm);
@@ -866,6 +1634,10 @@ namespace ShanghaiVR
                         if (_reloadLeft > 0 && sim.ReloadLeft <= 0 && sim.Ammo > _ammo)
                             Notice("装填完成", 1, Sound.ReloadEnd);
                     }
+                    if (sim.RouteIndex == _route && sim.SquadIndex > _squadIndex && sim.Phase == GamePhase.Playing)
+                        Notice($"第 {sim.SquadIndex + 1}/{sim.SquadCount} 批增援到达", 2, Sound.Stage);
+                    if (sim.Phase == GamePhase.Playing && sim.Stage7EscortSuppressed && !_stage7EscortBrokenNoticed)
+                        _stage7EscortPendingToast = true;
                     if (sim.Health < _healthValue)
                         Notice(sim.Health <= 30 ? "生命偏低 · 寻找掩护" : "受到攻击 · 蹲下避弹", 4, Sound.Danger);
                 }
@@ -891,10 +1663,54 @@ namespace ShanghaiVR
                         break;
                     }
                 }
+                // Batch 5: emit retryable / one-shot non-critical notices AFTER Priority 3/4 warnings
+                // so a same-frame danger alert cannot overwrite them in 0 frames after marking consumed.
+                if (!newMission && sim.Phase == GamePhase.Playing)
+                {
+                    if (sim.OfficerRallying && !_officerRallyNoticed)
+                    {
+                        if (Notice("敌军官指挥中 · 优先击倒或压制", 2, Sound.Stage))
+                        {
+                            _officerRallyNoticed = true;
+                            _officerRallying = true;
+                        }
+                    }
+                    else if (_officerRallyNoticed && _officerRallying && !sim.OfficerRallying && !_officerRallyBrokenNoticed)
+                    {
+                        if (Notice("敌军官指挥已瓦解 · 敌军放缓", 2, Sound.Confirm))
+                        {
+                            _officerRallyBrokenNoticed = true;
+                            _officerRallying = false;
+                        }
+                    }
+                    if (_carBlastPendingToast)
+                    {
+                        if (Notice($"路障引爆！震慑 {_carBlastPendingCount} 名敌军", 2, Sound.Confirm))
+                            _carBlastPendingToast = false;
+                    }
+                    if (_stage7EscortPendingToast && !_stage7EscortBrokenNoticed)
+                    {
+                        if (Notice("护卫已压制 · 装甲车射速放缓", 2, Sound.Confirm))
+                        {
+                            _stage7EscortPendingToast = false;
+                            _stage7EscortBrokenNoticed = true;
+                        }
+                    }
+                    if (_player.TwoHandStabilized && !_twoHandNoticed)
+                    {
+                        if (Notice("双手稳枪已就绪 · 准心更稳", 1, Sound.Confirm))
+                            _twoHandNoticed = true;
+                    }
+                }
             }
             _observed = true;
             _shots = sim.Shots; _photos = sim.Photos; _hits = sim.Hits; _kills = sim.Kills;
             _grenadeThrows = sim.GrenadeThrows;
+            _squadIndex = sim.SquadIndex;
+            _interrupts = sim.TacticalInterrupts;
+            _multiKillBlasts = sim.MultiKillBlasts;
+            _precisionRefunds = sim.PrecisionRefunds;
+            _carBlastEvents = sim.CarBlastEvents;
             _captures = sim.Captures; _healthValue = sim.Health; _ammo = sim.Ammo;
             _stage = sim.StageIndex; _stageTime = sim.StageTime; _elapsed = sim.Elapsed;
             _equipment = sim.Equipment; _reloadLeft = sim.ReloadLeft; _phase = sim.Phase;
@@ -919,10 +1735,14 @@ namespace ShanghaiVR
                 SetText(_storyHeading, $"华成龙 · {sim.CurrentStage.Label} · {sim.CurrentStage.Name}");
                 SetText(_storyBody, _storyCopy);
                 _storyLeft = 18f;
+                _storyAge = 0f;
+                _storyDismissing = false;
+                _storyFadeOutLeft = 0f;
+                _storyFadeOutStartAlpha = 0f;
                 Transform head = _player.HeadCamera;
                 Vector3 forward = Vector3.ProjectOnPlane(head.forward, Vector3.up).normalized;
                 if (forward.sqrMagnitude < 0.001f) forward = Vector3.forward;
-                Vector3 position = head.position + forward * 1.55f - Vector3.Cross(Vector3.up, forward) * 0.78f - Vector3.up * 0.24f;
+                Vector3 position = head.position + forward * 1.55f - Vector3.Cross(Vector3.up, forward) * 0.74f + Vector3.up * 0.20f;
                 _story.transform.SetPositionAndRotation(position, Quaternion.LookRotation(position - head.position, Vector3.up));
                 _storyAudio.EnterRoute(sim.StageIndex, sim.RouteIndex, head.position);
                 if (!newMission && _observed && sim.RouteIndex == _route + 1 && _escort < 1 &&
@@ -962,7 +1782,34 @@ namespace ShanghaiVR
 
         public void DismissStory()
         {
-            _storyLeft = 0;
+            _storyLeft = 0f;
+            bool smoothDismiss = isActiveAndEnabled && _story != null && _story.gameObject.activeSelf &&
+                _player != null && _player.Sim != null && _player.Sim.Phase == GamePhase.Playing &&
+                !_player.SafetyPaused && _appFocused && !_appPaused;
+            if (smoothDismiss)
+            {
+                if (!_storyDismissing)
+                {
+                    float currentAlpha = _storyGroup != null ? Mathf.Clamp01(_storyGroup.alpha) : 0f;
+                    if (currentAlpha <= ActiveAlphaFloor + 0.001f)
+                    {
+                        _storyDismissing = false;
+                        _storyFadeOutLeft = 0f;
+                        _storyFadeOutStartAlpha = 0f;
+                        if (_storyGroup != null) _storyGroup.alpha = 0f;
+                        SetActive(_story.gameObject, false);
+                        return;
+                    }
+                    _storyDismissing = true;
+                    _storyFadeOutStartAlpha = currentAlpha;
+                    _storyFadeOutLeft = StoryFadeOutSeconds;
+                }
+                return;
+            }
+            _storyDismissing = false;
+            _storyFadeOutLeft = 0f;
+            _storyFadeOutStartAlpha = 0f;
+            if (_storyGroup != null) _storyGroup.alpha = 0f;
             if (_story != null) SetActive(_story.gameObject, false);
         }
 
@@ -1003,20 +1850,34 @@ namespace ShanghaiVR
             }
         }
 
-        private void Notice(string text, int priority, Sound? sound = null)
+        private bool Notice(string text, int priority, Sound? sound = null)
         {
-            if (Time.unscaledTime < _toastUntil && priority < _noticePriority) return;
+            if (Time.unscaledTime < _toastUntil && priority < _noticePriority) return false;
             _notice = text;
             _noticePriority = priority;
             _toastUntil = Time.unscaledTime + (priority >= 2 ? 2f : 1.1f);
             if (sound.HasValue) Play(sound.Value);
+            if (_toast != null)
+            {
+                SetText(_toast, _notice);
+                SetColor(_toast, _noticePriority >= 3 ? Danger : Gold);
+            }
+            if (_feedbackGroup != null) _feedbackGroup.alpha = 1f;
+            if (_feedback != null) SetActive(_feedback.gameObject, true);
+            return true;
         }
 
         public void PlayExplosion() => Play(Sound.Explosion, 1.0f);
         public void PlayHeadshot() => Play(Sound.Headshot, 0.92f);
         public void PlayHit() => Play(Sound.Hit, 0.65f);
         public void PlayShell() => Play(Sound.Shell, 0.38f);
+        public void PlayMenuMove() => Play(Sound.Shell, 0.24f);
+        public void PlayConfirm() => Play(Sound.Confirm, 0.85f);
+        public void PlayMenuBack() => Play(Sound.Shutter, 0.36f);
         public void NotifyHeadshotKill() => Notice("爆头击倒！", 2);
+        public void NotifyParry() => Notice("左手盾反！手榴弹已弹回", 3, Sound.Headshot);
+        public void NotifyNoGrenade() => Notice("当前无手雷 · 第2关第4段补给解锁或暂停作弊解锁", 2);
+        public void NotifyGrenadeBlocked() => Notice("手雷被挡住 · 把左手抬到掩体上方再松手", 2, Sound.Headshot);
 
         private void Play(Sound sound, float scale = -1f)
         {
@@ -1218,6 +2079,11 @@ namespace ShanghaiVR
         {
             _player?.CancelPendingThrowForLifecycle();
             if (_menu != null) Destroy(_menu.gameObject);
+            if (_menuMaterial != null)
+            {
+                Destroy(_menuMaterial);
+                _menuMaterial = null;
+            }
             if (_wrist != null) Destroy(_wrist.gameObject);
             if (_statusHud != null) Destroy(_statusHud.gameObject);
             if (_grenadeWrist != null) Destroy(_grenadeWrist.gameObject);

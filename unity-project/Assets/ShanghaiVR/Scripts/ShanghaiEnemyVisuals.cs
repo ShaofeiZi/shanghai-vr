@@ -8,6 +8,10 @@ namespace ShanghaiVR
     {
         // Coordinator supplies the inactive glTFast template with bound ExtVeh PBR maps.
         public static GameObject VehiclesKitTemplate = null;
+        // Headsets showed riflemen with empty hands and a floating muzzle flash: the imported Enemy_Arisaka clone
+        // did not draw there. Every kit clone is logged once, and riflemen get a procedural rifle on headsets.
+        private static readonly HashSet<string> LoggedKits = new HashSet<string>();
+        internal static bool PreferProceduralRifle => Application.isMobilePlatform;
         private static readonly Dictionary<string, Material> Materials = new Dictionary<string, Material>();
         private static readonly Dictionary<string, Mesh> CastMeshes = new Dictionary<string, Mesh>();
         private static readonly Dictionary<string, Mesh> DetailMeshes = new Dictionary<string, Mesh>();
@@ -27,13 +31,25 @@ namespace ShanghaiVR
         private Quaternion _hipsRotation;
         private bool _poseApplied;
         public bool PoseApplied => _poseApplied;
+        private struct BootSkinVertex
+        {
+            public Vector3 Pos;
+            public byte B0, B1, B2, B3;
+            public float W0, W1, W2, W3;
+        }
+        private Transform[] _bootBones;
+        private Matrix4x4[] _bootBindposes;
+        private Vector4[] _bootRowY;
+        private BootSkinVertex[] _bootVerts;
         private float _crouch, _recoil, _landing, _entryPose, _draw, _warningLevel, _lifePhase;
         private bool _surrender, _falling, _moving, _pistolDrawn, _charging;
         private float _peekDir, _hitKick, _hitSway, _hitSide, _fireKick;
-        private float _turretYaw, _turretYawVelocity, _vehicleRecoilLeft, _warningPhase;
-        private Transform _chassis, _turret, _barrel, _warning, _wreck;
-        private Renderer _warningRenderer;
+        private float _turretYaw, _turretYawVelocity, _vehicleRecoilLeft, _warningPhase, _rallyPhase;
+        private bool _rallyActive;
+        private Transform _chassis, _turret, _barrel, _warning, _rallyCue, _wreck;
+        private Renderer _warningRenderer, _rallyRenderer;
         private readonly MaterialPropertyBlock _warningBlock = new MaterialPropertyBlock();
+        private readonly MaterialPropertyBlock _rallyBlock = new MaterialPropertyBlock();
         private readonly Transform _warningView;
         private Vector3 _warningTarget;
         private static readonly int WarningTint = Shader.PropertyToID("_Tint");
@@ -77,13 +93,13 @@ namespace ShanghaiVR
             for (int i = 0; i < _poseBones.Length; i++)
                 if (_poseBones[i] != null) _restRotations[i] = _poseBones[i].localRotation;
             if (Vehicle) BuildVehicle();
-            else BuildInfantry();
+            else { BuildInfantry(); CacheBootSkinSamples(); }
         }
 
         private static Material Surface(string name, Color color, float metal = 0f)
         {
             if (Materials.TryGetValue(name, out var found) && found != null) return found;
-            var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            var shader = CombatGeometry.ResolveShader(false);
             var material = new Material(shader) { name = "Enemy_" + name, enableInstancing = true };
             material.SetColor("_BaseColor", color); material.SetColor("_Color", color);
             material.SetFloat("_Metallic", metal); material.SetFloat("_Smoothness", metal > 0f ? .3f : .17f);
@@ -278,6 +294,17 @@ namespace ShanghaiVR
             }
             foreach (var renderer in go.GetComponentsInChildren<Renderer>(true)) renderer.enabled = true;
             go.SetActive(true);
+            if (LoggedKits.Add(name))
+            {
+                var filter = go.GetComponentInChildren<MeshFilter>(true);
+                var renderer = go.GetComponentInChildren<MeshRenderer>(true);
+                Debug.Log("[ShanghaiVR Kit] " + name + ": mesh=" +
+                    (filter != null && filter.sharedMesh != null ? filter.sharedMesh.name + "/" + filter.sharedMesh.vertexCount : "null") +
+                    ", renderer=" + (renderer != null && renderer.enabled ? "on" : "off") +
+                    ", shader=" + (renderer != null && renderer.sharedMaterial != null && renderer.sharedMaterial.shader != null
+                        ? renderer.sharedMaterial.shader.name : "none") +
+                    ", scale=" + visual.lossyScale + ", platform=" + Application.platform);
+            }
             return true;
         }
 
@@ -920,8 +947,22 @@ namespace ShanghaiVR
             // Keep the existing WeaponMount/palm registration and its mocap
             // hierarchy; hide old meshes only AFTER a usable clone exists.
             if (!secondary)
+            {
+                if (blade)
+                {
+                    // Seat the imported hilt in the right palm, using the procedural katana registration, instead of
+                    // leaving the blade crossing the forearm at the old mount.
+                    var palm = Find(_root, "Hand_R");
+                    if (palm != null)
+                    {
+                        visual.SetParent(palm, false);
+                        visual.localPosition = new Vector3(.03f, -.02f, .02f);
+                        visual.localRotation = Quaternion.Euler(-16f, -10f, 0f);
+                    }
+                }
                 foreach (var renderer in mount.GetComponentsInChildren<Renderer>(true))
                     if (!renderer.transform.IsChildOf(visual)) renderer.enabled = false;
+            }
             if (secondary)
             {
                 visual.localPosition = new Vector3(-.03f, -.02f, .02f);
@@ -935,6 +976,27 @@ namespace ShanghaiVR
                 Muzzle = Anchor("ImportedWeaponMuzzle", visual, tip);
             }
             return true;
+        }
+
+        // Guaranteed visible infantry rifle for headsets, built from the same primitives as the rest of the
+        // enemy body. It keeps the imported clone for its muzzle anchor but hides that clone's meshes.
+        private void BuildProceduralRifle(Transform mount)
+        {
+            foreach (var renderer in mount.GetComponentsInChildren<Renderer>(true))
+                if (renderer.transform.IsChildOf(mount.Find("Enemy_Arisaka"))) renderer.enabled = false;
+            var wood = Scanned(FindImportedMaterial("EnemyGunWood") ?? FindImportedMaterial("UniformCloth"),
+                "ProceduralRifleWood", new Color(.42f, .29f, .16f), 0f, .78f);
+            var steel = Scanned(FindImportedMaterial("EnemyGunSteel") ?? FindImportedMaterial("HelmetMetal"),
+                "ProceduralRifleSteel", new Color(.30f, .32f, .33f), .72f, .38f);
+            var rifle = Anchor("ProceduralArisaka", mount, Vector3.zero);
+            Part("RifleButt", rifle, new Vector3(0f, -.028f, -.235f), new Vector3(.046f, .105f, .25f), wood)
+                .localRotation = Quaternion.Euler(-4f, 0f, 0f);
+            Part("RifleForeEnd", rifle, new Vector3(0f, .004f, .26f), new Vector3(.052f, .058f, .47f), wood);
+            Part("RifleReceiver", rifle, new Vector3(0f, .042f, .015f), new Vector3(.04f, .05f, .21f), steel);
+            TubeZ(rifle, "RifleBarrel", new Vector3(0f, .052f, .615f), .017f, .39f, steel);
+            Part("RifleFrontSight", rifle, new Vector3(0f, .074f, .74f), new Vector3(.006f, .03f, .008f), steel);
+            Part("RifleBolt", rifle, new Vector3(.03f, .04f, .01f), new Vector3(.032f, .012f, .012f), steel);
+            CollapseVisuals(rifle, "Procedural Arisaka");
         }
 
         private void BuildInfantry()
@@ -966,6 +1028,7 @@ namespace ShanghaiVR
 
             bool externalRifle = !BladeUser && !Bio && _role != EnemyRole.Suicide &&
                 _encounter != EnemyEncounter.Hasegawa && BuildWeapon(weapon ?? hand, false);
+            if (externalRifle && PreferProceduralRifle) BuildProceduralRifle(weapon ?? hand);
             // Sleek receiver-mounted optical scope for Snipers (seated directly on top of Arisaka receiver).
             if (_role == EnemyRole.Sniper && weapon != null)
             {
@@ -1004,6 +1067,7 @@ namespace ShanghaiVR
             bool scope = _role == EnemyRole.Sniper && weapon != null;
             Transform glintParent = scope ? weapon : !BladeUser && Muzzle != null ? Muzzle : hand;
             BuildWarning(glintParent, scope ? new Vector3(0f, externalRifle ? .112f : .058f, .265f) : new Vector3(0f, 0f, .018f));
+            if (_role == EnemyRole.Officer) BuildOfficerRallyCue(head, new Vector3(0f, 0.36f, 0f));
         }
 
         private void BuildSwordMasterLayers(Transform chest, Transform head, Material coat, Material cloth, Material brass)
@@ -1317,8 +1381,7 @@ namespace ShanghaiVR
             if (!Materials.TryGetValue(key, out var material) || material == null)
             {
                 // Existing stereo/instancing shader: depth-tested, so the cue never sees through cover.
-                var shader = Resources.Load<Shader>("ShanghaiVR/WarAtmosphereUnlit") ??
-                    Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Standard");
+                var shader = Resources.Load<Shader>("ShanghaiVR/WarAtmosphereUnlit") ?? CombatGeometry.ResolveShader(true);
                 material = new Material(shader) { name = "Enemy_TacticalWarningStar", enableInstancing = true };
                 material.SetColor("_BaseColor", new Color(1f, .88f, .65f, 1f));
                 if (material.HasProperty("_SrcBlend")) material.SetFloat("_SrcBlend", 5f);
@@ -1374,11 +1437,91 @@ namespace ShanghaiVR
             _warningRenderer.SetPropertyBlock(_warningBlock);
         }
 
+        private void BuildOfficerRallyCue(Transform parent, Vector3 position)
+        {
+            const string key = "OfficerRallyDiamond";
+            if (!Materials.TryGetValue(key, out var material) || material == null)
+            {
+                var shader = Resources.Load<Shader>("ShanghaiVR/WarAtmosphereUnlit") ?? CombatGeometry.ResolveShader(true);
+                material = new Material(shader) { name = "Enemy_OfficerRallyDiamond", enableInstancing = true };
+                material.SetColor("_BaseColor", new Color(1f, .76f, .22f, 1f));
+                if (material.HasProperty("_SrcBlend")) material.SetFloat("_SrcBlend", 5f);
+                if (material.HasProperty("_DstBlend")) material.SetFloat("_DstBlend", 1f);
+                if (material.HasProperty("_FogStrength")) material.SetFloat("_FogStrength", .14f);
+                if (material.HasProperty("_Cull")) material.SetFloat("_Cull", 0f);
+                Materials[key] = material;
+            }
+            var mesh = CachedDetail(key, () =>
+            {
+                var vertices = new[]
+                {
+                    Vector3.zero,
+                    new Vector3(0f, 1f, 0f),
+                    new Vector3(0.68f, 0f, 0f),
+                    new Vector3(0f, -1f, 0f),
+                    new Vector3(-0.68f, 0f, 0f),
+                };
+                var colors = new[]
+                {
+                    new Color(1.25f, 1.0f, 0.45f, 1f),
+                    new Color(1f, 0.72f, 0.16f, 0.9f),
+                    new Color(1f, 0.56f, 0.12f, 0.85f),
+                    new Color(1f, 0.72f, 0.16f, 0.9f),
+                    new Color(1f, 0.56f, 0.12f, 0.85f),
+                };
+                var triangles = new[] { 0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 1 };
+                var diamond = new Mesh { name = "Officer rally diamond cue" };
+                diamond.vertices = vertices; diamond.colors = colors; diamond.triangles = triangles;
+                diamond.uv = new Vector2[vertices.Length];
+                diamond.RecalculateBounds();
+                return diamond;
+            });
+            _rallyCue = MeshPart("OfficerRallyCue", parent, position, Vector3.one * .085f, material, mesh);
+            _rallyRenderer = _rallyCue.GetComponent<Renderer>();
+            _rallyRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            _rallyRenderer.receiveShadows = false;
+            _rallyCue.gameObject.SetActive(false);
+        }
+
+        private void SetOfficerRallyCue(bool active)
+        {
+            _rallyActive = active;
+            if (_rallyCue == null) return;
+            if (_rallyCue.gameObject.activeSelf != active) _rallyCue.gameObject.SetActive(active);
+            if (!active) return;
+            float pulse = 0.90f + 0.10f * Mathf.Sin(_rallyPhase);
+            _rallyCue.localScale = Vector3.one * (0.09f * pulse);
+            float energy = 0.85f + 0.35f * (0.5f + 0.5f * Mathf.Sin(_rallyPhase));
+            _rallyBlock.SetColor(WarningTint, new Color(energy, energy * 0.86f, energy * 0.42f, 1f));
+            _rallyRenderer.SetPropertyBlock(_rallyBlock);
+        }
+
+        private void FaceOfficerRallyCue()
+        {
+            if (_rallyCue == null || !_rallyCue.gameObject.activeSelf) return;
+            Vector3 eye = _warningView != null ? _warningView.position : _warningTarget;
+            Vector3 towardCue = eye - _rallyCue.position;
+            float distSq = towardCue.sqrMagnitude;
+            if (distSq > .0001f)
+            {
+                float dist = Mathf.Sqrt(distSq);
+                _rallyCue.rotation = Quaternion.LookRotation(towardCue);
+                // 8m 内保持原尺寸 1.0x；8m~17.6m 温和线性放大至上限 2.2x，保留离头 0.36m 与深度测试。
+                float distScale = Mathf.Clamp(dist / 8f, 1.0f, 2.2f);
+                float pulse = 0.90f + 0.10f * Mathf.Sin(_rallyPhase);
+                _rallyCue.localScale = Vector3.one * (0.09f * pulse * distScale);
+            }
+        }
+
         private void FaceWarning()
         {
-            if (_warning == null || !_warning.gameObject.activeSelf) return;
-            Vector3 towardView = (_warningView != null ? _warningView.position : _warningTarget) - _warning.position;
-            if (towardView.sqrMagnitude > .0001f) _warning.rotation = Quaternion.LookRotation(towardView);
+            Vector3 eye = _warningView != null ? _warningView.position : _warningTarget;
+            if (_warning != null && _warning.gameObject.activeSelf)
+            {
+                Vector3 towardView = eye - _warning.position;
+                if (towardView.sqrMagnitude > .0001f) _warning.rotation = Quaternion.LookRotation(towardView);
+            }
+            FaceOfficerRallyCue();
         }
 
         public void SetCombatPresentation(float crouch, float peek, float hitKick, float hitSway, float hitSide, float fireKick)
@@ -1404,10 +1547,13 @@ namespace ShanghaiVR
             _charging = state.Intent == EnemyIntent.Charge;
             _lifePhase += dt * (state.Moving ? 4.2f : 2.1f);
             _warningPhase = Mathf.Repeat(_warningPhase + dt * 9f, Mathf.PI * 2f);
+            _rallyPhase = Mathf.Repeat(_rallyPhase + dt * 5.2f, Mathf.PI * 2f);
             _warningTarget = new Vector3(0f, 1.65f, CampaignRoute.Z(_stage, state.Wave));
             if (_entry == EnemyEntry.Drop)
             {
-                bool falling = state.Pos.y > .04f;
+                float dropFloor = state.CoverPosition.y > 0f && GameSimulation.HasElevatedFire(_stage, state.Wave)
+                    ? state.CoverPosition.y : 0f;
+                bool falling = state.Pos.y > dropFloor + .04f;
                 if (_falling && !falling) _landing = 1f;
                 else _landing = Mathf.Max(0f, _landing - dt * 3.5f);
                 _falling = falling;
@@ -1422,6 +1568,7 @@ namespace ShanghaiVR
                 _draw = Mathf.MoveTowards(_draw, _pistolDrawn && !_surrender ? 1f : 0f, dt * 7f);
             }
             SetWarning(state.IsPresent ? state.Warning : 0f);
+            SetOfficerRallyCue(state.IsPresent && state.Role == EnemyRole.Officer && state.Suppression < 0.45f && !_surrender);
             if (!Vehicle) return;
             if (_turret != null)
             {
@@ -1495,7 +1642,7 @@ namespace ShanghaiVR
             float crouchAmount = physicsPose ? (crouched ? 1f : 0f) : _crouch;
             float bend = Mathf.Max(crouchAmount, riding ? .40f : entryBend);
             float breathe = Mathf.Sin(_lifePhase) * 0.014f;
-            _hips.localPosition = _hipsPosition - Vector3.up * (.53f * bend + breathe);
+            _hips.localPosition = _hipsPosition - Vector3.up * (.34f * bend + breathe);
             if (!physicsPose)
                 _hips.localPosition += new Vector3(_peekDir * .045f + _hitSide * _hitSway * .045f,
                     -Mathf.Abs(_hitSway) * .022f, -_hitKick * .035f - _fireKick * .012f);
@@ -1504,7 +1651,7 @@ namespace ShanghaiVR
                 if (_poseBones[i] == null) continue;
                 _poseRotations[i] = _poseBones[i].localRotation;
                 if (i < 4)
-                    _poseBones[i].localRotation *= Quaternion.Euler((i < 2 ? -58f : 108f) * bend + (_falling ? 20f : 0f), 0f, 0f);
+                    _poseBones[i].localRotation *= Quaternion.Euler((i < 2 ? -42f : 78f) * bend + (_falling ? 20f : 0f), 0f, 0f);
                 else if (i < 8 && _encounter == EnemyEncounter.Hasegawa)
                 {
                     bool upper = i % 2 == 0;
@@ -1513,21 +1660,68 @@ namespace ShanghaiVR
                 }
                 else if ((i < 8 || i == 11) && BladeUser)
                 {
-                    // Bind-pose-agnostic relative samurai guard, overhead windup, and diagonal cleave on top of Mixamo clips!
+                    // Override rifle-hold clip pose relative to _restRotations so katana/blade users
+                    // maintain samurai guard, windup, and diagonal cleave across approach, windup, and slash.
                     float windup = Mathf.SmoothStep(0f, 1f, _warningLevel);
                     float slash = Mathf.Sin(_recoil * Mathf.PI);
-                    if (i == 4) // UpperArm_R relative raise on windup & slash cleave
+                    if (Ninja)
                     {
-                        float dPitch = Mathf.Lerp(Mathf.Lerp(-12f, -72f, windup), 42f, slash);
-                        _poseBones[i].localRotation *= Quaternion.Euler(dPitch, Mathf.Lerp(-8f, -26f, slash), 0f);
+                        // ninja.glb binds in horizontal T-pose along +/-X; drop arms via Z-roll and bring forward via Y-yaw.
+                        if (i == 4) // UpperArm_R
+                        {
+                            float pitch = Mathf.Lerp(Mathf.Lerp(-12f, -30f, windup), 18f, slash);
+                            float yaw = Mathf.Lerp(Mathf.Lerp(-36f, -18f, windup), -68f, slash);
+                            float roll = Mathf.Lerp(Mathf.Lerp(-48f, -22f, windup), -58f, slash);
+                            _poseBones[i].localRotation = _restRotations[i] * Quaternion.Euler(pitch, yaw, roll);
+                        }
+                        else if (i == 5) // ForeArm_R
+                        {
+                            float yaw = Mathf.Lerp(Mathf.Lerp(-52f, -68f, windup), -22f, slash);
+                            _poseBones[i].localRotation = _restRotations[i] * Quaternion.Euler(0f, yaw, Mathf.Lerp(-14f, 10f, slash));
+                        }
+                        else if (i == 6) // UpperArm_L
+                        {
+                            float pitch = Mathf.Lerp(-10f, 12f, slash);
+                            float yaw = Mathf.Lerp(Mathf.Lerp(32f, 42f, windup), 20f, slash);
+                            float roll = Mathf.Lerp(Mathf.Lerp(52f, 44f, windup), 60f, slash);
+                            _poseBones[i].localRotation = _restRotations[i] * Quaternion.Euler(pitch, yaw, roll);
+                        }
+                        else if (i == 7) // ForeArm_L
+                        {
+                            float yaw = Mathf.Lerp(Mathf.Lerp(56f, 68f, windup), 38f, slash);
+                            _poseBones[i].localRotation = _restRotations[i] * Quaternion.Euler(0f, yaw, 12f);
+                        }
+                        else if (i == 11) // Hand_R
+                        {
+                            _poseBones[i].localRotation = _restRotations[i] * Quaternion.Euler(Mathf.Lerp(-16f, 24f, slash), Mathf.Lerp(-12f, -26f, slash), -10f);
+                        }
                     }
-                    else if (i == 5) // ForeArm_R subtle strike extension
+                    else if (i == 4) // UpperArm_R
                     {
-                        _poseBones[i].localRotation *= Quaternion.Euler(Mathf.Lerp(-10f, 18f, slash), 0f, 0f);
+                        float pitch = Mathf.Lerp(Mathf.Lerp(-46f, -108f, windup), 24f, slash);
+                        float yaw = Mathf.Lerp(Mathf.Lerp(-16f, -10f, windup), -42f, slash);
+                        float roll = Mathf.Lerp(18f, -22f, slash);
+                        _poseBones[i].localRotation = _restRotations[i] * Quaternion.Euler(pitch, yaw, roll);
                     }
-                    else if (i == 11) // Hand_R wrist follow-through
+                    else if (i == 5) // ForeArm_R
                     {
-                        _poseBones[i].localRotation *= Quaternion.Euler(Mathf.Lerp(-8f, 28f, slash), 0f, 0f);
+                        float pitch = Mathf.Lerp(Mathf.Lerp(-68f, -86f, windup), -14f, slash);
+                        _poseBones[i].localRotation = _restRotations[i] * Quaternion.Euler(pitch, 0f, Mathf.Lerp(-12f, 14f, slash));
+                    }
+                    else if (i == 6) // UpperArm_L
+                    {
+                        float pitch = Mathf.Lerp(Mathf.Lerp(-28f, -52f, windup), 18f, slash);
+                        _poseBones[i].localRotation = _restRotations[i] * Quaternion.Euler(pitch, Mathf.Lerp(18f, 34f, slash), Mathf.Lerp(-18f, -30f, slash));
+                    }
+                    else if (i == 7) // ForeArm_L
+                    {
+                        float pitch = Mathf.Lerp(Mathf.Lerp(-54f, -70f, windup), -28f, slash);
+                        _poseBones[i].localRotation = _restRotations[i] * Quaternion.Euler(pitch, 0f, 14f);
+                    }
+                    else if (i == 11) // Hand_R
+                    {
+                        float pitch = Mathf.Lerp(Mathf.Lerp(-18f, -32f, windup), 32f, slash);
+                        _poseBones[i].localRotation = _restRotations[i] * Quaternion.Euler(pitch, Mathf.Lerp(-6f, -18f, slash), 0f);
                     }
                 }
                 else if (i < 8 && Bio)
@@ -1551,6 +1745,19 @@ namespace ShanghaiVR
                     _poseBones[i].localRotation *= Quaternion.Euler(headPitch, headYaw, 0f);
                 }
             }
+            if (!_falling && !riding)
+            {
+                float lowestY = ComputeBootLowestY();
+                if (lowestY == float.MaxValue && bend > 0.001f)
+                {
+                    if (_shinL != null) lowestY = Mathf.Min(lowestY, LowestHierarchyY(_shinL));
+                    if (_shinR != null) lowestY = Mathf.Min(lowestY, LowestHierarchyY(_shinR));
+                }
+                float groundY = _root.position.y;
+                if (lowestY < groundY) _hips.position += Vector3.up * (groundY - lowestY);
+                else if (!_moving && !BladeUser && !Bio && lowestY - groundY <= 0.12f)
+                    _hips.position -= Vector3.up * (lowestY - groundY);
+            }
             // Additive offsets are applied after all sparse Legacy curves and role poses.
             // The physics branch never receives these cosmetic impulses.
             if (!physicsPose)
@@ -1563,6 +1770,7 @@ namespace ShanghaiVR
                 AddBoneKick(5, -_fireKick * 3f, 0f, 0f);
                 FaceWarning();
             }
+            else FaceOfficerRallyCue();
             _poseApplied = true;
         }
 
@@ -1612,6 +1820,7 @@ namespace ShanghaiVR
 
         public void Terminal(float t)
         {
+            SetOfficerRallyCue(false);
             RestorePose();
             if (_warning != null) _warning.gameObject.SetActive(false);
             if (_wreck != null)
@@ -1627,8 +1836,9 @@ namespace ShanghaiVR
             _surrender = _falling = _moving = _pistolDrawn = _charging = false;
             _landing = _entryPose = _draw = _peekDir = 0f;
             _hitKick = _hitSway = _hitSide = _fireKick = 0f;
-            _turretYaw = _turretYawVelocity = _vehicleRecoilLeft = _warningPhase = 0f;
+            _turretYaw = _turretYawVelocity = _vehicleRecoilLeft = _warningPhase = _rallyPhase = 0f;
             SetWarning(0f);
+            SetOfficerRallyCue(false);
             if (_chassis != null) { _chassis.localPosition = Vector3.zero; _chassis.localRotation = Quaternion.identity; }
             if (_turret != null) _turret.localRotation = Quaternion.identity;
             if (_barrel != null) _barrel.localPosition = _barrelRest;
@@ -1647,6 +1857,129 @@ namespace ShanghaiVR
             foreach (var instance in _ownedImported)
                 if (instance != null) { instance.SetActive(false); Object.Destroy(instance); }
             _ownedImported.Clear();
+        }
+
+        private void CacheBootSkinSamples()
+        {
+            if (_root == null) return;
+            SkinnedMeshRenderer bodySmr = null;
+            var smrs = _root.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            for (int i = 0; i < smrs.Length; i++)
+            {
+                var s = smrs[i];
+                if (s != null && s.sharedMesh != null && s.bones != null && s.bones.Length > 0 &&
+                    s.sharedMesh.boneWeights != null && s.sharedMesh.boneWeights.Length == s.sharedMesh.vertexCount &&
+                    s.sharedMesh.bindposes != null && s.sharedMesh.bindposes.Length == s.bones.Length)
+                {
+                    bodySmr = s;
+                    break;
+                }
+            }
+            if (bodySmr == null) return;
+            Mesh mesh = bodySmr.sharedMesh;
+            Vector3[] verts = mesh.vertices;
+            BoneWeight[] weights = mesh.boneWeights;
+            Matrix4x4[] bindposes = mesh.bindposes;
+            Transform[] bones = bodySmr.bones;
+            int boneCount = bones.Length;
+            var rowY = new Vector4[boneCount];
+            for (int b = 0; b < boneCount; b++)
+                rowY[b] = bones[b] != null ? ComputeSkinRowY(bones[b].localToWorldMatrix, bindposes[b]) : Vector4.zero;
+            float rootY = _root.position.y;
+            float minRelY = float.MaxValue;
+            var relYs = new float[verts.Length];
+            for (int i = 0; i < verts.Length; i++)
+            {
+                Vector3 p = verts[i];
+                BoneWeight bw = weights[i];
+                float wy = EvalWeightY(rowY, bw, p);
+                float rel = wy - rootY;
+                relYs[i] = rel;
+                if (rel < minRelY) minRelY = rel;
+            }
+            float cutoff = Mathf.Max(0.22f, minRelY + 0.18f);
+            var remap = new Dictionary<int, byte>();
+            var bootBoneList = new List<Transform>();
+            var bootBindList = new List<Matrix4x4>();
+            var bootVertList = new List<BootSkinVertex>();
+            byte MapBone(int srcIndex)
+            {
+                if (remap.TryGetValue(srcIndex, out byte mapped)) return mapped;
+                byte next = (byte)bootBoneList.Count;
+                remap[srcIndex] = next;
+                bootBoneList.Add(bones[srcIndex]);
+                bootBindList.Add(bindposes[srcIndex]);
+                return next;
+            }
+            for (int i = 0; i < verts.Length; i++)
+            {
+                if (relYs[i] > cutoff) continue;
+                BoneWeight bw = weights[i];
+                float wSum = bw.weight0 + bw.weight1 + bw.weight2 + bw.weight3;
+                if (wSum <= 0.0001f) continue;
+                float inv = 1f / wSum;
+                var bv = new BootSkinVertex { Pos = verts[i] };
+                if (bw.weight0 > 0f && bw.boneIndex0 < boneCount && bones[bw.boneIndex0] != null) { bv.B0 = MapBone(bw.boneIndex0); bv.W0 = bw.weight0 * inv; }
+                if (bw.weight1 > 0f && bw.boneIndex1 < boneCount && bones[bw.boneIndex1] != null) { bv.B1 = MapBone(bw.boneIndex1); bv.W1 = bw.weight1 * inv; }
+                if (bw.weight2 > 0f && bw.boneIndex2 < boneCount && bones[bw.boneIndex2] != null) { bv.B2 = MapBone(bw.boneIndex2); bv.W2 = bw.weight2 * inv; }
+                if (bw.weight3 > 0f && bw.boneIndex3 < boneCount && bones[bw.boneIndex3] != null) { bv.B3 = MapBone(bw.boneIndex3); bv.W3 = bw.weight3 * inv; }
+                if (bv.W0 + bv.W1 + bv.W2 + bv.W3 > 0.0001f) bootVertList.Add(bv);
+            }
+            if (bootVertList.Count == 0) return;
+            _bootBones = bootBoneList.ToArray();
+            _bootBindposes = bootBindList.ToArray();
+            _bootRowY = new Vector4[_bootBones.Length];
+            _bootVerts = bootVertList.ToArray();
+        }
+
+        private static Vector4 ComputeSkinRowY(Matrix4x4 localToWorld, Matrix4x4 bindpose)
+        {
+            return new Vector4(
+                localToWorld.m10 * bindpose.m00 + localToWorld.m11 * bindpose.m10 + localToWorld.m12 * bindpose.m20 + localToWorld.m13 * bindpose.m30,
+                localToWorld.m10 * bindpose.m01 + localToWorld.m11 * bindpose.m11 + localToWorld.m12 * bindpose.m21 + localToWorld.m13 * bindpose.m31,
+                localToWorld.m10 * bindpose.m02 + localToWorld.m11 * bindpose.m12 + localToWorld.m12 * bindpose.m22 + localToWorld.m13 * bindpose.m32,
+                localToWorld.m10 * bindpose.m03 + localToWorld.m11 * bindpose.m13 + localToWorld.m12 * bindpose.m23 + localToWorld.m13 * bindpose.m33);
+        }
+
+        private static float EvalWeightY(Vector4[] rowY, BoneWeight bw, Vector3 p)
+        {
+            float y = 0f, wSum = 0f;
+            if (bw.weight0 > 0f && bw.boneIndex0 < rowY.Length) { Vector4 r = rowY[bw.boneIndex0]; y += bw.weight0 * (r.x * p.x + r.y * p.y + r.z * p.z + r.w); wSum += bw.weight0; }
+            if (bw.weight1 > 0f && bw.boneIndex1 < rowY.Length) { Vector4 r = rowY[bw.boneIndex1]; y += bw.weight1 * (r.x * p.x + r.y * p.y + r.z * p.z + r.w); wSum += bw.weight1; }
+            if (bw.weight2 > 0f && bw.boneIndex2 < rowY.Length) { Vector4 r = rowY[bw.boneIndex2]; y += bw.weight2 * (r.x * p.x + r.y * p.y + r.z * p.z + r.w); wSum += bw.weight2; }
+            if (bw.weight3 > 0f && bw.boneIndex3 < rowY.Length) { Vector4 r = rowY[bw.boneIndex3]; y += bw.weight3 * (r.x * p.x + r.y * p.y + r.z * p.z + r.w); wSum += bw.weight3; }
+            return wSum > 0.0001f ? y / wSum : float.MaxValue;
+        }
+
+        private float ComputeBootLowestY()
+        {
+            if (_bootVerts == null || _bootBones == null) return float.MaxValue;
+            for (int b = 0; b < _bootBones.Length; b++)
+            {
+                Transform bone = _bootBones[b];
+                if (bone == null) return float.MaxValue;
+                _bootRowY[b] = ComputeSkinRowY(bone.localToWorldMatrix, _bootBindposes[b]);
+            }
+            float minY = float.MaxValue;
+            for (int i = 0; i < _bootVerts.Length; i++)
+            {
+                BootSkinVertex v = _bootVerts[i];
+                Vector3 p = v.Pos;
+                float y = 0f;
+                if (v.W0 > 0f) { Vector4 r = _bootRowY[v.B0]; y += v.W0 * (r.x * p.x + r.y * p.y + r.z * p.z + r.w); }
+                if (v.W1 > 0f) { Vector4 r = _bootRowY[v.B1]; y += v.W1 * (r.x * p.x + r.y * p.y + r.z * p.z + r.w); }
+                if (v.W2 > 0f) { Vector4 r = _bootRowY[v.B2]; y += v.W2 * (r.x * p.x + r.y * p.y + r.z * p.z + r.w); }
+                if (v.W3 > 0f) { Vector4 r = _bootRowY[v.B3]; y += v.W3 * (r.x * p.x + r.y * p.y + r.z * p.z + r.w); }
+                if (y < minY) minY = y;
+            }
+            return minY;
+        }
+
+        private static float LowestHierarchyY(Transform t)
+        {
+            float y = t.position.y;
+            for (int i = 0; i < t.childCount; i++) y = Mathf.Min(y, LowestHierarchyY(t.GetChild(i)));
+            return y;
         }
 
         private static Transform Find(Transform parent, string name)

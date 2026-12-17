@@ -19,5 +19,7 @@ namespace ShanghaiVR
         public static string CampaignKey => Prefix + "ShanghaiVR.Campaign.v" + GameSimulation.CheckpointVersion;
         public static string ReticleScaleKey => Prefix + "ShanghaiVR.ReticleScale";
         public static string ReticleVisibleKey => Prefix + "ShanghaiVR.ReticleVisible";
+        public static string DifficultyKey => Prefix + "ShanghaiVR.Difficulty";
+        public static string MasterVolumeKey => Prefix + "ShanghaiVR.MasterVolume";
     }
 }

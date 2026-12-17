@@ -9,6 +9,17 @@ using InputDeviceChange = UnityEngine.InputSystem.InputDeviceChange;
 
 namespace ShanghaiVR
 {
+    public enum MenuPage
+    {
+        Home = 0,
+        Missions = 1,
+        Settings = 2,
+        Assist = 3,
+        Controls = 4,
+        ConfirmNewCampaign = 5,
+        ConfirmSwitchMission = 6
+    }
+
     /// <summary>
     /// Native OpenXR (PICO 4 Ultra) player controller:
     /// Right trigger = shoot / capture photo, A/X = start / restart / switch equipment,
@@ -58,9 +69,16 @@ namespace ShanghaiVR
         public Vector3 LeftGrenadeOrigin => _leftGrenadeShot.Ray.origin;
         public bool LeftGrenadeBlocked => _leftGrenadeHeld && _leftGrenadeShot.Blocked;
         public int LeftGrenadePreviewCount => _leftGrenadeShot.PathCount;
+        public bool RifleAdsActive => _rifleAdsActive;
         public int SelectedMission { get; private set; }
         public bool HasCheckpoint => !string.IsNullOrEmpty(_checkpointJson);
         public bool LegacyCameraEnabled => Sim != null && Sim.LegacyCameraEnabled;
+        public float SecondaryQuitProgress =>
+            Sim != null && Sim.Phase != GamePhase.Ready && isActiveAndEnabled &&
+            _hasFocus && !_applicationPaused && !SafetyPaused &&
+            !_secondaryLongUsed && _secondaryDownAt >= 0f
+                ? Mathf.Clamp01(Mathf.Max(0f, Time.unscaledTime - _secondaryDownAt) / 1.2f)
+                : 0f;
         public string SafetyMessage
         {
             get
@@ -104,6 +122,29 @@ namespace ShanghaiVR
         private bool _snapLatched = true;
         private bool _weaponLatched = true;
         private bool _reticleLatched = true;
+        private bool _cheatLatched = true;
+        public MenuPage CurrentMenuPage { get; private set; } = MenuPage.Home;
+        public int MenuCursor { get; private set; }
+        public int CheatCursor { get; private set; }
+        public bool HasCompletedCampaignCheckpoint => HasCheckpoint && _checkpointWon && Sim != null && Sim.CompletedCampaign;
+        public int MenuOptionCount
+        {
+            get
+            {
+                switch (CurrentMenuPage)
+                {
+                    case MenuPage.Missions: return 2;
+                    case MenuPage.Settings: return 5;
+                    case MenuPage.Assist: return 6;
+                    case MenuPage.Controls: return 1;
+                    case MenuPage.ConfirmNewCampaign: return 2;
+                    case MenuPage.ConfirmSwitchMission: return 2;
+                    default: return 5;
+                }
+            }
+        }
+        public GameDifficulty Difficulty { get; private set; } = GameDifficulty.Standard;
+        public float MasterVolume { get; private set; } = 1f;
         private bool _selectionChanged;
         private bool _missionEntered;
         private float _secondaryDownAt = -1f;
@@ -129,6 +170,7 @@ namespace ShanghaiVR
         private readonly Vector3[] _warningPath = new Vector3[81];
         private readonly Vector3[] _leftThrowPath = new Vector3[81];
         private readonly List<HandMotion> _leftMotion = new List<HandMotion>(8);
+        private bool _rifleAdsActive;
         private bool _leftGrenadeHeld;
         private Pose _leftGrenadePose;
         private Vector3 _leftGrenadeVelocity;
@@ -160,6 +202,17 @@ namespace ShanghaiVR
         private float _recoilRoll;           // degrees of wrist roll
         private float _recoilVelocity;       // spring velocity driving _recoilKick
         private int _recoilRollSign = 1;     // alternates the Thompson's side kick
+        private bool _twoHandStabilized;     // left hand bracing a two-handed weapon foregrip
+        private Quaternion _stabilizedAimRot = Quaternion.identity;
+        private bool _hasStabilizedAim;
+        private int _stabilizedFrame = -1;
+        private readonly ShanghaiNavGrid _navGrid = new ShanghaiNavGrid();
+        private Vector3 _lastHeadPos;
+        private bool _hasLastHeadPos;
+        private float _headDodgeSpeed;
+        private int _enemyFireSeed = 1937;
+        public bool IsTwoHandStabilized => _twoHandStabilized;
+        private readonly List<XRDisplaySubsystem> _displaySubsystems = new List<XRDisplaySubsystem>();
         private float _reloadTilt;           // degrees of inward roll while reloading
         private float _reloadDip;            // metres of downward dip while reloading
         private float _reloadHapticAt = -1f; // second tap of the reload-complete double tick
@@ -174,6 +227,17 @@ namespace ShanghaiVR
         private const float ReloadCantRatio = .22f; // upward muzzle cant proportional to tilt
         private readonly List<string> _blastVisible = new List<string>(40);
         private readonly Projectile[] _projectiles = new Projectile[ShanghaiCombatEffects.ProjectileCapacity];
+        private readonly PendingBlast[] _pendingBlasts = new PendingBlast[8];
+        private bool _inExplosion;
+        private struct PendingBlast
+        {
+            public bool Active;
+            public float Delay;
+            public Vector3 Center;
+            public float Radius;
+            public int Damage;
+            public bool CarBlast;
+        }
         private const float ProjectileStep = 0.04f;
         private const float ShotRange = 75f;
         private const float LeftThrowSpeedLimit = 12f;
@@ -232,6 +296,8 @@ namespace ShanghaiVR
             InputSystem.onDeviceChange -= OnInputDeviceChange;
             InputDevices.deviceDisconnected -= OnXRDeviceDisconnected;
             Application.onBeforeRender -= UpdateHandheldPose;
+            _rifleAdsActive = false;
+            _weaponVisuals?.SetScopeActive(false, false);
             ClearDuelSlowMo();
             _spatialAudio?.StopAll();
             if (!_quitting) PauseForSafety("手柄输入已停用。");
@@ -241,11 +307,14 @@ namespace ShanghaiVR
         {
             SaveCheckpoint();
             _quitting = true;
+            _rifleAdsActive = false;
+            _weaponVisuals?.SetScopeActive(false, false);
             ClearDuelSlowMo();
         }
 
         private void OnDestroy()
         {
+            _rifleAdsActive = false;
             _weaponVisuals?.Dispose();
             _effects?.Dispose();
             ClearDuelSlowMo();
@@ -261,6 +330,8 @@ namespace ShanghaiVR
         private void Start()
         {
             Sim = new GameSimulation();
+            Sim.PathStepper = (e, dest, step) => _navGrid.StepAgent(e, dest, step, Sim.Enemies, Sim.Elapsed);
+            Sim.CoverResolver = (idx, fallback) => _navGrid.ResolveCover(idx, fallback);
             if (XROrigin != null) _initialRigRotation = XROrigin.rotation;
             _hasFocus = Application.isFocused;
             RefreshTrackingSubsystems();
@@ -272,9 +343,14 @@ namespace ShanghaiVR
             CacheModelPose(FoldingCameraModel, _cameraLensPoint, out _cameraOffset, out _cameraRotation, out _cameraForward);
             ReticleScale = Mathf.Clamp(PlayerPrefs.GetFloat(ReticleScaleKey, 1f), .7f, 1.6f);
             ReticleVisible = PlayerPrefs.GetInt(ReticleVisibleKey, 1) != 0;
+            Difficulty = (GameDifficulty)Mathf.Clamp(PlayerPrefs.GetInt(ShanghaiVRPreferences.DifficultyKey, (int)GameDifficulty.Standard), 0, 2);
+            Sim.Difficulty = Difficulty;
+            MasterVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(ShanghaiVRPreferences.MasterVolumeKey, 1f));
+            AudioListener.volume = MasterVolume;
             ShanghaiEnemyVisuals.VehiclesKitTemplate = VehiclesKit;
             _weaponVisuals = new ShanghaiWeaponVisuals(RightController != null ? RightController : transform,
                 SmgModel, PlayerMuzzlePoint, FoldingCameraModel, _cameraLensPoint, LeftController, WeaponsKit);
+            _weaponVisuals.ScopeHead = HeadCamera;
             _effects = new ShanghaiCombatEffects();
             _spatialAudio = new ShanghaiSpatialAudio();
             _world = FindObjectOfType<ShanghaiCampaignWorld>();
@@ -291,7 +367,15 @@ namespace ShanghaiVR
         private void Update()
         {
             if (Sim == null) return;
-            TickWeaponFeel(Time.deltaTime);
+            if (HeadCamera != null)
+            {
+                Vector3 hp = HeadCamera.position;
+                float udt = Mathf.Max(0.001f, Time.unscaledDeltaTime);
+                float instSpeed = _hasLastHeadPos ? (hp - _lastHeadPos).magnitude / udt : 0f;
+                _headDodgeSpeed = Mathf.Lerp(_headDodgeSpeed, Mathf.Min(instSpeed, 4f), Mathf.Clamp01(udt * 10f));
+                _lastHeadPos = hp;
+                _hasLastHeadPos = true;
+            }
             _spatialAudio?.Tick(Time.unscaledDeltaTime, SafetyPaused || Sim.Phase != GamePhase.Playing);
             if (Time.unscaledTime >= _nextSubsystemRefresh) RefreshTrackingSubsystems();
             PollOpenXRInputs();
@@ -377,6 +461,7 @@ namespace ShanghaiVR
                     SaveCheckpoint();
                 _lastPhase = Sim.Phase;
             }
+            TickWeaponFeel(Time.deltaTime, Time.unscaledDeltaTime);
         }
 
         private void LateUpdate() => UpdateHandheldPose();
@@ -412,6 +497,181 @@ namespace ShanghaiVR
                 PauseForSafety("头显或手柄已断开，请恢复追踪。");
         }
 
+        public void ResetMenuState()
+        {
+            CurrentMenuPage = MenuPage.Home;
+            MenuCursor = 0;
+            CheatCursor = 0;
+        }
+
+        public void OpenMenuPage(MenuPage page)
+        {
+            if (Sim == null || (Sim.Phase != GamePhase.Ready && Sim.Phase != GamePhase.Paused)) return;
+            if (page == MenuPage.Assist && Sim.Phase != GamePhase.Paused) page = MenuPage.Home;
+            if (page == MenuPage.ConfirmNewCampaign && Sim.Phase != GamePhase.Ready) page = MenuPage.Home;
+            if (page == MenuPage.ConfirmSwitchMission &&
+                (Sim.Phase != GamePhase.Paused || SelectedMission < 0 ||
+                 SelectedMission >= GameSimulation.Stages.Length || SelectedMission > Sim.UnlockedStage))
+                page = MenuPage.Home;
+            CurrentMenuPage = page;
+            MenuCursor = 0;
+            CheatCursor = 0;
+            if (page == MenuPage.ConfirmSwitchMission) InvalidateInputs();
+            GetComponent<ShanghaiVRHud>()?.RefreshNow();
+        }
+
+        public void MoveMenuCursor(int direction)
+        {
+            if (Sim == null || (Sim.Phase != GamePhase.Ready && Sim.Phase != GamePhase.Paused) ||
+                direction == 0 || !RefreshSafety()) return;
+            int count = Mathf.Max(1, MenuOptionCount);
+            if (count <= 1) return;
+            int step = direction > 0 ? 1 : -1;
+            int next = (MenuCursor + step + count) % count;
+            if (next == MenuCursor) return;
+            MenuCursor = next;
+            CheatCursor = CurrentMenuPage == MenuPage.Assist ? Mathf.Clamp(MenuCursor, 0, 4) : 0;
+            if (!SafetyPaused) SendHaptics(_rightInput.Device, 0.14f, 0.025f);
+            var hud = GetComponent<ShanghaiVRHud>();
+            hud?.PlayMenuMove();
+            hud?.RefreshNow();
+        }
+
+        public void ConfirmMenuSelection()
+        {
+            if (Sim == null || (Sim.Phase != GamePhase.Ready && Sim.Phase != GamePhase.Paused) || !RefreshSafety()) return;
+            var hud = GetComponent<ShanghaiVRHud>();
+            switch (CurrentMenuPage)
+            {
+                case MenuPage.Home:
+                    if (Sim.Phase == GamePhase.Ready)
+                    {
+                        switch (MenuCursor)
+                        {
+                            case 0:
+                                if (HasCheckpoint) ContinueCampaign();
+                                else StartNewCampaign();
+                                if (!SafetyPaused && (Sim.Phase == GamePhase.Playing || Sim.Phase == GamePhase.Won))
+                                    SendHaptics(_rightInput.Device, 0.22f, 0.035f);
+                                return;
+                            case 1: OpenMenuPage(MenuPage.Missions); if (!SafetyPaused) SendHaptics(_rightInput.Device, 0.22f, 0.035f); hud?.PlayConfirm(); return;
+                            case 2: OpenMenuPage(MenuPage.Settings); if (!SafetyPaused) SendHaptics(_rightInput.Device, 0.22f, 0.035f); hud?.PlayConfirm(); return;
+                            case 3: OpenMenuPage(MenuPage.ConfirmNewCampaign); if (!SafetyPaused) SendHaptics(_rightInput.Device, 0.22f, 0.035f); hud?.PlayConfirm(); return;
+                            case 4: OpenMenuPage(MenuPage.Controls); if (!SafetyPaused) SendHaptics(_rightInput.Device, 0.22f, 0.035f); hud?.PlayConfirm(); return;
+                        }
+                    }
+                    else
+                    {
+                        switch (MenuCursor)
+                        {
+                            case 0:
+                                TogglePause();
+                                if (!SafetyPaused && Sim.Phase == GamePhase.Playing)
+                                {
+                                    SendHaptics(_rightInput.Device, 0.22f, 0.035f);
+                                    hud?.PlayConfirm();
+                                }
+                                return;
+                            case 1: OpenMenuPage(MenuPage.Missions); if (!SafetyPaused) SendHaptics(_rightInput.Device, 0.22f, 0.035f); hud?.PlayConfirm(); return;
+                            case 2: OpenMenuPage(MenuPage.Settings); if (!SafetyPaused) SendHaptics(_rightInput.Device, 0.22f, 0.035f); hud?.PlayConfirm(); return;
+                            case 3: OpenMenuPage(MenuPage.Assist); if (!SafetyPaused) SendHaptics(_rightInput.Device, 0.22f, 0.035f); hud?.PlayConfirm(); return;
+                            case 4: OpenMenuPage(MenuPage.Controls); if (!SafetyPaused) SendHaptics(_rightInput.Device, 0.22f, 0.035f); hud?.PlayConfirm(); return;
+                        }
+                    }
+                    return;
+                case MenuPage.Missions:
+                    if (MenuCursor == 0)
+                    {
+                        if (SelectedMission < 0 || SelectedMission >= GameSimulation.Stages.Length ||
+                            SelectedMission > Sim.UnlockedStage)
+                            return;
+                        if (Sim.Phase == GamePhase.Paused)
+                        {
+                            OpenMenuPage(MenuPage.ConfirmSwitchMission);
+                            if (!SafetyPaused) SendHaptics(_rightInput.Device, 0.22f, 0.035f);
+                            hud?.PlayConfirm();
+                            return;
+                        }
+                        StartSelectedMission();
+                        if (!SafetyPaused && Sim.Phase == GamePhase.Playing)
+                            SendHaptics(_rightInput.Device, 0.22f, 0.035f);
+                    }
+                    else
+                    {
+                        OpenMenuPage(MenuPage.Home);
+                        if (!SafetyPaused) SendHaptics(_rightInput.Device, 0.14f, 0.025f);
+                        hud?.PlayMenuBack();
+                    }
+                    return;
+                case MenuPage.Settings:
+                    switch (MenuCursor)
+                    {
+                        case 0: CycleDifficulty(); break;
+                        case 1: CycleMasterVolume(); break;
+                        case 2: ToggleReticle(); break;
+                        case 3:
+                            if (ReticleScale >= 1.59f)
+                                for (int s = 0; s < 6; s++) AdjustReticleSize(-1);
+                            else AdjustReticleSize(1);
+                            break;
+                        default:
+                            OpenMenuPage(MenuPage.Home);
+                            if (!SafetyPaused) SendHaptics(_rightInput.Device, 0.14f, 0.025f);
+                            hud?.PlayMenuBack();
+                            return;
+                    }
+                    if (!SafetyPaused) SendHaptics(_rightInput.Device, 0.25f, 0.04f);
+                    hud?.PlayConfirm();
+                    hud?.RefreshNow();
+                    return;
+                case MenuPage.Assist:
+                    if (MenuCursor >= 0 && MenuCursor < 5) ExecuteCheat(MenuCursor);
+                    else
+                    {
+                        OpenMenuPage(MenuPage.Home);
+                        if (!SafetyPaused) SendHaptics(_rightInput.Device, 0.14f, 0.025f);
+                        hud?.PlayMenuBack();
+                    }
+                    return;
+                case MenuPage.Controls:
+                    OpenMenuPage(MenuPage.Home);
+                    if (!SafetyPaused) SendHaptics(_rightInput.Device, 0.14f, 0.025f);
+                    hud?.PlayMenuBack();
+                    return;
+                case MenuPage.ConfirmNewCampaign:
+                    if (MenuCursor == 1)
+                    {
+                        StartNewCampaign();
+                        if (!SafetyPaused && Sim.Phase == GamePhase.Playing)
+                            SendHaptics(_rightInput.Device, 0.22f, 0.035f);
+                    }
+                    else
+                    {
+                        OpenMenuPage(MenuPage.Home);
+                        if (!SafetyPaused) SendHaptics(_rightInput.Device, 0.14f, 0.025f);
+                        hud?.PlayMenuBack();
+                    }
+                    return;
+                case MenuPage.ConfirmSwitchMission:
+                    if (MenuCursor == 1)
+                    {
+                        if (SelectedMission < 0 || SelectedMission >= GameSimulation.Stages.Length ||
+                            SelectedMission > Sim.UnlockedStage)
+                            return;
+                        StartSelectedMission();
+                        if (!SafetyPaused && Sim.Phase == GamePhase.Playing)
+                            SendHaptics(_rightInput.Device, 0.22f, 0.035f);
+                    }
+                    else
+                    {
+                        OpenMenuPage(MenuPage.Missions);
+                        if (!SafetyPaused) SendHaptics(_rightInput.Device, 0.14f, 0.025f);
+                        hud?.PlayMenuBack();
+                    }
+                    return;
+            }
+        }
+
         public void StartGame()
         {
             if (Sim == null || Sim.Phase != GamePhase.Ready) return;
@@ -423,15 +683,32 @@ namespace ShanghaiVR
         {
             if (Sim == null) return;
             if (Sim.Phase == GamePhase.Won) StartNewCampaign();
-            else RetryCurrentMission();
+            else RetryCurrentBeat();
         }
 
         public void SelectMission(int direction)
         {
-            if (Sim == null || (Sim.Phase != GamePhase.Ready && Sim.Phase != GamePhase.Paused) || direction == 0) return;
+            if (Sim == null || (Sim.Phase != GamePhase.Ready && Sim.Phase != GamePhase.Paused) ||
+                direction == 0 || CurrentMenuPage == MenuPage.ConfirmSwitchMission || !RefreshSafety()) return;
+            int prevMission = SelectedMission;
+            MenuPage prevPage = CurrentMenuPage;
             int maximum = Mathf.Clamp(Sim.UnlockedStage, 0, GameSimulation.Stages.Length - 1);
             SelectedMission = Mathf.Clamp(SelectedMission + (direction > 0 ? 1 : -1), 0, maximum);
-            _selectionChanged = true;
+            bool changedMission = SelectedMission != prevMission;
+            if (changedMission) _selectionChanged = true;
+            if (CurrentMenuPage != MenuPage.Missions)
+            {
+                CurrentMenuPage = MenuPage.Missions;
+                MenuCursor = 0;
+                CheatCursor = 0;
+            }
+            if (changedMission || CurrentMenuPage != prevPage)
+            {
+                if (!SafetyPaused) SendHaptics(_rightInput.Device, 0.14f, 0.025f);
+                var hud = GetComponent<ShanghaiVRHud>();
+                hud?.PlayMenuMove();
+                hud?.RefreshNow();
+            }
         }
 
         public void ToggleLegacyCamera()
@@ -446,7 +723,10 @@ namespace ShanghaiVR
         {
             if (Sim == null || !RefreshSafety() ||
                 (Sim.Phase != GamePhase.Ready && Sim.Phase != GamePhase.Paused)) return;
-            Sim.StartMission(Mathf.Clamp(SelectedMission, 0, Sim.UnlockedStage));
+            if (SelectedMission < 0 || SelectedMission >= GameSimulation.Stages.Length ||
+                SelectedMission > Sim.UnlockedStage)
+                return;
+            Sim.StartMission(SelectedMission);
             EnterMission();
         }
 
@@ -467,6 +747,7 @@ namespace ShanghaiVR
                 return;
             }
             SelectedMission = Sim.StageIndex;
+            ResetMenuState();
             if (_checkpointWon && Sim.CompletedCampaign)
             {
                 Sim.Phase = GamePhase.Won;
@@ -488,11 +769,85 @@ namespace ShanghaiVR
             EnterMission();
         }
 
+        public void RetryCurrentBeat()
+        {
+            if (Sim == null || !RefreshSafety()) return;
+            Sim.RetryCurrentBeat();
+            EnterMission();
+        }
+
+        public void ExecuteCheat(int index)
+        {
+            if (Sim == null || Sim.Phase != GamePhase.Paused || !RefreshSafety()) return;
+            bool changed = false;
+            switch (index)
+            {
+                case 0:
+                    Sim.CheatGodMode = !Sim.CheatGodMode;
+                    changed = true;
+                    break;
+                case 1:
+                    Sim.CheatNoReload = !Sim.CheatNoReload;
+                    if (Sim.CheatNoReload)
+                    {
+                        Sim.CheatGrantGrenades();
+                        if (Sim.Equipment != EquipmentType.Camera)
+                        {
+                            Sim.Ammo = Mathf.Max(1, Sim.CurrentWeapon.Capacity);
+                            Sim.ReloadLeft = 0f;
+                        }
+                    }
+                    changed = true;
+                    break;
+                case 2:
+                    Sim.CheatUnlockAllWeapons();
+                    SyncEquipmentVisuals();
+                    changed = true;
+                    break;
+                case 3:
+                    if (Sim.CheatSkipBeat())
+                    {
+                        EnterMission();
+                        changed = true;
+                    }
+                    break;
+                case 4:
+                    if (Sim.CheatSkipStage())
+                    {
+                        EnterMission();
+                        changed = true;
+                    }
+                    break;
+                case 5:
+                    ToggleReticle();
+                    changed = true;
+                    break;
+                case 6:
+                    CycleDifficulty();
+                    changed = true;
+                    break;
+                case 7:
+                    CycleMasterVolume();
+                    changed = true;
+                    break;
+            }
+            if (changed)
+            {
+                SendHaptics(_rightInput.Device, 0.35f, 0.05f);
+                var hud = GetComponent<ShanghaiVRHud>();
+                hud?.PlayConfirm();
+                hud?.RefreshNow();
+            }
+        }
+
         private void EnterMission()
         {
             _missionEntered = true;
             _selectionChanged = false;
+            _rifleAdsActive = false;
+            _weaponVisuals?.SetScopeActive(false, false);
             SelectedMission = Sim.StageIndex;
+            ResetMenuState();
             SafetyPaused = false;
             InvalidateInputs();
             if (XROrigin != null) XROrigin.rotation = _initialRigRotation;
@@ -506,11 +861,14 @@ namespace ShanghaiVR
         public void TogglePause()
         {
             if (Sim == null) return;
+            _rifleAdsActive = false;
+            _weaponVisuals?.SetScopeActive(false, false);
             bool safe = RefreshSafety();
             if (Sim.Phase == GamePhase.Paused)
             {
                 if (!safe) return;
                 SafetyPaused = false;
+                ResetMenuState();
                 Sim.TogglePause();
                 if (Sim.Phase == GamePhase.Playing && Sim.Equipment == EquipmentType.Camera && !Sim.LegacyCameraEnabled)
                     Sim.Equip(EquipmentType.Pistol);
@@ -518,6 +876,7 @@ namespace ShanghaiVR
             else if (Sim.Phase == GamePhase.Playing || Sim.Phase == GamePhase.Transition)
             {
                 if (!safe) return;
+                ResetMenuState();
                 Sim.TogglePause();
             }
             InvalidateInputs();
@@ -534,11 +893,14 @@ namespace ShanghaiVR
         public void QuitGame()
         {
             if (Sim == null) return;
+            _rifleAdsActive = false;
+            _weaponVisuals?.SetScopeActive(false, false);
             int checkpointStage = Sim.CreateCheckpoint().StageIndex;
             SaveCheckpoint();
             Sim.Phase = GamePhase.Ready;
             SelectedMission = checkpointStage;
             _selectionChanged = false;
+            ResetMenuState();
             ClearDuelSlowMo();
             _spatialAudio?.StopAll();
             ClearCombat(true);
@@ -546,6 +908,7 @@ namespace ShanghaiVR
             InvalidateInputs();
             SyncEquipmentVisuals();
             foreach (var ctrl in _enemyControllers.Values) ctrl.Sync(0f, true);
+            GetComponent<ShanghaiVRHud>()?.RefreshNow();
         }
 
         public void SaveCheckpoint()
@@ -607,6 +970,9 @@ namespace ShanghaiVR
                 var candidate = new GameSimulation();
                 if (checkpoint == null || !candidate.RestoreCheckpoint(checkpoint)) return false;
                 candidate.LegacyCameraEnabled = LegacyCameraEnabled;
+                candidate.Difficulty = Difficulty;
+                candidate.PathStepper = Sim != null ? Sim.PathStepper : null;
+                candidate.CoverResolver = Sim != null ? Sim.CoverResolver : null;
                 Sim = candidate;
                 return true;
             }
@@ -627,6 +993,23 @@ namespace ShanghaiVR
             _weaponVisuals?.MoveMount(Sim.RouteZ);
             RouteEncounter?.Enter(Sim, _missionEntered);
             Physics.SyncTransforms();
+            _navGrid.Rebuild(Sim.RouteZ);
+        }
+
+        public void CycleDifficulty()
+        {
+            Difficulty = (GameDifficulty)(((int)Difficulty + 1) % 3);
+            if (Sim != null) Sim.Difficulty = Difficulty;
+            PlayerPrefs.SetInt(ShanghaiVRPreferences.DifficultyKey, (int)Difficulty);
+            PlayerPrefs.Save();
+        }
+
+        public void CycleMasterVolume()
+        {
+            MasterVolume = MasterVolume > 0.85f ? 0.7f : MasterVolume > 0.55f ? 0.4f : MasterVolume > 0.1f ? 0f : 1f;
+            AudioListener.volume = MasterVolume;
+            PlayerPrefs.SetFloat(ShanghaiVRPreferences.MasterVolumeKey, MasterVolume);
+            PlayerPrefs.Save();
         }
 
         private void SyncEquipmentVisuals()

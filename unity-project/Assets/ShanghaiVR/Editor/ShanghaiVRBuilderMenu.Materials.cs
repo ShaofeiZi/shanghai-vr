@@ -204,8 +204,14 @@ namespace ShanghaiVR.EditorTools
                 if (shared.HasProperty("roughnessFactor")) shared.SetFloat("roughnessFactor", .58f);
                 if (shared.HasProperty("baseColorFactor")) shared.SetColor("baseColorFactor", new Color(.48f, .58f, .64f, 1f));
             }
-            if (source.name == "LampWarmGlass" || source.name == "LanternPaper")
+            if (source.name == "LampWarmGlass")
                 shared.SetColor("emissiveFactor", new Color(0.42f, 0.21f, 0.06f));
+            if (source.name == "LanternPaper")
+            {
+                if (shared.HasProperty("emissiveFactor")) shared.SetColor("emissiveFactor", new Color(0.24f, 0.12f, 0.035f));
+                if (shared.HasProperty("roughnessFactor")) shared.SetFloat("roughnessFactor", 0.94f);
+                if (shared.HasProperty("metallicFactor")) shared.SetFloat("metallicFactor", 0f);
+            }
             if (source.name == "WarmWindowGlass")
                 shared.SetColor("emissiveFactor", new Color(0.32f, 0.18f, 0.07f));
             if (source.name == "GunSteel" && shared.HasProperty("baseColorFactor"))

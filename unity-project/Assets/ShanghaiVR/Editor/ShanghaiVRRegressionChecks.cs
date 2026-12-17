@@ -39,10 +39,11 @@ namespace ShanghaiVR.EditorTools
             Sample(true, false);
             Require(Flag("GripPressed") && Flag("Grip"), "Grip down did not arm a throw.");
             Sample(false, false, false);
-            Require(!Flag("GripSampleValid") && !Flag("GripReleased") && !Flag("Ready"),
-                "Missing grip sample fabricated a release.");
+            Require(!Flag("GripSampleValid") && !Flag("Grip") && !Flag("GripReleased") && Flag("Ready"),
+                "Missing grip sample fabricated a release or invalidated the whole hand.");
             Sample(true, false);
-            Require(!Flag("Ready") && !Flag("GripPressed"), "Still-held grip rearmed after a missing sample.");
+            Require(Flag("Ready") && !Flag("Grip") && !Flag("GripPressed") && !Flag("GripReleased"),
+                "Still-held grip rearmed after a missing sample.");
             Sample(false, false);
             Require(Flag("Ready") && !Flag("GripReleased"), "Old throw survived missing input until release.");
             Sample(true, false); Sample(false, false);
@@ -54,9 +55,25 @@ namespace ShanghaiVR.EditorTools
             sample.Invoke(hand, new object[] { false, false, false, false, false, Vector2.zero, true });
             sample.Invoke(hand, new object[] { false, true, false, false, false, Vector2.zero, true });
             sample.Invoke(hand, new object[] { false, true, false, false, false, Vector2.zero, false });
-            Require(Flag("SecondarySampleLost"), "Missing grip did not identify the invalidated B/Y hold.");
-            sample.Invoke(hand, new object[] { false, true, false, false, false, Vector2.zero, false });
-            Require(!Flag("SecondarySampleLost"), "B/Y cancellation repeated and can suppress the other hand.");
+            Require(Flag("Ready") && Flag("Secondary") && !Flag("SecondarySampleLost") && !Flag("SecondaryPressed"),
+                "Missing grip sample dropped or invalidated a held B/Y button.");
+            sample.Invoke(hand, new object[] { false, true, false, false, false, Vector2.zero, true });
+            Require(Flag("Ready") && Flag("Secondary") && !Flag("SecondarySampleLost") && !Flag("SecondaryPressed"),
+                "Restored grip sample fabricated a duplicate B/Y press.");
+
+            // Round 20: Right-grip ADS edge & sample-loss isolation.
+            type.GetMethod("Invalidate").Invoke(hand, null);
+            Sample(false, false, true);
+            Require(Flag("Ready") && !Flag("GripPressed"), "Neutral sample should not emit GripPressed.");
+            Sample(true, false, true);
+            Require(Flag("GripPressed") && Flag("Grip"), "Valid right-grip press did not emit GripPressed.");
+            Sample(true, false, false);
+            Require(Flag("Ready") && !Flag("GripSampleValid") && !Flag("GripPressed") && !Flag("GripReleased"),
+                "Grip sample loss fabricated ADS press/release or invalidated hand.");
+            Sample(true, false, true);
+            Require(Flag("Ready") && !Flag("GripPressed"), "Recovering grip while held fabricated GripPressed.");
+            Sample(false, false, true); Sample(true, false, true);
+            Require(Flag("GripPressed"), "Fresh grip press after neutral sample did not re-arm ADS.");
             Debug.Log("PICO_HAND_INPUT_EDGES_SUCCESS");
         }
 

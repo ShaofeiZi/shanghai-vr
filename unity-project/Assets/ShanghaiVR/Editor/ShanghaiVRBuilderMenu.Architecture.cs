@@ -30,7 +30,7 @@ namespace ShanghaiVR.EditorTools
                 timber ? "InteriorWood" : rainGround && !interior ? (index >= 14 ? "OvercastStone" : "OvercastWetCobble") :
                 interior || roof || index >= 14 ? "SidewalkSlab" : "WetCobbleRoad";
             Box(stage, "CampaignGround", new Vector3(boat ? -3.5f : 0f, -0.12f, -18f),
-                new Vector3(boat ? 17f : 24f, 0.24f, 84f),
+                new Vector3(boat ? 17f : 56f, 0.24f, 84f),
                 WorldMaterial(groundMaterial), true);
             if (index == 2 && beat < 3) BankCheckerFloor(stage);
             if (boat)
@@ -111,7 +111,7 @@ namespace ShanghaiVR.EditorTools
                     surface, true);
                 // The existing shooter coordinates and open player-facing edge remain unchanged.
                 Box(platform, "RearBuildingWall", new Vector3(side * 0.35f, 1.7f, -1.32f),
-                    new Vector3(2.2f, 3.4f, 0.15f), wall);
+                    new Vector3(2.2f, 3.4f, 0.15f), wall, true);
                 for (int end = -1; end <= 1; end += 2)
                 {
                     Box(platform, "OutboardPier", new Vector3(side * 1.25f, 1.85f, end * 1.1f),
@@ -211,6 +211,388 @@ namespace ShanghaiVR.EditorTools
             }
         }
 
+        private static bool TryMeasureLocalBounds(Transform root, Transform space, out Bounds localBounds, System.Func<Bounds, bool> filter = null)
+        {
+            localBounds = default;
+            bool has = false;
+            if (root == null || space == null) return false;
+            Matrix4x4 toSpace = space.worldToLocalMatrix;
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r == null) continue;
+                var mf = r.GetComponent<MeshFilter>();
+                if (mf == null || mf.sharedMesh == null) continue;
+                Bounds mb = mf.sharedMesh.bounds;
+                Matrix4x4 m = toSpace * r.transform.localToWorldMatrix;
+                Vector3 c = mb.center;
+                Vector3 e = mb.extents;
+                Bounds rb = default;
+                bool rHas = false;
+                for (int ix = -1; ix <= 1; ix += 2)
+                for (int iy = -1; iy <= 1; iy += 2)
+                for (int iz = -1; iz <= 1; iz += 2)
+                {
+                    Vector3 pt = m.MultiplyPoint3x4(new Vector3(c.x + ix * e.x, c.y + iy * e.y, c.z + iz * e.z));
+                    if (!rHas) { rb = new Bounds(pt, Vector3.zero); rHas = true; }
+                    else rb.Encapsulate(pt);
+                }
+                if (!rHas) continue;
+                if (filter != null && !filter(rb)) continue;
+                if (!has) { localBounds = rb; has = true; }
+                else localBounds.Encapsulate(rb);
+            }
+            return has;
+        }
+
+        // Measure the true lantern suspension rod top axis directly from the LanternGold material's actual
+        // source Renderer/submesh (handling both split single-material glTFast Renderers such as RedLantern_2
+        // slot 0 and unsplit multi-submesh meshes), never approximating the rod axis with fullBounds.center.
+        private static bool TryMeasureLanternRodTop(Transform lanternRoot, Transform space, out Vector3 rodTopLocal, out Bounds fullBounds)
+        {
+            rodTopLocal = Vector3.zero;
+            if (!TryMeasureLocalBounds(lanternRoot, space, out fullBounds)) return false;
+
+            MeshFilter targetFilter = null;
+            MeshRenderer targetMr = null;
+            int targetMatSlot = -1;
+            foreach (var mf in lanternRoot.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (mf == null || mf.sharedMesh == null) continue;
+                var mr = mf.GetComponent<MeshRenderer>();
+                var mats = mr != null ? mr.sharedMaterials : null;
+                if (mats == null || mats.Length == 0) continue;
+                for (int s = 0; s < mats.Length; s++)
+                {
+                    if (mats[s] != null && mats[s].name.IndexOf("LanternGold", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        int candidateSub = mr.isPartOfStaticBatch ? (mr.subMeshStartIndex + s) : s;
+                        if (candidateSub >= 0 && candidateSub < mf.sharedMesh.subMeshCount)
+                        {
+                            targetFilter = mf;
+                            targetMr = mr;
+                            targetMatSlot = s;
+                            break;
+                        }
+                    }
+                }
+                if (targetFilter != null) break;
+            }
+
+            if (targetFilter == null)
+            {
+                foreach (var mf in lanternRoot.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (mf == null || mf.sharedMesh == null || mf.sharedMesh.subMeshCount < 3) continue;
+                    var mr = mf.GetComponent<MeshRenderer>();
+                    if (mf.gameObject.name == "Lantern_Root") { targetFilter = mf; targetMr = mr; targetMatSlot = 2; break; }
+                    if (targetFilter == null) { targetFilter = mf; targetMr = mr; targetMatSlot = 2; }
+                }
+            }
+
+            if (targetFilter == null || targetMatSlot < 0)
+            {
+                Debug.LogError($"[ShanghaiVRBuilder] TryMeasureLanternRodTop: failed to locate LanternGold source Renderer/submesh under '{lanternRoot.name}'.");
+                return false;
+            }
+
+            var mesh = targetFilter.sharedMesh;
+            bool isBatched = targetMr != null && targetMr.isPartOfStaticBatch;
+            int rodSubIndex = isBatched ? (targetMr.subMeshStartIndex + targetMatSlot) : targetMatSlot;
+            if (rodSubIndex < 0 || rodSubIndex >= mesh.subMeshCount)
+            {
+                Debug.LogError($"[ShanghaiVRBuilder] TryMeasureLanternRodTop: rodSubIndex={rodSubIndex} out of range for '{targetFilter.gameObject.name}' (subMeshCount={mesh.subMeshCount}).");
+                return false;
+            }
+
+            Vector3[] verts = null;
+            List<int> tris = null;
+            if (mesh.isReadable)
+            {
+                verts = mesh.vertices;
+                if (verts != null && verts.Length > 0 && mesh.GetTopology(rodSubIndex) == MeshTopology.Triangles)
+                    tris = new List<int>(mesh.GetTriangles(rodSubIndex));
+            }
+            else
+            {
+                using (var meshDataArray = MeshUtility.AcquireReadOnlyMeshData(mesh))
+                {
+                    if (meshDataArray.Length > 0)
+                    {
+                        Mesh.MeshData data = meshDataArray[0];
+                        int vCount = data.vertexCount;
+                        if (vCount > 0 && rodSubIndex < data.subMeshCount)
+                        {
+                            using (var nativeVerts = new Unity.Collections.NativeArray<Vector3>(vCount, Unity.Collections.Allocator.Temp))
+                            {
+                                data.GetVertices(nativeVerts);
+                                verts = nativeVerts.ToArray();
+                            }
+                            SubMeshDescriptor sm = data.GetSubMesh(rodSubIndex);
+                            if (sm.topology == MeshTopology.Triangles && sm.indexCount >= 3)
+                            {
+                                tris = new List<int>(sm.indexCount);
+                                if (data.indexFormat == IndexFormat.UInt16)
+                                {
+                                    var raw16 = data.GetIndexData<ushort>();
+                                    int end = sm.indexStart + sm.indexCount;
+                                    if (sm.indexStart >= 0 && end <= raw16.Length)
+                                    {
+                                        for (int i = sm.indexStart; i + 2 < end; i += 3)
+                                        {
+                                            int i0 = raw16[i] + sm.baseVertex;
+                                            int i1 = raw16[i + 1] + sm.baseVertex;
+                                            int i2 = raw16[i + 2] + sm.baseVertex;
+                                            if (i0 >= 0 && i0 < vCount && i1 >= 0 && i1 < vCount && i2 >= 0 && i2 < vCount)
+                                            {
+                                                tris.Add(i0);
+                                                tris.Add(i1);
+                                                tris.Add(i2);
+                                            }
+                                        }
+                                    }
+                                }
+                                else if (data.indexFormat == IndexFormat.UInt32)
+                                {
+                                    var raw32 = data.GetIndexData<uint>();
+                                    int end = sm.indexStart + sm.indexCount;
+                                    if (sm.indexStart >= 0 && end <= raw32.Length)
+                                    {
+                                        for (int i = sm.indexStart; i + 2 < end; i += 3)
+                                        {
+                                            long i0 = (long)raw32[i] + sm.baseVertex;
+                                            long i1 = (long)raw32[i + 1] + sm.baseVertex;
+                                            long i2 = (long)raw32[i + 2] + sm.baseVertex;
+                                            if (i0 >= 0 && i0 < vCount && i1 >= 0 && i1 < vCount && i2 >= 0 && i2 < vCount)
+                                            {
+                                                tris.Add((int)i0);
+                                                tris.Add((int)i1);
+                                                tris.Add((int)i2);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (verts == null || tris == null || tris.Count < 3)
+            {
+                Debug.LogError($"[ShanghaiVRBuilder] TryMeasureLanternRodTop: empty LanternGold triangles on '{targetFilter.gameObject.name}' submesh={rodSubIndex}.");
+                return false;
+            }
+
+            Matrix4x4 l2w = isBatched ? Matrix4x4.identity : targetFilter.transform.localToWorldMatrix;
+            Matrix4x4 m = space.worldToLocalMatrix * l2w;
+            float maxY = float.NegativeInfinity;
+            for (int i = 0; i < tris.Count; i++)
+            {
+                Vector3 p = m.MultiplyPoint3x4(verts[tris[i]]);
+                if (p.y > maxY) maxY = p.y;
+            }
+            Vector3 sum = Vector3.zero;
+            int count = 0;
+            for (int i = 0; i < tris.Count; i++)
+            {
+                Vector3 p = m.MultiplyPoint3x4(verts[tris[i]]);
+                if (p.y >= maxY - 0.025f)
+                {
+                    sum += p;
+                    count++;
+                }
+            }
+            if (count <= 0)
+            {
+                Debug.LogError($"[ShanghaiVRBuilder] TryMeasureLanternRodTop: no top-cap vertices found on '{targetFilter.gameObject.name}' submesh={rodSubIndex}.");
+                return false;
+            }
+            rodTopLocal = new Vector3(sum.x / count, maxY, sum.z / count);
+            return true;
+        }
+
+        // Probe real ceiling overhead (for Indoor ceiling drop) or real support floor below (for grounded posts/stanchions).
+        private static bool TryFindStageCeilingY(Transform stage, float localX, float localZ, float minY, float maxY, out float ceilingLocalY)
+        {
+            ceilingLocalY = 0f;
+            bool found = false;
+            float bestY = float.PositiveInfinity;
+            Physics.SyncTransforms();
+            Vector3 worldOrigin = stage.TransformPoint(new Vector3(localX, minY, localZ));
+            if (Physics.Raycast(worldOrigin, Vector3.up, out RaycastHit hit, maxY - minY))
+            {
+                float y = stage.InverseTransformPoint(hit.point).y;
+                if (y >= minY + 0.15f && y <= maxY) { bestY = y; found = true; }
+            }
+            foreach (var r in stage.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r == null || !r.enabled) continue;
+                string n = r.gameObject.name;
+                if (n.IndexOf("Lantern", System.StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                if (!TryMeasureLocalBounds(r.transform, stage, out Bounds rb)) continue;
+                if (rb.min.x <= localX + 0.1f && rb.max.x >= localX - 0.1f &&
+                    rb.min.z <= localZ + 0.1f && rb.max.z >= localZ - 0.1f &&
+                    rb.min.y >= minY + 0.15f && rb.min.y <= maxY && rb.min.y < bestY)
+                {
+                    bestY = rb.min.y;
+                    found = true;
+                }
+            }
+            if (found) ceilingLocalY = bestY;
+            return found;
+        }
+
+        private static float MeasureStageSupportFloorY(Transform stage, float localX, float localZ, float probeStartY)
+        {
+            Physics.SyncTransforms();
+            Vector3 worldOrigin = stage.TransformPoint(new Vector3(localX, probeStartY, localZ));
+            float bestY = float.NegativeInfinity;
+            if (Physics.Raycast(worldOrigin, Vector3.down, out RaycastHit hit, probeStartY + 1.0f))
+            {
+                float y = stage.InverseTransformPoint(hit.point).y;
+                if (y >= -0.25f && y <= 0.6f) bestY = y;
+            }
+            foreach (var r in stage.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r == null || !r.enabled) continue;
+                string n = r.gameObject.name;
+                if (n.IndexOf("Lantern", System.StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                if (!TryMeasureLocalBounds(r.transform, stage, out Bounds rb)) continue;
+                if (rb.min.x <= localX + 0.05f && rb.max.x >= localX - 0.05f &&
+                    rb.min.z <= localZ + 0.05f && rb.max.z >= localZ - 0.05f &&
+                    rb.max.y >= -0.15f && rb.max.y <= 0.45f && rb.max.y > bestY)
+                {
+                    bestY = rb.max.y;
+                }
+            }
+            return bestY > float.NegativeInfinity ? bestY : 0f;
+        }
+
+        // Collect all triangle vertices of every MeshFilter under root transformed into target space via
+        // space.worldToLocalMatrix * mf.transform.localToWorldMatrix (preserving full triangles & glTFast flips).
+        private static List<Vector3> CollectTransformedMeshTriangles(Transform root, Transform space)
+        {
+            var result = new List<Vector3>();
+            if (root == null || space == null) return result;
+            Matrix4x4 toSpace = space.worldToLocalMatrix;
+            foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (mf == null || mf.sharedMesh == null) continue;
+                var r = mf.GetComponent<Renderer>();
+                if (r != null && !r.enabled) continue;
+                var mesh = mf.sharedMesh;
+                var verts = mesh.vertices;
+                var tris = mesh.triangles;
+                if (verts == null || tris == null || tris.Length < 3) continue;
+                Matrix4x4 m = toSpace * mf.transform.localToWorldMatrix;
+                for (int i = 0; i + 2 < tris.Length; i += 3)
+                {
+                    result.Add(m.MultiplyPoint3x4(verts[tris[i]]));
+                    result.Add(m.MultiplyPoint3x4(verts[tris[i + 1]]));
+                    result.Add(m.MultiplyPoint3x4(verts[tris[i + 2]]));
+                }
+            }
+            return result;
+        }
+
+        // Exact XY-ray -> triangle intersection along +Z returning the frontmost surface Z at (sampleX, sampleY).
+        private static bool TryMeasureFrontmostWallZ(List<Vector3> triVerts, float sampleX, float sampleY, out float frontmostZ)
+        {
+            frontmostZ = float.NegativeInfinity;
+            if (triVerts == null || triVerts.Count < 3) return false;
+            const float eps = 1e-4f;
+            bool hit = false;
+            for (int i = 0; i + 2 < triVerts.Count; i += 3)
+            {
+                Vector3 v0 = triVerts[i];
+                Vector3 v1 = triVerts[i + 1];
+                Vector3 v2 = triVerts[i + 2];
+                float minX = Mathf.Min(v0.x, Mathf.Min(v1.x, v2.x));
+                float maxX = Mathf.Max(v0.x, Mathf.Max(v1.x, v2.x));
+                if (sampleX < minX - eps || sampleX > maxX + eps) continue;
+                float minY = Mathf.Min(v0.y, Mathf.Min(v1.y, v2.y));
+                float maxY = Mathf.Max(v0.y, Mathf.Max(v1.y, v2.y));
+                if (sampleY < minY - eps || sampleY > maxY + eps) continue;
+
+                float denom = (v1.y - v2.y) * (v0.x - v2.x) + (v2.x - v1.x) * (v0.y - v2.y);
+                if (Mathf.Abs(denom) < 1e-8f) continue;
+                float a = ((v1.y - v2.y) * (sampleX - v2.x) + (v2.x - v1.x) * (sampleY - v2.y)) / denom;
+                float b = ((v2.y - v0.y) * (sampleX - v2.x) + (v0.x - v2.x) * (sampleY - v2.y)) / denom;
+                float c = 1f - a - b;
+                if (a >= -eps && b >= -eps && c >= -eps)
+                {
+                    float z = a * v0.z + b * v1.z + c * v2.z;
+                    if (!hit || z > frontmostZ)
+                    {
+                        frontmostZ = z;
+                        hit = true;
+                    }
+                }
+            }
+            return hit;
+        }
+
+        // Measure frontmost Z over a local XY band (both vertices inside band and 5x3 triangle-intersection grid)
+        // so sign boards/lantern bodies clear local mouldings without picking up eaves outside the band.
+        private static bool TryMeasureBandMaxZ(List<Vector3> triVerts, float minX, float maxX, float minY, float maxY, out float bandMaxZ)
+        {
+            bandMaxZ = float.NegativeInfinity;
+            if (triVerts == null || triVerts.Count < 3) return false;
+            bool hit = false;
+            for (int i = 0; i < triVerts.Count; i++)
+            {
+                Vector3 v = triVerts[i];
+                if (v.x >= minX && v.x <= maxX && v.y >= minY && v.y <= maxY)
+                {
+                    if (!hit || v.z > bandMaxZ) { bandMaxZ = v.z; hit = true; }
+                }
+            }
+            const int cols = 5;
+            const int rows = 3;
+            for (int ix = 0; ix < cols; ix++)
+            {
+                float gx = Mathf.Lerp(minX, maxX, ix / (float)(cols - 1));
+                for (int iy = 0; iy < rows; iy++)
+                {
+                    float gy = Mathf.Lerp(minY, maxY, iy / (float)(rows - 1));
+                    if (TryMeasureFrontmostWallZ(triVerts, gx, gy, out float gz) && (!hit || gz > bandMaxZ))
+                    {
+                        bandMaxZ = gz;
+                        hit = true;
+                    }
+                }
+            }
+            return hit;
+        }
+
+        // Measure any same-side foreground timber gallery beam/post/rail overlapping the sign board's XY footprint
+        // in front-local space so shop signs sit cleanly in front of veranda framing without occlusion.
+        private static bool TryMeasureForegroundSignOccluderMaxZ(Transform stage, Transform front,
+            float minX, float maxX, float minY, float maxY, float wallMinZ, out float occluderMaxZ)
+        {
+            occluderMaxZ = float.NegativeInfinity;
+            if (stage == null || front == null) return false;
+            bool hit = false;
+            foreach (var r in stage.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r == null || !r.enabled) continue;
+                string n = r.gameObject.name;
+                if (n != "TimberVerandaFloor" && n != "VerandaTimberPost" &&
+                    n != "TimberVerandaRail" && n != "VerandaBaluster")
+                    continue;
+                if (!TryMeasureLocalBounds(r.transform, front, out Bounds rb)) continue;
+                // Ignore gallery geometry behind the bay wall or across the opposite side of the street.
+                if (rb.max.z <= wallMinZ || rb.min.z > wallMinZ + 3.0f || rb.max.z > wallMinZ + 3.5f) continue;
+                if (rb.max.x < minX || rb.min.x > maxX || rb.max.y < minY || rb.min.y > maxY) continue;
+                if (!hit || rb.max.z > occluderMaxZ)
+                {
+                    occluderMaxZ = rb.max.z;
+                    hit = true;
+                }
+            }
+            return hit;
+        }
+
         private static void StreetBay(Transform parent, string bayType, float x, float z, float yaw, bool shops = true)
         {
             var kit = LoadModel(ModelsFolder + "/environment/street-kit.glb");
@@ -220,30 +602,137 @@ namespace ShanghaiVR.EditorTools
                 new Vector3(12.4f, height, 5.9f), 0f);
             if (!shops) return;
             var front = Group(parent, "ShopFront", new Vector3(x, 0f, z), yaw);
-            PlaceNode(LoadModel(ModelsFolder + "/props/shop-signs.glb"),
-                "Sign_" + (Mathf.RoundToInt(Mathf.Abs(z)) % 8), front, new Vector3(2.8f, 3.25f, 3.18f), 0f);
+            var iron = WorldMaterial("WroughtIron");
+            var slenderIron = WorldTint("SlenderWroughtIron", "WroughtIron", new Color(0.18f, 0.205f, 0.215f, 1f), 0.80f);
+
+            // Transform all imported bay triangles into front-local space once for exact per-anchor XY->Z wall probing.
+            var bayTris = CollectTransformedMeshTriangles(bay.transform, front);
+            float fallbackWallZ = 3.10f;
+            if (TryMeasureFrontmostWallZ(bayTris, 0f, 3.75f, out float centerWallZ))
+                fallbackWallZ = centerWallZ;
+            else if (TryMeasureLocalBounds(bay.transform, front, out Bounds bayFull))
+                fallbackWallZ = Mathf.Min(bayFull.max.z, 3.10f);
+
+            // Real shop-signs.glb wood board is 3.10m x 0.72m x 0.090m centered at local (0,0,0); top brackets extend Y[+0.36,+0.64].
+            const float SignBoardHalfW = 1.55f;
+            const float SignBoardHalfH = 0.36f;
+            const float SignBoardHalfD = 0.045f;
+            const float signX = 3.05f;
+            const float signY = 3.55f;
+            float boardMinX = signX - SignBoardHalfW;
+            float boardMaxX = signX + SignBoardHalfW;
+            float boardMinY = signY - SignBoardHalfH;
+            float boardMaxY = signY + SignBoardHalfH;
+
+            // Measure facade relief strictly over the real 3.10m x 0.72m board footprint (not bracket-skewed bounds).
+            float signBandMaxZ = TryMeasureBandMaxZ(bayTris, boardMinX, boardMaxX, boardMinY, boardMaxY, out float measuredSignBandZ)
+                ? measuredSignBandZ
+                : fallbackWallZ;
+            float desiredBoardBackZ = signBandMaxZ + 0.08f;
+            if (TryMeasureForegroundSignOccluderMaxZ(parent, front,
+                    boardMinX - 0.12f, boardMaxX + 0.12f, boardMinY - 0.06f, boardMaxY + 0.06f,
+                    fallbackWallZ - 0.25f, out float foregroundOccluderMaxZ))
+            {
+                desiredBoardBackZ = Mathf.Max(desiredBoardBackZ, foregroundOccluderMaxZ + 0.06f);
+            }
+
+            var signObj = PlaceNode(LoadModel(ModelsFolder + "/props/shop-signs.glb"),
+                "Sign_" + (Mathf.RoundToInt(Mathf.Abs(z)) % 8), front,
+                new Vector3(signX, signY, desiredBoardBackZ + SignBoardHalfD), 0f);
+            if (signObj != null && TryMeasureLocalBounds(signObj.transform, front, out Bounds signBounds))
+            {
+                float strutFrontZ = desiredBoardBackZ + 0.02f;
+                float strutY = signBounds.center.y;
+                for (int end = -1; end <= 1; end += 2)
+                {
+                    float strutX = signX + end * 1.05f;
+                    float strutWallZ = TryMeasureFrontmostWallZ(bayTris, strutX, strutY, out float hitStrutZ)
+                        ? hitStrutZ
+                        : fallbackWallZ;
+                    // Embed each sign strut 0.06m (within 0.04..0.08m) into the exact triangle wall at (strutX, strutY).
+                    float strutRearZ = strutWallZ - 0.06f;
+                    Beam(front, "SignMountStrut", new Vector3(strutX, strutY, strutRearZ),
+                        new Vector3(strutX, strutY, strutFrontZ), .032f, iron);
+                }
+            }
+
             Place(LoadModel(ModelsFolder + "/props/awning.glb"), front, new Vector3(-2.8f, 2.9f, 3.2f), Quaternion.identity);
-            Place(LoadModel(ModelsFolder + "/props/lantern.glb"), front, new Vector3(0f, 3.1f, 3.3f), Quaternion.identity);
-            Beam(front, "Lantern forged wall arm", new Vector3(0f, 3.56f, 3.0f),
-                new Vector3(0f, 3.56f, 3.34f), .04f, WorldMaterial("WroughtIron"));
-            Beam(front, "Lantern short suspension", new Vector3(0f, 3.56f, 3.34f),
-                new Vector3(0f, 3.28f, 3.34f), .028f, WorldMaterial("WroughtIron"));
+
+            // Mount StreetBay lantern on solid center lintel above door (clear of shop window glass & sign lettering),
+            // anchoring wall plate, forged arm, and brace to exact per-(x,y) triangle wall hits while keeping true 3rd-submesh rod top.
+            var bayLantern = Place(LoadModel(ModelsFolder + "/props/lantern.glb"), front, new Vector3(0f, 3.10f, 2.75f), Quaternion.identity);
+            if (bayLantern != null && TryMeasureLanternRodTop(bayLantern.transform, front, out Vector3 bayRodTop, out Bounds lb))
+            {
+                float lanternClearWallZ = TryMeasureBandMaxZ(bayTris, lb.min.x, lb.max.x, lb.min.y, lb.max.y, out float hitLanternBandZ)
+                    ? hitLanternBandZ
+                    : fallbackWallZ;
+                float desiredRearZ = lanternClearWallZ + 0.16f;
+                if (lb.min.z < desiredRearZ || lb.min.z > desiredRearZ + 0.35f)
+                {
+                    var lp = bayLantern.transform.localPosition;
+                    lp.z += desiredRearZ - lb.min.z;
+                    bayLantern.transform.localPosition = lp;
+                    TryMeasureLanternRodTop(bayLantern.transform, front, out bayRodTop, out lb);
+                }
+                float armY = Mathf.Max(bayRodTop.y, lb.max.y) + 0.16f;
+                float plateY = armY - 0.10f;
+                float braceY = armY - 0.24f;
+                float plateWallZ = TryMeasureFrontmostWallZ(bayTris, bayRodTop.x, plateY, out float hitPlateZ)
+                    ? hitPlateZ
+                    : fallbackWallZ;
+                float armWallZ = TryMeasureFrontmostWallZ(bayTris, bayRodTop.x, armY, out float hitArmZ)
+                    ? hitArmZ
+                    : plateWallZ;
+                float braceWallZ = TryMeasureFrontmostWallZ(bayTris, bayRodTop.x, braceY, out float hitBraceZ)
+                    ? hitBraceZ
+                    : plateWallZ;
+                // Plate thickness 0.08m centered at plateWallZ -> rear face embedded 0.04m into wall, front face +0.04m proud.
+                Box(front, "LanternWallPlate", new Vector3(bayRodTop.x, plateY, plateWallZ),
+                    new Vector3(0.14f, 0.34f, 0.08f), iron);
+                // Arm & brace rear ends each embedded 0.06m (within 0.04..0.08m) into their exact measured wall surface.
+                float armRearZ = armWallZ - 0.06f;
+                float braceRearZ = braceWallZ - 0.06f;
+                Beam(front, "Lantern forged wall arm", new Vector3(bayRodTop.x, armY, armRearZ),
+                    new Vector3(bayRodTop.x, armY, bayRodTop.z + 0.04f), .04f, slenderIron);
+                Beam(front, "Lantern wall brace", new Vector3(bayRodTop.x, braceY, braceRearZ),
+                    new Vector3(bayRodTop.x, armY, Mathf.Lerp(armWallZ, bayRodTop.z, 0.62f)), .028f, slenderIron);
+                Beam(front, "Lantern short suspension", new Vector3(bayRodTop.x, armY, bayRodTop.z),
+                    new Vector3(bayRodTop.x, bayRodTop.y - 0.02f, bayRodTop.z), .028f, slenderIron);
+            }
             PlaceNode(LoadModel(ModelsFolder + "/props/utility-kit.glb"), "DrainPipe", front,
                 new Vector3(5.7f, 0.15f, 3.12f), 0f);
         }
 
-        private static void Building(Transform parent, string name, Vector3 pos, Vector3 size, string wall, bool columns = false)
+        private static void Building(Transform parent, string name, Vector3 pos, Vector3 size, string wall, bool columns = false, float firstWindowY = 2f)
         {
             var building = Group(parent, name, pos);
+            var wallMat = WorldMaterial(wall);
             var stone = WorldMaterial("StoneTrim");
-            Box(building, "Masonry", Vector3.up * (size.y * 0.5f), size, WorldMaterial(wall), true);
+            var wood = WorldMaterial("WoodShutter");
+            var glass = WorldMaterial("WindowGlass");
+            // Preserve solid Masonry BoxCollider for cover/wall-blocking contract without leaving a solid MeshRenderer refilling recessed window openings.
+            var masonryBlocker = new GameObject("Masonry");
+            masonryBlocker.transform.SetParent(building, false);
+            masonryBlocker.transform.localPosition = Vector3.up * (size.y * 0.5f);
+            var masonryCol = masonryBlocker.AddComponent<BoxCollider>();
+            masonryCol.size = size;
+            float wallT = Mathf.Clamp(Mathf.Min(size.x, size.z) * 0.22f, 0.22f, 0.28f);
+            // Recessed interior light-tight dark core behind all 4 segmented outer facades.
+            Box(building, "BuildingInteriorCore", Vector3.up * (size.y * 0.5f),
+                new Vector3(Mathf.Max(0.2f, size.x - wallT * 2f), Mathf.Max(0.2f, size.y - 0.08f), Mathf.Max(0.2f, size.z - wallT * 2f)),
+                WorldTint("BuildingInterior_" + wall, wall, new Color(0.16f, 0.17f, 0.19f), 0.96f));
             Box(building, "Foundation", Vector3.up * 0.18f, new Vector3(size.x + 0.2f, 0.36f, size.z + 0.2f), stone);
             Box(building, "Rising damp course", Vector3.up * .48f, new Vector3(size.x + .035f, .30f, size.z + .035f),
                 WorldTint("MasonryRisingDamp_" + wall, wall, new Color(.47f, .51f, .47f), .95f));
-            Box(building, "Cornice shadow course", Vector3.up * (size.y - .26f), new Vector3(size.x + .22f, .13f, size.z + .22f), stone);
-            Box(building, "RoofCornice", Vector3.up * size.y, new Vector3(size.x + 0.5f, 0.35f, size.z + 0.5f), stone);
-            Box(building, "Roof", Vector3.up * (size.y + 0.3f), new Vector3(size.x + 0.2f, 0.28f, size.z + 0.2f),
+            Box(building, "Cornice shadow course", Vector3.up * (size.y - .26f), new Vector3(size.x + .24f, .13f, size.z + .24f), stone);
+            Box(building, "RoofCornice", Vector3.up * size.y, new Vector3(size.x + 0.5f, 0.32f, size.z + 0.5f), stone);
+            Box(building, "Roof", Vector3.up * (size.y + 0.28f), new Vector3(size.x + 0.2f, 0.26f, size.z + 0.2f),
                 WorldMaterial("CeramicRoof"));
+            // Vertical corner stone quoins/pilasters for clean 4-corner silhouette.
+            foreach (int sx in new[] { -1, 1 })
+            foreach (int sz in new[] { -1, 1 })
+                Box(building, "CornerTrim", new Vector3(sx * (size.x * 0.5f - 0.05f), size.y * 0.5f, sz * (size.z * 0.5f - 0.05f)),
+                    new Vector3(0.22f, size.y - 0.24f, 0.22f), stone);
             for (int face = 0; face < 4; face++)
             {
                 float width = face % 2 == 0 ? size.x : size.z;
@@ -251,46 +740,101 @@ namespace ShanghaiVR.EditorTools
                 var facade = Group(building, "Facade_" + face, Vector3.zero, face * 90f);
                 int bays = Mathf.Max(2, Mathf.FloorToInt(width / 2.4f));
                 float pitch = width / bays;
+                float openW = Mathf.Clamp(pitch - 0.56f, 0.78f, 1.06f);
+                const float openH = 1.62f;
+                float outerZ = depth * 0.5f;
+                float wallCenterZ = outerZ - wallT * 0.5f;
+                float spanW = face % 2 == 0 ? width : Mathf.Max(0.2f, width - wallT * 2f);
+                var rowCenters = new List<float>();
+                for (float y = firstWindowY; y < size.y - 0.85f; y += 2.7f)
+                {
+                    if (y - openH * 0.5f >= 0.45f && y + openH * 0.5f <= size.y - 0.35f)
+                        rowCenters.Add(y);
+                }
+                // Segmented masonry spandrels and window piers creating true wall openings.
+                float cursorY = 0f;
+                for (int r = 0; r < rowCenters.Count; r++)
+                {
+                    float wy = rowCenters[r];
+                    float wy0 = wy - openH * 0.5f;
+                    float wy1 = wy + openH * 0.5f;
+                    if (wy0 > cursorY + 0.02f)
+                        Box(facade, "BuildingSpandrel", new Vector3(0f, (cursorY + wy0) * 0.5f, wallCenterZ),
+                            new Vector3(spanW, wy0 - cursorY, wallT), wallMat);
+                    float xMin = -spanW * 0.5f;
+                    float xMax = spanW * 0.5f;
+                    float cursorX = xMin;
+                    for (int bay = 0; bay < bays; bay++)
+                    {
+                        float bx = -width * 0.5f + pitch * (bay + 0.5f);
+                        float ox0 = Mathf.Clamp(bx - openW * 0.5f, xMin, xMax);
+                        float ox1 = Mathf.Clamp(bx + openW * 0.5f, xMin, xMax);
+                        if (ox0 > cursorX + 0.02f)
+                            Box(facade, "BuildingPier", new Vector3((cursorX + ox0) * 0.5f, wy, wallCenterZ),
+                                new Vector3(ox0 - cursorX, openH, wallT), wallMat);
+                        cursorX = Mathf.Max(cursorX, ox1);
+                    }
+                    if (xMax > cursorX + 0.02f)
+                        Box(facade, "BuildingPier", new Vector3((cursorX + xMax) * 0.5f, wy, wallCenterZ),
+                            new Vector3(xMax - cursorX, openH, wallT), wallMat);
+                    cursorY = wy1;
+                }
+                if (size.y > cursorY + 0.02f)
+                    Box(facade, "BuildingSpandrel", new Vector3(0f, (cursorY + size.y) * 0.5f, wallCenterZ),
+                        new Vector3(spanW, size.y - cursorY, wallT), wallMat);
+
+                // Fit truly recessed glass (0.21m behind outer facade), slim timber frame/mullions, sill, and lintel inside openings.
+                float glassZ = outerZ - Mathf.Min(0.21f, wallT - 0.04f);
+                float casingZ = glassZ + 0.045f;
                 for (int bay = 0; bay < bays; bay++)
                 {
                     float x = -width * 0.5f + pitch * (bay + 0.5f);
-                    for (float y = 2f; y < size.y - 0.7f; y += 2.7f)
+                    for (int r = 0; r < rowCenters.Count; r++)
                     {
-                        Box(facade, "WindowRecess", new Vector3(x, y, depth * 0.5f + 0.012f),
-                            new Vector3(1.05f, 1.65f, 0.025f), WorldMaterial("WoodShutter"));
-                        Box(facade, "WindowGlass", new Vector3(x, y + 0.04f, depth * 0.5f + 0.042f),
-                            new Vector3(0.83f, 1.38f, 0.025f), WorldMaterial("WindowGlass"));
-                        Box(facade, "WindowMullion", new Vector3(x, y, depth * 0.5f + 0.105f),
-                            new Vector3(0.048f, 1.5f, 0.065f), WorldMaterial("WoodShutter"));
-                        Box(facade, "WindowTransom", new Vector3(x, y + .28f, depth * 0.5f + .105f),
-                            new Vector3(.94f, .045f, .065f), WorldMaterial("WoodShutter"));
-                        foreach (int side in new[] { -1, 1 })
-                            Box(facade, "DeepWindowReveal", new Vector3(x + side * .52f, y, depth * .5f + .10f),
-                                new Vector3(.09f, 1.76f, .24f), stone);
-                        Box(facade, "WindowHead", new Vector3(x, y + .86f, depth * .5f + .11f),
-                            new Vector3(1.18f, .12f, .26f), stone);
-                        Box(facade, "WindowSill", new Vector3(x, y - 0.8f, depth * 0.5f + 0.19f),
-                            new Vector3(1.28f, 0.14f, 0.40f), stone);
-                        Box(facade, "SillApron", new Vector3(x, y - .94f, depth * .5f + .08f),
-                            new Vector3(.83f, .18f, .12f), stone);
-                        if ((bay + face + Mathf.RoundToInt(y * 2f)) % 4 == 0)
+                        float y = rowCenters[r];
+                        if (x - openW * 0.5f < -spanW * 0.5f + 0.01f || x + openW * 0.5f > spanW * 0.5f - 0.01f)
+                            continue;
+                        Box(facade, "WindowGlass", new Vector3(x, y, glassZ),
+                            new Vector3(openW - 0.10f, openH - 0.10f, 0.03f), glass);
+                        // Slim recessed timber casing inside the masonry reveal.
+                        const float ct = 0.055f;
+                        Box(facade, "WindowCasing", new Vector3(x - openW * 0.5f + ct * 0.5f, y, casingZ),
+                            new Vector3(ct, openH, 0.11f), wood);
+                        Box(facade, "WindowCasing", new Vector3(x + openW * 0.5f - ct * 0.5f, y, casingZ),
+                            new Vector3(ct, openH, 0.11f), wood);
+                        Box(facade, "WindowCasing", new Vector3(x, y + openH * 0.5f - ct * 0.5f, casingZ),
+                            new Vector3(openW - ct * 2f, ct, 0.11f), wood);
+                        Box(facade, "WindowCasing", new Vector3(x, y - openH * 0.5f + ct * 0.5f, casingZ),
+                            new Vector3(openW - ct * 2f, ct, 0.11f), wood);
+                        Box(facade, "WindowMullion", new Vector3(x, y, glassZ + 0.025f),
+                            new Vector3(0.040f, openH - ct * 2f, 0.045f), wood);
+                        Box(facade, "WindowTransom", new Vector3(x, y + 0.24f, glassZ + 0.025f),
+                            new Vector3(openW - ct * 2f, 0.040f, 0.045f), wood);
+                        // Refined projecting stone lintel, sill, and apron.
+                        Box(facade, "WindowHead", new Vector3(x, y + openH * 0.5f + 0.075f, outerZ + 0.03f),
+                            new Vector3(openW + 0.18f, 0.14f, 0.20f), stone);
+                        Box(facade, "WindowSill", new Vector3(x, y - openH * 0.5f - 0.045f, outerZ + 0.05f),
+                            new Vector3(openW + 0.22f, 0.09f, 0.28f), stone);
+                        Box(facade, "SillApron", new Vector3(x, y - openH * 0.5f - 0.135f, outerZ + 0.02f),
+                            new Vector3(openW - 0.08f, 0.09f, 0.08f), stone);
+                        if ((bay + face + r) % 4 == 0)
                         {
-                            Box(facade, "Open timber shutter", new Vector3(x - .73f, y, depth * .5f + .16f),
-                                new Vector3(.32f, 1.54f, .07f), WorldMaterial("WoodShutter")).transform.localRotation = Quaternion.Euler(0f, -18f, 0f);
-                            Box(facade, "Open timber shutter", new Vector3(x + .73f, y, depth * .5f + .16f),
-                                new Vector3(.32f, 1.54f, .07f), WorldMaterial("WoodShutter")).transform.localRotation = Quaternion.Euler(0f, 18f, 0f);
+                            Box(facade, "Open timber shutter", new Vector3(x - (openW * 0.5f + 0.17f), y, outerZ + 0.03f),
+                                new Vector3(0.28f, openH - 0.08f, 0.04f), wood).transform.localRotation = Quaternion.Euler(0f, -14f, 0f);
+                            Box(facade, "Open timber shutter", new Vector3(x + (openW * 0.5f + 0.17f), y, outerZ + 0.03f),
+                                new Vector3(0.28f, openH - 0.08f, 0.04f), wood).transform.localRotation = Quaternion.Euler(0f, 14f, 0f);
                         }
                         if ((bay + face) % 3 == 0)
-                            Box(facade, "Window runoff stain", new Vector3(x + .31f, y - 1.28f, depth * .5f + .014f),
-                                new Vector3(.075f, .55f + (bay % 2) * .22f, .018f),
+                            Box(facade, "Window runoff stain", new Vector3(x + 0.28f, y - openH * 0.5f - 0.36f, outerZ + 0.01f),
+                                new Vector3(0.065f, 0.42f + (bay % 2) * 0.16f, 0.015f),
                                 WorldTint("WindowRunoff", "AgedPlaster", new Color(.40f, .44f, .40f), .96f));
                     }
                     if (columns)
                     {
-                        Box(facade, "Pilaster", new Vector3(x - pitch * 0.43f, size.y * 0.5f, depth * 0.5f + 0.2f),
-                            new Vector3(0.3f, size.y - 0.3f, 0.38f), stone);
-                        Box(facade, "Capital", new Vector3(x - pitch * 0.43f, size.y - 0.4f, depth * 0.5f + 0.22f),
-                            new Vector3(0.55f, 0.28f, 0.5f), stone);
+                        Box(facade, "Pilaster", new Vector3(x - pitch * 0.43f, size.y * 0.5f, outerZ + 0.14f),
+                            new Vector3(0.28f, size.y - 0.3f, 0.28f), stone);
+                        Box(facade, "Capital", new Vector3(x - pitch * 0.43f, size.y - 0.38f, outerZ + 0.16f),
+                            new Vector3(0.46f, 0.24f, 0.36f), stone);
                     }
                 }
             }
@@ -309,10 +853,36 @@ namespace ShanghaiVR.EditorTools
 
         private static void Car(Transform stage, float x, float z, float yaw)
         {
-            var car = Place(LoadModel(ModelsFolder + "/props/car-1930.glb"), stage,
-                new Vector3(x, 0.12f, z), Quaternion.Euler(0f, yaw, 0f));
+            var rotation = Quaternion.Euler(0f, yaw, 0f);
+            Vector3 forward = rotation * Vector3.forward;
+            Vector3 parked = new Vector3(x, 0.12f, z);
+            // Never park the sedan through a lamp or power pole, a crate or a pier: slide along the kerb until the
+            // body box is clear of the static dressing that has been built so far.
+            for (float step = 0.5f; step <= 9f && CarOverlaps(stage, parked, rotation); step += 0.5f)
+            {
+                if (!CarOverlaps(stage, parked + forward * step, rotation)) { parked += forward * step; break; }
+                if (!CarOverlaps(stage, parked - forward * step, rotation)) { parked -= forward * step; break; }
+            }
+            var car = Place(LoadModel(ModelsFolder + "/props/car-1930.glb"), stage, parked, rotation);
             AddCoverCollider(car.transform, "CarLowerBlocker", new Vector3(0f, 0.55f, 0f), new Vector3(1.72f, 1.05f, 4f), 0f);
             AddCoverCollider(car.transform, "CarCabinBlocker", new Vector3(0f, 1.3f, -0.25f), new Vector3(1.38f, 0.55f, 1.95f), 0f);
+        }
+
+        private static bool CarOverlaps(Transform stage, Vector3 position, Quaternion rotation)
+        {
+            const float margin = 0.15f;
+            float yaw = rotation.eulerAngles.y;
+            float cosine = Mathf.Abs(Mathf.Cos(yaw * Mathf.Deg2Rad)), sine = Mathf.Abs(Mathf.Sin(yaw * Mathf.Deg2Rad));
+            Vector3 extent = new Vector3(0.95f * cosine + 2.05f * sine + margin, 0.75f, 0.95f * sine + 2.05f * cosine + margin);
+            Bounds body = new Bounds(position + Vector3.up * 0.78f, extent);
+            foreach (var renderer in stage.GetComponentsInChildren<Renderer>(true))
+            {
+                Bounds bounds = renderer.bounds;
+                // Ground, roads and walls span metres; only kerb-side dressing matters here.
+                if (bounds.size.x > 6f || bounds.size.z > 6f || bounds.max.y < 0.25f || bounds.min.y > 1.7f) continue;
+                if (bounds.Intersects(body)) return true;
+            }
+            return false;
         }
 
         private static void BatchStageDetails(Transform stage)
@@ -629,10 +1199,11 @@ namespace ShanghaiVR.EditorTools
             switch (index * CampaignRoute.Count + beat)
             {
                 case 0:
+                    TimberGallery(stage, -8.4f, -13f, 44f);
                     StreetSide(stage, -1, 10.5f, 4f, 3, "ShikumenBay_Grey");
                     StreetSide(stage, 1, 13f, -5f, 2, "ShikumenBay_Plaster");
-                    TimberGallery(stage, -8.4f, -13f, 44f);
-                    Car(stage, -7.6f, 7f, 170f);
+                    // Shifted to open right roadside clear of TimberGallery veranda posts (x=-7.0) and left sidewalk crates.
+                    Car(stage, 6.4f, 7f, 175f);
                     PlaceArchway(kit, stage, 19f);
                     Building(stage, "AlleyDogleg", new Vector3(-5f, 0f, -48f),
                         new Vector3(20f, 9f, 10f), "GreyBrick");
@@ -683,7 +1254,7 @@ namespace ShanghaiVR.EditorTools
                         new Vector3(12f, 14f, 52f), "StoneTrim", true);
                     BankDome(stage, new Vector3(15f, 14f, -35f));
                     MarketStalls(stage, -8f, -24f, 2);
-                    Car(stage, 8f, 10f, 0f);
+                    Car(stage, 7.4f, 10f, 0f);
                     PlaceArchway(kit, stage, -42f);
                     StreetBay(stage, "ShikumenBay_Red", 0f, 28f, 180f, false);
                     BuildModernBankSample(stage);
@@ -714,8 +1285,9 @@ namespace ShanghaiVR.EditorTools
                     PlaceArchway(kit, stage, 19f);
                     break;
                 case 7:
+                    // Keep lower facade solid behind the 5 ground-floor ArchWindow openings (V06).
                     Building(stage, "HSBCBankPortico", new Vector3(0f, 0f, -48f),
-                        new Vector3(24f, 14f, 12f), "StoneTrim", true);
+                        new Vector3(24f, 14f, 12f), "StoneTrim", true, 6.2f);
                     BankPortico(stage, -40f);
                     BankDome(stage, new Vector3(0f, 14f, -48f));
                     for (int bay = -2; bay <= 2; bay++)
@@ -831,9 +1403,9 @@ namespace ShanghaiVR.EditorTools
                         new Vector3(23f, 7f, 8f), "GreyBrick");
                     break;
                 case 17:
+                    TimberGallery(stage, 9f, -18f, 44f);
                     StreetSide(stage, -1, 11f, 4f, 3, "ShikumenBay_Red");
                     StreetSide(stage, 1, 12.5f, -2f, 3, "ShikumenBay_Grey");
-                    TimberGallery(stage, 9f, -18f, 44f);
                     Balcony(stage, -8f, -17f, 4.5f, 14f);
                     Laundry(stage, -8f);
                     MarketStalls(stage, 8.7f, -13f, 2);
@@ -907,7 +1479,8 @@ namespace ShanghaiVR.EditorTools
                     StreetSide(stage, 1, 12f, 4f, 3, "ShikumenBay_Red");
                     Chimney(stage, -18f, -42f, 24f);
                     Rails(stage, 0f, -18f, 80f, true);
-                    Tram(stage, 8.6f, -11f, 0f, true);
+                    // Shifted clear of right StreetSide facade (x=+8.9) and utility poles (x=+8.0) (V05).
+                    Tram(stage, 5.8f, -11f, 7f, true);
                     Building(stage, "FactoryStreetRear", new Vector3(0f, 0f, 29f),
                         new Vector3(23f, 7f, 8f), "GreyBrick");
                     break;
@@ -1042,7 +1615,7 @@ namespace ShanghaiVR.EditorTools
                         new Vector3(13f, 17f, 46f), "GreyBrick", true);
                     Balcony(stage, -8f, -21f, 4.5f, 16f);
                     StreetSide(stage, 1, 12f, 4f, 3, "ShikumenBay_Plaster");
-                    Car(stage, 8f, -31f, 25f);
+                    Car(stage, 6.6f, -31f, 15f);
                     Box(stage, "GreyBuildingCrossStreet", new Vector3(0f, -0.1f, -13f),
                         new Vector3(45f, 0.18f, 12f), WorldMaterial("WetCobbleRoad"));
                     StreetBay(stage, "ShikumenBay_Red", 0f, 29f, 180f, false);
@@ -1055,7 +1628,8 @@ namespace ShanghaiVR.EditorTools
                     Colonnade(stage, 12f, -14f, 54f);
                     Sandbags(stage, -10f, -32f, 3);
                     Sandbags(stage, 7f, -32f, 3);
-                    Car(stage, 10f, 13f, 90f);
+                    // Shifted clear of right Colonnade columns (x=10.65) and GalleryBackWall.
+                    Car(stage, 7.4f, 13f, 0f);
                     StreetBay(stage, "ShikumenBay_Plaster", -2f, 30f, 180f, false);
                     break;
                 case 40:
@@ -1132,7 +1706,8 @@ namespace ShanghaiVR.EditorTools
                 case 48:
                     StreetSide(stage, -1, 12f, 4f, 3, "ShikumenBay_Red");
                     StreetSide(stage, 1, 13f, -2f, 3, "ShikumenBay_Plaster");
-                    Tram(stage, -8.5f, -25f, 0f, true);
+                    // Shifted clear of left StreetSide facade (x=-8.9) and utility poles/wires (x=-8.0) (V05).
+                    Tram(stage, -5.6f, -25f, -8f, true);
                     Rails(stage, 0f, -18f, 80f, false);
                     Car(stage, 8f, 9f, 175f);
                     PlaceArchway(kit, stage, -43f);
@@ -1842,12 +2417,24 @@ namespace ShanghaiVR.EditorTools
         {
             var stand = Group(stage, "RacecourseGrandstand", new Vector3(x, 0f, z));
             float side = Mathf.Sign(x);
+            var iron = WorldMaterial("WroughtIron");
+            float benchHalf = Mathf.Max(0.5f, (length - 1.6f) * 0.5f);
+            int supportCount = Mathf.Max(2, Mathf.RoundToInt((length - 1.6f) / 2.6f) + 1);
             for (int row = 0; row < 8; row++)
             {
-                Box(stand, "SteppedSeating", new Vector3(side * row * 0.85f, (row + 1) * 0.26f, 0f),
-                    new Vector3(0.86f, (row + 1) * 0.52f, length), WorldMaterial("StoneTrim"), true);
-                Box(stand, "SeatingBench", new Vector3(side * row * 0.85f, (row + 1) * 0.52f + 0.2f, 0f),
+                float stepTop = (row + 1) * 0.52f;
+                float rowX = side * row * 0.85f;
+                Box(stand, "SteppedSeating", new Vector3(rowX, stepTop * 0.5f, 0f),
+                    new Vector3(0.86f, stepTop, length), WorldMaterial("StoneTrim"), true);
+                Box(stand, "SeatingBench", new Vector3(rowX, stepTop + 0.2f, 0f),
                     new Vector3(0.4f, 0.15f, length - 1f), WorldMaterial("WoodShutter"));
+                // Evenly spaced wrought-iron bench supports bridging the 0.125m gap into both step top and bench underside (V03).
+                for (int s = 0; s < supportCount; s++)
+                {
+                    float sz = supportCount == 1 ? 0f : Mathf.Lerp(-benchHalf, benchHalf, s / (float)(supportCount - 1));
+                    Box(stand, "BenchSupport", new Vector3(rowX, stepTop + 0.0625f, sz),
+                        new Vector3(0.32f, 0.145f, 0.08f), iron);
+                }
             }
             Box(stand, "GrandstandCanopy", new Vector3(side * 2.5f, 7f, 0f),
                 new Vector3(12f, 0.3f, length + 3f), WorldMaterial("CeramicRoof"));
@@ -2078,15 +2665,50 @@ namespace ShanghaiVR.EditorTools
                 index == 11 && beat == 1 || index >= 14;
             var clutter = LoadModel(ModelsFolder + "/props/street-clutter.glb");
             var utility = LoadModel(ModelsFolder + "/props/utility-kit.glb");
+            var lantern = LoadModel(ModelsFolder + "/props/lantern.glb");
+            var crateModel = LoadModel(ModelsFolder + "/props/wood-crate.glb");
             var iron = WorldMaterial("WroughtIron");
+            var slenderIron = WorldTint("SlenderWroughtIron", "WroughtIron", new Color(0.18f, 0.205f, 0.215f, 1f), 0.80f);
+            var wood = WorldMaterial("WoodShutter");
+            var stone = WorldMaterial("StoneTrim");
             foreach (int side in new[] { -1, 1 })
             {
                 if (side == 1 && CampaignRoute.Has(index, beat, RouteFeature.Boat)) continue;
                 if (indoor)
                 {
                     for (int lamp = 0; lamp < 4; lamp++)
-                        Place(LoadModel(ModelsFolder + "/props/lantern.glb"), stage,
-                            new Vector3(side * 7.3f, 4.5f, 6f - lamp * 13f), Quaternion.identity);
+                    {
+                        float lampZ = 6f - lamp * 13f;
+                        var indoorLantern = Place(lantern, stage,
+                            new Vector3(side * 7.3f, 4.5f, lampZ), Quaternion.Euler(0f, side > 0 ? -90f : 90f, 0f));
+                        if (indoorLantern != null && TryMeasureLanternRodTop(indoorLantern.transform, stage, out Vector3 iRodTop, out Bounds ilb))
+                        {
+                            // Prefer direct ceiling suspension when a real overhead ceiling/roof exists; otherwise ground stanchion to real measured floor.
+                            if (TryFindStageCeilingY(stage, iRodTop.x, iRodTop.z, iRodTop.y, iRodTop.y + 5.5f, out float ceilingY))
+                            {
+                                Box(stage, "IndoorLanternCanopy", new Vector3(iRodTop.x, ceilingY - 0.03f, iRodTop.z),
+                                    new Vector3(0.20f, 0.06f, 0.20f), iron);
+                                Beam(stage, "IndoorLanternDrop", new Vector3(iRodTop.x, ceilingY + 0.02f, iRodTop.z),
+                                    new Vector3(iRodTop.x, iRodTop.y - 0.02f, iRodTop.z), 0.030f, slenderIron);
+                            }
+                            else
+                            {
+                                float armY = Mathf.Max(iRodTop.y, ilb.max.y) + 0.16f;
+                                float stanchionX = side * 8.95f;
+                                float floorY = MeasureStageSupportFloorY(stage, stanchionX, iRodTop.z, 1.5f);
+                                Box(stage, "IndoorLanternPlinth", new Vector3(stanchionX, floorY + 0.10f, iRodTop.z),
+                                    new Vector3(0.24f, 0.20f, 0.24f), iron);
+                                Beam(stage, "IndoorLanternStanchion", new Vector3(stanchionX, floorY - 0.02f, iRodTop.z),
+                                    new Vector3(stanchionX, armY + 0.06f, iRodTop.z), 0.055f, slenderIron);
+                                Beam(stage, "IndoorLanternArm", new Vector3(stanchionX, armY, iRodTop.z),
+                                    new Vector3(iRodTop.x - side * 0.04f, armY, iRodTop.z), 0.04f, slenderIron);
+                                Beam(stage, "IndoorLanternBrace", new Vector3(stanchionX, armY - 0.36f, iRodTop.z),
+                                    new Vector3(Mathf.Lerp(stanchionX, iRodTop.x, 0.58f), armY, iRodTop.z), 0.028f, slenderIron);
+                                Beam(stage, "IndoorLanternDrop", new Vector3(iRodTop.x, armY, iRodTop.z),
+                                    new Vector3(iRodTop.x, iRodTop.y - 0.02f, iRodTop.z), 0.028f, slenderIron);
+                            }
+                        }
+                    }
                     continue;
                 }
                 int count = roof ? 2 : 3;
@@ -2100,9 +2722,39 @@ namespace ShanghaiVR.EditorTools
                             new Vector3(x, 0.12f, z), (index + beat + i) * 17f);
                         AddCoverCollider(prop.transform, "PropBlocker", Vector3.up * 0.3f,
                             new Vector3(0.65f, 0.6f, 0.65f), 0f);
+                        // Secondary sidewalk clutter & stacked supply crate strictly outside the +/-4.6m combat corridor.
+                        PlaceNode(clutter, i % 2 == 0 ? "SackPile" : "SmallCrate", stage,
+                            new Vector3(side * (6.35f + (i % 2) * 0.45f), 0.12f, z - 6.8f), (index * 7 + beat + i) * 29f);
+                        var sideCrate = Place(crateModel, stage,
+                            new Vector3(side * 8.1f, 0.12f, z - 11.2f), Quaternion.Euler(0f, side * (22f + i * 19f), 0f));
+                        sideCrate.transform.localScale = Vector3.one * 0.62f;
                         for (int grate = 0; grate < 5; grate++)
                             Box(stage, "StormDrain", new Vector3(side * 5.6f, 0.01f, z + grate * 0.075f),
                                 new Vector3(0.36f, 0.018f, 0.035f), iron);
+                        // Curb cast-iron bollards & timber roadblock posts add crisp foreground depth along sidewalks.
+                        Box(stage, "CurbBollard", new Vector3(side * 5.85f, 0.44f, z - 4.2f),
+                            new Vector3(0.14f, 0.72f, 0.14f), iron);
+                        Box(stage, "CurbBollardCap", new Vector3(side * 5.85f, 0.82f, z - 4.2f),
+                            new Vector3(0.19f, 0.07f, 0.19f), iron);
+                        // Grounded freestanding iron lantern post along outer sidewalk anchored to true rod top & real measured floor.
+                        var sideLantern = Place(lantern, stage, new Vector3(side * 7.85f, 3.25f, z - 5.2f),
+                            Quaternion.Euler(0f, side > 0 ? -90f : 90f, 0f));
+                        if (sideLantern != null && TryMeasureLanternRodTop(sideLantern.transform, stage, out Vector3 sRodTop, out Bounds slb))
+                        {
+                            float armY = Mathf.Max(sRodTop.y, slb.max.y) + 0.14f;
+                            float postX = side * 8.45f;
+                            float floorY = MeasureStageSupportFloorY(stage, postX, sRodTop.z, 1.5f);
+                            Box(stage, "SideLanternBase", new Vector3(postX, floorY + 0.10f, sRodTop.z),
+                                new Vector3(0.24f, 0.20f, 0.24f), iron);
+                            Beam(stage, "SideLanternPost", new Vector3(postX, floorY - 0.02f, sRodTop.z),
+                                new Vector3(postX, armY + 0.06f, sRodTop.z), 0.055f, slenderIron);
+                            Beam(stage, "SideLanternArm", new Vector3(postX, armY, sRodTop.z),
+                                new Vector3(sRodTop.x - side * 0.04f, armY, sRodTop.z), 0.038f, slenderIron);
+                            Beam(stage, "SideLanternBrace", new Vector3(postX, armY - 0.34f, sRodTop.z),
+                                new Vector3(Mathf.Lerp(postX, sRodTop.x, 0.58f), armY, sRodTop.z), 0.026f, slenderIron);
+                            Beam(stage, "SideLanternDrop", new Vector3(sRodTop.x, armY, sRodTop.z),
+                                new Vector3(sRodTop.x, sRodTop.y - 0.02f, sRodTop.z), 0.026f, slenderIron);
+                        }
                     }
                     if (!roof && i != 1)
                     {
@@ -2124,16 +2776,29 @@ namespace ShanghaiVR.EditorTools
                     }
                 }
                 if (!roof)
+                {
                     PlaceNode(clutter, "WoodBench", stage, new Vector3(side * 8.1f, 0.12f, 14f), -side * 90f);
+                    if (!garden)
+                    {
+                        PlaceNode(clutter, "WoodBench", stage, new Vector3(side * 8.2f, 0.12f, -22f), -side * 90f);
+                        // Weathered wooden notice board / street bulletin near sidewalk edge
+                        Box(stage, "StreetNoticePostL", new Vector3(side * 7.75f, 1.0f, -15.4f), new Vector3(0.09f, 2.0f, 0.09f), wood);
+                        Box(stage, "StreetNoticePostR", new Vector3(side * 7.75f, 1.0f, -14.1f), new Vector3(0.09f, 2.0f, 0.09f), wood);
+                        Box(stage, "StreetNoticeBoard", new Vector3(side * 7.75f, 1.48f, -14.75f), new Vector3(0.07f, 0.92f, 1.38f), wood);
+                        Box(stage, "StreetNoticePaper", new Vector3(side * 7.70f, 1.48f, -14.75f), new Vector3(0.02f, 0.72f, 1.12f), stone);
+                    }
+                }
             }
-            if (!indoor && !roof && (index == 6 || index == 8 || index == 13 || index == 14))
+            if (!indoor && !roof && !garden)
             {
-                for (int i = 0; i < 16; i++)
+                int rubbleCount = (index == 6 || index == 8 || index == 13 || index == 14) ? 18 : 10;
+                for (int i = 0; i < rubbleCount; i++)
                 {
                     int side = i % 2 == 0 ? -1 : 1;
-                    float z = 7f - i * 2.9f;
-                    var rubble = Box(stage, "BrokenMasonry", new Vector3(side * (5.8f + (i % 3) * 0.35f), 0.16f, z),
-                        new Vector3(0.3f + i % 3 * 0.13f, 0.25f, 0.4f), WorldMaterial(i % 3 == 0 ? "RedBrick" : "StoneTrim"));
+                    if (side == 1 && CampaignRoute.Has(index, beat, RouteFeature.Boat)) continue;
+                    float z = 7f - i * (44f / rubbleCount);
+                    var rubble = Box(stage, "BrokenMasonry", new Vector3(side * (5.9f + (i % 3) * 0.35f), 0.16f, z),
+                        new Vector3(0.28f + i % 3 * 0.12f, 0.22f, 0.36f), WorldMaterial(i % 3 == 0 ? "RedBrick" : "StoneTrim"));
                     rubble.transform.localRotation = Quaternion.Euler(8f, i * 37f, 12f);
                 }
             }

@@ -23,6 +23,7 @@ namespace ShanghaiVR
         private readonly bool[] _resumeVoices = new bool[VoiceCapacity];
         private readonly DelayedCue[] _delayed = new DelayedCue[DelayedCapacity];
         private readonly Dictionary<string, AudioClip> _clips = new Dictionary<string, AudioClip>(32);
+        private AudioClip _headshotDing;
         private int _cursor;
         private bool _paused;
         private bool _disposed;
@@ -87,6 +88,31 @@ namespace ShanghaiVR
             if (_disposed) return;
             var clip = LoadClip(clipName);
             if (clip != null) PlayClip(clip, worldPosition, volume, pitchJitter);
+        }
+
+        public void PlayHeadshotDing(Vector3 worldPosition, float volume = 0.72f)
+        {
+            if (_disposed) return;
+            if (_headshotDing == null) _headshotDing = CreateHeadshotDingClip();
+            if (_headshotDing != null) PlayClip(_headshotDing, worldPosition, volume, 0.04f);
+        }
+
+        private static AudioClip CreateHeadshotDingClip()
+        {
+            const int sampleRate = 22050;
+            int samples = (int)(sampleRate * 0.16f);
+            var data = new float[samples];
+            for (int i = 0; i < samples; i++)
+            {
+                float t = i / (float)sampleRate;
+                float env = Mathf.Exp(-t * 26f) * Mathf.Min(1f, t * 400f);
+                float tone = Mathf.Sin(2f * Mathf.PI * 1480f * t) * 0.65f +
+                             Mathf.Sin(2f * Mathf.PI * 2960f * t) * 0.35f;
+                data[i] = tone * env * 0.55f;
+            }
+            var clip = AudioClip.Create("ShanghaiHeadshotDing", samples, 1, sampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
         }
 
         public void PlayDelayedAt(string clipName, Vector3 worldPosition, float delaySeconds,
@@ -182,6 +208,7 @@ namespace ShanghaiVR
             StopAll();
             _disposed = true;
             _clips.Clear(); // Resources owns these clips; never destroy them here.
+            if (_headshotDing != null) { Object.Destroy(_headshotDing); _headshotDing = null; }
             Object.Destroy(_root);
         }
     }

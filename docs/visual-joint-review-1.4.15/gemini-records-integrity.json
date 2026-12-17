@@ -1,0 +1,11 @@
+{
+  "purpose": "Record identity and completeness only; not proof of visual quality.",
+  "records": 239,
+  "unique_ids": 239,
+  "opened_original_true": 239,
+  "missing": [],
+  "unexpected": [],
+  "duplicates": [],
+  "failures": [],
+  "records_sha256": "edd4ed249a5993b0da1d948577883298ae7b29557a0b74c7e7ae377c3c0d141f"
+}

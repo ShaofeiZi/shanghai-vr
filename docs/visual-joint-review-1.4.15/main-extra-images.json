@@ -1,0 +1,175 @@
+{
+  "reviewer": "main assistant",
+  "scope": "28 additional original PNGs opened individually; earlier four user examples and related original findings are frozen in main-before-gemini.md. This is not a claim of independent coverage of all 239 images.",
+  "formed_before_reading_gemini_findings": true,
+  "images": [
+    {
+      "name": "r20-scope-aim-target.png",
+      "observations": "The rectangular magnified view extends into the scene beside/in front of the scope tube. The scope housing does not contain the whole image surface.",
+      "finding": "SCOPE_SURFACE_OUTSIDE_LENS",
+      "confidence": "high"
+    },
+    {
+      "name": "r20-scope-camera-zoom.png",
+      "observations": "Standalone scope-camera output contains a target and crosshair. This view cannot establish how the feed sits inside the ocular surface. The soldier has one raised foot in this frame; persistent floating cannot be inferred.",
+      "finding": "LIMITED_CAPTURE_SCOPE",
+      "confidence": "high"
+    },
+    {
+      "name": "r20-blade-approach.png",
+      "observations": "Sword handle is next to the right hand, but the hand is open and fingers do not wrap around it. Left palm is also open.",
+      "finding": "SWORD_GRIP",
+      "confidence": "high"
+    },
+    {
+      "name": "r20-blade-windup.png",
+      "observations": "Right hand remains open during the raised-sword pose, with handle laid across/behind the hand rather than a credible wrapped grip. Left-hand gesture is open; this alone is not necessarily wrong.",
+      "finding": "SWORD_GRIP",
+      "confidence": "high"
+    },
+    {
+      "name": "r20-crouch-ground-standing.png",
+      "observations": "A pale triangular patch is visible at the crotch/inner trouser region. Rifle hands are open around the weapon. Standing image alone does not prove ongoing foot-to-ground separation.",
+      "finding": "CHARACTER_MESH_OR_MATERIAL_PATCH",
+      "confidence": "high_for_visible_patch"
+    },
+    {
+      "name": "r20-crouch-ground-crouching.png",
+      "observations": "Crouched knees spread very far outward, trouser areas have large pale/gray triangular surfaces, and calf/boot posture is distorted. This is a visible pose defect; whether caused by skinning, material or procedural bones requires source/runtime work.",
+      "finding": "CROUCH_DEFORMATION",
+      "confidence": "high"
+    },
+    {
+      "name": "r20-crouch-ground-restored.png",
+      "observations": "Recovered stance retains a pale seam on the inner knee/trouser region. One leg is raised in the moving pose, which does not establish continuous floating.",
+      "finding": "CHARACTER_MESH_OR_MATERIAL_PATCH",
+      "confidence": "medium"
+    },
+    {
+      "name": "r20-crouch-deck-standing.png",
+      "observations": "Pale inner-trouser triangle is visible on the standing character on the platform. Static boot contacts do not establish dynamic grounding quality.",
+      "finding": "CHARACTER_MESH_OR_MATERIAL_PATCH",
+      "confidence": "high_for_visible_patch"
+    },
+    {
+      "name": "r20-crouch-deck-crouching.png",
+      "observations": "Platform crouch repeats the excessive outward knee spread and pale polygonal trouser regions. This is not confined to the ground fixture.",
+      "finding": "CROUCH_DEFORMATION",
+      "confidence": "high"
+    },
+    {
+      "name": "r20-crouch-deck-restored.png",
+      "observations": "Recovered platform stance again shows the pale crotch triangle; the defect is visible outside the crouched frame.",
+      "finding": "CHARACTER_MESH_OR_MATERIAL_PATCH",
+      "confidence": "high_for_visible_patch"
+    },
+    {
+      "name": "weapon-Pistol.png",
+      "observations": "Right-hand pistol contact is visible, ammo card is separate and legible in this frame. The metal is highly reflective. The left open hand is independent of the held pistol and is not itself a grip defect.",
+      "finding": "NO_ADDITIONAL_CONFIRMED_DEFECT_IN_VISIBLE_GRIP",
+      "confidence": "limited_to_this_frame"
+    },
+    {
+      "name": "weapon-Rifle.png",
+      "observations": "Inactive ocular is round and contained in the scope tube, unlike the active-ADS rectangular surface. Right-hand grip and separated ammo card are visible.",
+      "finding": "SUPPORTS_SCOPE_OFF_ON_DIFFERENCE",
+      "confidence": "high"
+    },
+    {
+      "name": "weapon-Gun.png",
+      "observations": "Thompson receiver has very flat, block-like faces and simplified surface detail. Right-hand contact is visible; no sword-style detached grip is established by this frame.",
+      "finding": "SIMPLIFIED_WEAPON_ART",
+      "confidence": "medium"
+    },
+    {
+      "name": "weapon-MachineGun.png",
+      "observations": "Top magazine and receiver show simplified geometry; right-hand grip and ammo plate are visible. This is an art-quality observation, not proof the weapon mechanics fail.",
+      "finding": "SIMPLIFIED_WEAPON_ART",
+      "confidence": "medium"
+    },
+    {
+      "name": "weapon-Rocket.png",
+      "observations": "Long tube and lower wooden handle are held near the camera, with visible right-hand contact and separated ammo card. No additional definite geometry failure established.",
+      "finding": "NO_ADDITIONAL_CONFIRMED_DEFECT_IN_VISIBLE_GRIP",
+      "confidence": "limited_to_this_frame"
+    },
+    {
+      "name": "weapon-Camera.png",
+      "observations": "Camera rear consists of a dark rectangular panel and simplified body. That panel alone does not prove a broken live feed; camera operation is not established by a static equipped-state screenshot.",
+      "finding": "CAMERA_ART_AND_CAPTURE_LIMIT",
+      "confidence": "limited_to_this_frame"
+    },
+    {
+      "name": "weapon-Grenade.png",
+      "observations": "Stick grenade, right-hand contact and trajectory arc are visible. Left open hand is not holding this grenade. Actual throwing/tracking behavior requires runtime verification.",
+      "finding": "NO_ADDITIONAL_CONFIRMED_DEFECT_IN_VISIBLE_GRIP",
+      "confidence": "limited_to_this_frame"
+    },
+    {
+      "name": "weapon-HeavyGun.png",
+      "observations": "Mounted gun has two handles; right hand is on one, left hand is free and open. Need control-design context before calling the free left hand a defect. Ammo card and hand card are separated in this image.",
+      "finding": "CONTROL_DESIGN_CONTEXT_REQUIRED",
+      "confidence": "limited_to_this_frame"
+    },
+    {
+      "name": "r20-vehicle-car-before.png",
+      "observations": "Car has very simplified solid-looking windows, smooth feature-poor body and flat wheel faces. It does not meet a realistic near-view art target.",
+      "finding": "CAR_ART_QUALITY",
+      "confidence": "high"
+    },
+    {
+      "name": "r20-vehicle-car-after.png",
+      "observations": "Foreground car is absent compared with the before image; this static pair supports disappearance in this capture, not an independently verified explosion sequence. Nearby enemies retain awkward open-hand poses.",
+      "finding": "CAPTURE_LIMIT_AND_CHARACTER_POSE",
+      "confidence": "medium"
+    },
+    {
+      "name": "r20-vehicle-truck-before.png",
+      "observations": "Truck has richer tyre, canopy and body material detail than the car. A bright sky-like strip is visible behind building/ground boundaries at the back of this elevated test view; normal player-view visibility needs checking.",
+      "finding": "SCENE_BOUNDARY_NEEDS_NORMAL_POV_CHECK",
+      "confidence": "medium"
+    },
+    {
+      "name": "r20-vehicle-truck-after.png",
+      "observations": "Truck is absent and the bright boundary strip remains visible in the back of the scene. Need normal player POV and geometry evidence before classifying a runtime scene leak.",
+      "finding": "SCENE_BOUNDARY_NEEDS_NORMAL_POV_CHECK",
+      "confidence": "medium"
+    },
+    {
+      "name": "round20-hud-merged-normal.png",
+      "observations": "Health/ammo card is legible. The gun overlaps part of the left story-card text in this raised/angled view, so story readability should be checked separately from ammo-card bounds.",
+      "finding": "STORY_CARD_WEAPON_OVERLAP",
+      "confidence": "high_for_visible_overlap"
+    },
+    {
+      "name": "round20-hud-merged-rifle.png",
+      "observations": "Rifle inactive scope and combined card are visible with no story panel in this frame. This does not cover the story-panel overlap observed in pistol frames.",
+      "finding": "LIMITED_CAPTURE_SCOPE",
+      "confidence": "limited_to_this_frame"
+    },
+    {
+      "name": "round20-hud-merged-low-health.png",
+      "observations": "Low-health card turns red and remains legible. Gun again overlaps part of story text. Red edge bars are a damage cue, not automatically a rendering defect.",
+      "finding": "STORY_CARD_WEAPON_OVERLAP",
+      "confidence": "high_for_visible_overlap"
+    },
+    {
+      "name": "round20-hud-merged-empty-ammo.png",
+      "observations": "Zero-ammo warning and reload instruction are visible, and the story panel is absent in this capture. No new confirmed card-layout defect.",
+      "finding": "NO_ADDITIONAL_CONFIRMED_DEFECT_IN_VISIBLE_CARD",
+      "confidence": "limited_to_this_frame"
+    },
+    {
+      "name": "r20-hostage-before.png",
+      "observations": "Raised-hand hostage figure is small at this distance; captor/hostage spatial relation needs a close view. Player gun overlaps part of the left story panel.",
+      "finding": "STORY_CARD_WEAPON_OVERLAP_AND_CAPTURE_LIMIT",
+      "confidence": "high_for_visible_overlap"
+    },
+    {
+      "name": "r20-hostage-shot-lost.png",
+      "observations": "Failure panel states hostage death and shows retry/return instructions. Visible text is readable; this still image cannot independently prove the full shot-to-failure trigger.",
+      "finding": "NO_ADDITIONAL_CONFIRMED_DEFECT_IN_VISIBLE_PANEL",
+      "confidence": "limited_to_this_frame"
+    }
+  ]
+}

@@ -51,9 +51,11 @@ namespace ShanghaiVR
             {
                 var weapon = Sim.CurrentWeapon;
                 bool explosive = weapon.BlastRadius > 0f;
-                int slot = explosive && !shot.Blocked ? FreeProjectileSlot() : -1;
-                if (explosive && !shot.Blocked && slot < 0) return;
+                if (explosive && shot.Blocked) return;
+                int slot = explosive ? FreeProjectileSlot() : -1;
+                if (explosive && slot < 0) return;
                 // Explosives apply damage only on impact, never direct damage plus blast damage.
+                int interruptsBefore = Sim.TacticalInterrupts;
                 if (Sim.TryShoot(explosive ? null : hitEnemyId, headshot, out bool didHit, out bool killed, out _))
                 {
                     SendHaptics(rightDev, FireHapticAmplitude(Sim.Equipment), FireHapticDuration(Sim.Equipment));
@@ -65,10 +67,15 @@ namespace ShanghaiVR
                     {
                         _effects?.ConfirmHit(shot.Point, shot.Normal);
                         var hud = GetComponent<ShanghaiVRHud>();
+                        bool interrupted = Sim.TacticalInterrupts > interruptsBefore;
+                        if (interrupted)
+                            SendHaptics(rightDev, Mathf.Min(1f, FireHapticAmplitude(Sim.Equipment) + 0.22f), 0.08f);
                         if (headshot)
                         {
                             hud?.PlayHeadshot();
-                            if (killed) hud?.NotifyHeadshotKill();
+                            _spatialAudio?.PlayHeadshotDing(shot.Point);
+                            SendHaptics(rightDev, Mathf.Min(1f, FireHapticAmplitude(Sim.Equipment) + 0.18f), 0.06f);
+                            if (killed && !interrupted) hud?.NotifyHeadshotKill();
                         }
                         else hud?.PlayHit();
                     }
@@ -124,9 +131,10 @@ namespace ShanghaiVR
                 default:                        // Camera capture and grenade throws have no firearm tail
                     return;
             }
-            _recoilVelocity += kick * RecoilImpulseGain;
-            _recoilPitch = Mathf.Max(_recoilPitch + pitch, -MaxRecoilPitch);
-            if (roll != 0f) _recoilRoll = Mathf.Clamp(_recoilRoll + roll, -MaxRecoilRoll, MaxRecoilRoll);
+            float stab = _twoHandStabilized ? 0.55f : 1f;
+            _recoilVelocity += kick * stab * RecoilImpulseGain;
+            _recoilPitch = Mathf.Max(_recoilPitch + pitch * stab, -MaxRecoilPitch);
+            if (roll != 0f) _recoilRoll = Mathf.Clamp(_recoilRoll + roll * stab, -MaxRecoilRoll, MaxRecoilRoll);
         }
 
         private static float FireHapticAmplitude(EquipmentType equipment)
@@ -163,9 +171,43 @@ namespace ShanghaiVR
             _reloadHapticAt = Time.unscaledTime + .07f;
         }
 
-        // Zero-GC per-frame integration of the recoil spring and reload tilt/dip.
-        private void TickWeaponFeel(float delta)
+        private void ResetWeaponFeel()
         {
+            _recoilKick = 0f;
+            _recoilVelocity = 0f;
+            _recoilPitch = 0f;
+            _recoilRoll = 0f;
+            _reloadTilt = 0f;
+            _reloadDip = 0f;
+            _reloadHapticAt = -1f;
+            _weaponVisuals?.SetBoltKick(0f);
+        }
+
+        // Zero-GC per-frame integration of the recoil spring and reload tilt/dip.
+        private void TickWeaponFeel(float delta, float unscaledDelta)
+        {
+            if (Sim == null || SafetyPaused || (Sim.Phase != GamePhase.Playing && Sim.Phase != GamePhase.Paused))
+            {
+                ResetWeaponFeel();
+                return;
+            }
+            if (Sim.Phase == GamePhase.Paused)
+            {
+                _reloadHapticAt = -1f;
+                if (unscaledDelta <= 0f || float.IsNaN(unscaledDelta) || float.IsInfinity(unscaledDelta)) return;
+                float udt = Mathf.Min(unscaledDelta, .05f);
+                _recoilVelocity = 0f;
+                _recoilKick = Mathf.MoveTowards(_recoilKick, 0f, udt * .35f);
+                _weaponVisuals?.SetBoltKick(Mathf.Clamp01(_recoilKick / .024f));
+                float pausedDecay = Mathf.Exp(-RecoilAngleDecay * udt);
+                _recoilPitch *= pausedDecay;
+                _recoilRoll *= pausedDecay;
+                if (Mathf.Abs(_recoilPitch) < .01f) _recoilPitch = 0f;
+                if (Mathf.Abs(_recoilRoll) < .01f) _recoilRoll = 0f;
+                _reloadTilt = Mathf.MoveTowards(_reloadTilt, 0f, udt * 210f);
+                _reloadDip = Mathf.MoveTowards(_reloadDip, 0f, udt * .34f);
+                return;
+            }
             if (delta <= 0f || float.IsNaN(delta) || float.IsInfinity(delta)) return;
             float dt = Mathf.Min(delta, .05f);
             // Semi-implicit spring: the stock kicks back and settles without allocations.
@@ -185,7 +227,8 @@ namespace ShanghaiVR
             if (_reloadHapticAt >= 0f && Time.unscaledTime >= _reloadHapticAt)
             {
                 _reloadHapticAt = -1f;
-                SendHaptics(InputDevices.GetDeviceAtXRNode(XRNode.RightHand), .3f, .04f);
+                if (!SafetyPaused && Sim.Phase == GamePhase.Playing && RefreshSafety())
+                    SendHaptics(InputDevices.GetDeviceAtXRNode(XRNode.RightHand), .3f, .04f);
             }
         }
 

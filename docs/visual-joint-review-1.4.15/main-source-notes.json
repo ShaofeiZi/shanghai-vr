@@ -1,0 +1,42 @@
+{
+  "reviewer": "main assistant",
+  "formed_before_reading_gemini_findings": true,
+  "scope": "Static corroboration after forming image observations. No runtime test, no source fix.",
+  "findings": [
+    {
+      "key": "SCOPE_SURFACE_OUTSIDE_LENS",
+      "source": "unity-project/Assets/ShanghaiVR/Scripts/ShanghaiWeaponVisuals.cs",
+      "ranges": [[231, 257], [282, 309]],
+      "observation": "Original ocular quad is 0.030m square; ADS sets 0.095m square and moves toward eye. Live material uses the render texture on the quad. The photographed feed extending outside the housing cannot be dismissed purely as a test view.",
+      "matches_release_source": true
+    },
+    {
+      "key": "CROUCH_DEFORMATION",
+      "source": "unity-project/Assets/ShanghaiVR/Scripts/ShanghaiEnemyVisuals.cs",
+      "ranges": [[1585, 1603], [1665, 1676]],
+      "observation": "Crouch subtracts up to 0.53m from hip position and multiplies upper/lower-leg rotations on local X by -58/108 degrees. Ground adjustment uses boot lowest Y. This locates the procedural pose seam, but does not prove whether the pale surfaces are material, weighting or intersecting mesh.",
+      "matches_release_source": true
+    },
+    {
+      "key": "SWORD_GRIP",
+      "source": "unity-project/Assets/ShanghaiVR/Scripts/ShanghaiEnemyVisuals.cs",
+      "ranges": [[928, 947], [1610, 1642]],
+      "observation": "Imported blade mounts under existing WeaponMount/palm. Blade pose branch updates upper arms, forearms and Hand_R; no finger closure is in this branch. Do not infer finger rig absence from this limited source branch; inspect imported skeleton/clip in the fix.",
+      "matches_release_source": true
+    },
+    {
+      "key": "MOTORBIKE_CRATE_INTERSECTION",
+      "source": "unity-project/Assets/ShanghaiVR/Scripts/ShanghaiRouteEncounter.cs",
+      "ranges": [[292, 323], [339, 363]],
+      "observation": "Coast directly advances transform.localPosition; riding directly moves toward rider position plus seat offset. No obstacle sweep appears in these two branches. This supports checking transport geometry against crate positions; full collision behavior has not been executed.",
+      "matches_release_source": true
+    },
+    {
+      "key": "NEAR_EYE_WARNING_STRIP",
+      "source": "unity-project/Assets/ShanghaiVR/Scripts/ShanghaiCombatEffects.cs",
+      "ranges": [[267, 267], [486, 499], [1028, 1036]],
+      "observation": "Warning is a 0.013m world-space LineRenderer, receives every supplied path point. No eye-distance clipping appears in Warning(). The screenshot's full-height red strip is visible; headset duration and comfort remain untested.",
+      "matches_release_source": true
+    }
+  ]
+}

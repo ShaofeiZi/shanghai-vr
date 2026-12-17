@@ -23,6 +23,8 @@ build-apk/
 
 # Local QA logs, screenshots and machine receipts
 qa-unity*/
+# Screenshots exported from the PICO headset stay local.
+pico-screenshots/
 
 # OS noise
 .DS_Store

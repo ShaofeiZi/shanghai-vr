@@ -15,7 +15,11 @@ namespace ShanghaiVR
             "车上追击、阻断增援、突破司令部。\n扑空后追入官邸，完成最后的拔枪决斗。"
         };
 
+        private const float FadeInSeconds = 0.25f;
+        private const float ActiveAlphaFloor = 0.04f;
+
         private Canvas _canvas;
+        private CanvasGroup _group;
         private Text _caption;
         private Text _credit;
         private RawImage _poster;
@@ -23,7 +27,18 @@ namespace ShanghaiVR
         private readonly List<GameObject> _drawings = new List<GameObject>();
         private int _chapter = -1;
         private float _clock;
+        private float _fadeAge;
         private GamePhase _phase = (GamePhase)(-1);
+
+        public float ReelAlpha => _canvas != null && _canvas.gameObject.activeSelf && _group != null ? _group.alpha : 0f;
+        public bool ReelCanvasActive => _canvas != null && _canvas.gameObject.activeSelf;
+
+        public void HideImmediate()
+        {
+            _fadeAge = 0f;
+            if (_group) _group.alpha = 0f;
+            if (_canvas) _canvas.gameObject.SetActive(false);
+        }
 
         public void Tick(VRPlayerController player, Font font, float delta)
         {
@@ -32,22 +47,34 @@ namespace ShanghaiVR
                 sim.Phase == GamePhase.Paused || sim.Phase == GamePhase.Transition || sim.Phase == GamePhase.Won);
             if (!_canvas)
             {
-                var root = new GameObject("Chapter story film", typeof(RectTransform), typeof(Canvas));
+                var root = new GameObject("Chapter story film", typeof(RectTransform), typeof(Canvas), typeof(CanvasGroup));
                 root.transform.SetParent(transform, false);
                 _canvas = root.GetComponent<Canvas>();
                 _canvas.renderMode = RenderMode.WorldSpace;
+                _group = root.GetComponent<CanvasGroup>();
+                _group.interactable = false;
+                _group.blocksRaycasts = false;
+                _group.alpha = 0f;
                 ((RectTransform)root.transform).sizeDelta = new Vector2(640, 360);
                 root.transform.localScale = Vector3.one * .0013f;
                 _caption = MakeText("Chapter caption", font, new Vector2(0, -133), new Vector2(596, 78), 22);
                 _credit = MakeText("Original illustration credit", font, new Vector2(0, 160), new Vector2(596, 25), 14);
                 _credit.text = "行程影画 · 原创重绘";
             }
-            if (_canvas.gameObject.activeSelf != visible) _canvas.gameObject.SetActive(visible);
-            if (!visible) return;
+            bool wasVisible = _canvas.gameObject.activeSelf;
+            if (wasVisible != visible) _canvas.gameObject.SetActive(visible);
+            if (!visible)
+            {
+                _fadeAge = 0f;
+                if (_group) _group.alpha = 0f;
+                return;
+            }
+            if (!wasVisible) _fadeAge = 0f;
             if (_chapter != sim.CurrentStage.Chapter)
             {
                 _chapter = sim.CurrentStage.Chapter;
                 _clock = 0;
+                _fadeAge = 0f;
                 BuildChapter();
             }
             if (_phase != sim.Phase)
@@ -59,6 +86,9 @@ namespace ShanghaiVR
                 _canvas.transform.SetPositionAndRotation(position, Quaternion.LookRotation(position - head.position, Vector3.up));
             }
             _phase = sim.Phase;
+            float safeDelta = Mathf.Clamp(delta, 0f, 0.05f);
+            _fadeAge = Mathf.Min(FadeInSeconds, _fadeAge + safeDelta);
+            if (_group) _group.alpha = Mathf.SmoothStep(ActiveAlphaFloor, 1f, _fadeAge / FadeInSeconds);
             if (sim.Phase != GamePhase.Paused) _clock += delta;
             float travel = Mathf.Repeat(_clock * .12f, 1f);
             if (_car) _car.anchoredPosition = new Vector2(Mathf.Lerp(-300, 280, travel), -57);
@@ -201,6 +231,8 @@ namespace ShanghaiVR
             text.raycastTarget = false;
             return text;
         }
+
+        private void OnDisable() => HideImmediate();
 
         private void OnDestroy()
         {
